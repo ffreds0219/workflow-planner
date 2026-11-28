@@ -2,7 +2,7 @@
 <html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>WORKFLOW - 업무 · 수집함 · 일지 · 성과 관리 (v2.2)</title>
   <style>
     /* ==========================================================================
@@ -1304,6 +1304,58 @@
         grid-column: 1 / -1;
       }
     }
+    /* ==========================================================================
+       12. 메모장 (목록 + 본문형)
+       ========================================================================== */
+    .memo-layout { display:grid; grid-template-columns:300px minmax(0,1fr); gap:14px; width:100%; height:max(420px, calc(100dvh - 200px)); }
+    .memo-list-panel, .memo-editor-panel { display:flex; flex-direction:column; gap:10px; padding:12px; min-width:0; min-height:0; }
+    .memo-list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; min-height:0; }
+    .memo-item { width:100%; min-width:0; text-align:left; padding:10px; border-radius:8px; border:1px solid var(--border-color); }
+    .memo-item:hover { background:var(--row-hover); }
+    .memo-item.active { border-color:#38BDF8; background:rgba(56,189,248,0.08); }
+    .memo-item-title { font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .memo-item-meta { font-size:11px; color:var(--text-muted); margin-top:2px; }
+    .memo-editor-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .memo-textarea { flex:1; width:100%; min-height:0; padding:12px; font-size:14px; line-height:1.6; resize:none; }
+    .memo-back-btn { display:none; }
+
+    /* ==========================================================================
+       13. 모바일·태블릿 추가 보정
+       ========================================================================== */
+    @media (max-width: 900px) {
+      input, select, textarea, .themed-input, .themed-select, .themed-textarea { font-size: 16px !important; }
+      .btn-primary, .btn-secondary, .nav-item, .sidebar-toggle-btn, .sidebar-collapse-btn, .mode-switch button, .themed-select { min-height: 44px; }
+      .main-scroll {
+        padding-left: calc(12px + env(safe-area-inset-left, 0px));
+        padding-right: calc(12px + env(safe-area-inset-right, 0px));
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      }
+      .sidebar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .kanban-grid {
+        grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%;
+        overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding-bottom: 6px;
+      }
+      .kanban-col { scroll-snap-align: start; }
+      .detail-drawer { width: 100%; max-width: 100vw; }
+      .cal-header-bar { flex-wrap: wrap; gap: 8px; }
+      .cal-event-chip { font-size: 10px; padding: 1px 3px; }
+      .monthly-cell button { min-width: 24px; min-height: 24px; }
+      .modal-overlay { align-items: flex-end; padding: 0; }
+      .modal-box {
+        max-width: 100%; max-height: 88dvh; overflow-y: auto; border-radius: 16px 16px 0 0;
+        padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+      }
+      .toast-container { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+
+      .memo-layout { grid-template-columns: minmax(0,1fr); height: calc(100dvh - 170px); }
+      .memo-layout.editing .memo-list-panel { display: none; }
+      .memo-layout:not(.editing) .memo-editor-panel { display: none; }
+      .memo-back-btn { display: inline-flex; align-items: center; }
+    }
+    @media (max-width: 480px) {
+      html, body { font-size: 13px; }
+      .toolbar-controls .btn-primary { flex: 1; }
+    }
   </style>
 </head>
 <body>
@@ -1417,6 +1469,13 @@
               <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
               <span class="nav-item-label">업무 일지</span>
             </span>
+          </button>
+          <button onclick="setView('memo')" data-view="memo" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              <span class="nav-item-label">메모장</span>
+            </span>
+            <span id="badge-memo" class="nav-badge">0</span>
           </button>
           <button onclick="setView('performance')" data-view="performance" class="nav-item">
             <span class="nav-item-left">
@@ -1719,6 +1778,33 @@
               <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">다음 날 예정 업무</label>
               <textarea id="journalNextPlan" rows="2" oninput="saveCurrentJournal()" class="themed-textarea" style="width:100%; padding:10px; font-size:13px;"
                 placeholder="내일 우선적으로 처리할 업무를 정리해 두세요."></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             뷰 6: 메모장 (목록 + 본문)
+             ================================================================== -->
+        <section id="memoView" class="hidden">
+          <div id="memoLayout" class="memo-layout">
+            <div class="panel memo-list-panel">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <h1 class="view-title">메모장</h1>
+                <button onclick="newMemo()" class="btn-primary" style="height:34px; font-size:12px;">+ 새 메모</button>
+              </div>
+              <input id="memoSearchInput" type="text" class="themed-input" style="width:100%; height:34px; padding:0 10px; font-size:13px;" placeholder="메모 검색..." oninput="renderMemoList()" />
+              <div id="memoList" class="memo-list"></div>
+            </div>
+            <div class="panel memo-editor-panel">
+              <div class="memo-editor-head">
+                <button onclick="memoBackToList()" class="btn-secondary memo-back-btn">← 목록</button>
+                <span style="font-size:12px; color:var(--text-muted);">작성 내용은 자동 저장됩니다.</span>
+                <div style="display:flex; gap:6px;">
+                  <button id="memoPinBtn" onclick="toggleMemoPin()" class="btn-secondary">📌 고정</button>
+                  <button onclick="deleteMemo()" class="btn-secondary" style="color:var(--status-ng);">삭제</button>
+                </div>
+              </div>
+              <textarea id="memoText" class="themed-textarea memo-textarea" oninput="saveMemoText()"></textarea>
             </div>
           </div>
         </section>
@@ -2054,6 +2140,7 @@
           if (!state.folders) state.folders = [];
           if (!state.tasks) state.tasks = [];
           if (!state.journals) state.journals = {};
+          if (!state.memos) state.memos = [];
         } else {
           state = createInitialData();
           saveState();
@@ -2725,8 +2812,9 @@
     function renderAll() {
       renderKPI();
       renderSidebar();
+      renderMemoBadge();
 
-      ['tasksView', 'weeklyView', 'monthlyView', 'journalView', 'performanceView'].forEach(id => {
+      ['tasksView', 'weeklyView', 'monthlyView', 'journalView', 'performanceView', 'memoView'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
 
@@ -2739,6 +2827,9 @@
       } else if (state.currentView === 'journal') {
         document.getElementById('journalView').classList.remove('hidden');
         renderJournalView();
+      } else if (state.currentView === 'memo') {
+        document.getElementById('memoView').classList.remove('hidden');
+        renderMemoView();
       } else if (state.currentView === 'performance') {
         document.getElementById('performanceView').classList.remove('hidden');
         renderPerformance();
@@ -2746,6 +2837,108 @@
         document.getElementById('tasksView').classList.remove('hidden');
         renderTasks();
       }
+    }
+
+    // ========================================================================
+    // 메모장 (목록 + 본문형)
+    // ========================================================================
+    let memoActiveId = null;
+    function memoList() { if (!state.memos) state.memos = []; return state.memos; }
+    function memoSorted() {
+      return memoList().slice().sort((a, b) => (b.pinned - a.pinned) || (b.updatedAt - a.updatedAt));
+    }
+    function memoTitle(m) {
+      const line = (m.text || '').split('\n').find(x => x.trim());
+      return line ? line.trim().slice(0, 40) : '새 메모';
+    }
+    function memoTimeText(ts) {
+      const d = new Date(ts);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    function pruneEmptyMemos() {
+      state.memos = memoList().filter(m => m.text.trim() || m.id === memoActiveId);
+    }
+    function renderMemoBadge() {
+      const el = document.getElementById('badge-memo');
+      if (el) el.textContent = memoList().length;
+    }
+    function newMemo() {
+      const m = { id: uid('m'), text: '', pinned: false, updatedAt: Date.now() };
+      memoList().unshift(m);
+      memoActiveId = m.id;
+      pruneEmptyMemos();
+      saveState();
+      document.getElementById('memoSearchInput').value = '';
+      renderMemoView(true);
+      document.getElementById('memoText').focus();
+    }
+    function selectMemo(id) {
+      memoActiveId = id;
+      pruneEmptyMemos();
+      renderMemoView(true);
+    }
+    function memoBackToList() {
+      document.getElementById('memoLayout').classList.remove('editing');
+    }
+    function saveMemoText() {
+      const m = memoList().find(x => x.id === memoActiveId);
+      if (!m) return;
+      m.text = document.getElementById('memoText').value;
+      m.updatedAt = Date.now();
+      saveState();
+      renderMemoList();
+    }
+    function toggleMemoPin() {
+      const m = memoList().find(x => x.id === memoActiveId);
+      if (!m) return;
+      m.pinned = !m.pinned;
+      saveState();
+      renderMemoView();
+    }
+    function deleteMemo() {
+      const m = memoList().find(x => x.id === memoActiveId);
+      if (!m) return;
+      openModal({
+        title: '메모 삭제',
+        body: '<p style="font-size:13px;">이 메모를 삭제할까요?</p>',
+        confirmText: '삭제',
+        onConfirm: () => {
+          state.memos = memoList().filter(x => x.id !== m.id);
+          memoActiveId = null;
+          saveState();
+          renderMemoView(false);
+        }
+      });
+    }
+    function renderMemoList() {
+      const q = (document.getElementById('memoSearchInput').value || '').trim().toLowerCase();
+      const items = memoSorted().filter(m => !q || (m.text || '').toLowerCase().includes(q));
+      const box = document.getElementById('memoList');
+      if (!items.length) {
+        box.innerHTML = `<p style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px 0;">${q ? '검색 결과가 없습니다.' : '메모가 없습니다.'}</p>`;
+        return;
+      }
+      box.innerHTML = items.map(m => `
+        <button onclick="selectMemo('${m.id}')" class="memo-item ${m.id === memoActiveId ? 'active' : ''}">
+          <div class="memo-item-title">${m.pinned ? '📌 ' : ''}${escapeHTML(memoTitle(m))}</div>
+          <div class="memo-item-meta">${memoTimeText(m.updatedAt)}</div>
+        </button>`).join('');
+    }
+    function renderMemoView(openEditor) {
+      const all = memoList();
+      if (!all.find(m => m.id === memoActiveId)) memoActiveId = null;
+      if (!memoActiveId && window.innerWidth > 900 && all.length) memoActiveId = memoSorted()[0].id;
+      const m = all.find(x => x.id === memoActiveId);
+      const ta = document.getElementById('memoText');
+      ta.value = m ? m.text : '';
+      ta.disabled = !m;
+      ta.placeholder = m ? '생각나는 대로 적어 보세요. 첫 줄이 제목이 됩니다.' : '왼쪽에서 메모를 고르거나 [+ 새 메모]를 눌러 주세요.';
+      document.getElementById('memoPinBtn').textContent = (m && m.pinned) ? '📌 고정 해제' : '📌 고정';
+      const lay = document.getElementById('memoLayout');
+      if (openEditor !== undefined) lay.classList.toggle('editing', !!m && openEditor);
+      else if (!m) lay.classList.remove('editing');
+      renderMemoList();
+      renderMemoBadge();
     }
 
     function renderKPI() {
