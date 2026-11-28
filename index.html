@@ -1,0 +1,3609 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WORKFLOW - 업무 · 수집함 · 일지 · 성과 관리 (v2.2)</title>
+  <style>
+    /* ==========================================================================
+       1. 테마 색상 변수 (라이트 / 다크 모드 & 네이비 사이드바)
+       ========================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+
+      /* 라이트 모드 */
+      --sidebar-bg: #223B58;
+      --sidebar-border: #1A2F47;
+      --sidebar-active: #355377;
+      --sidebar-hover: #2C4768;
+      --sidebar-text: #CBD5E1;
+      --sidebar-text-active: #FFFFFF;
+      --logo-accent: #38BDF8;
+
+      --main-bg: #F3F6FA;
+      --panel-bg: #FFFFFF;
+      --header-cell-bg: #F8FAFC;
+      --border-color: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      --highlight-card-bg: #ECFDF5;
+      --highlight-card-border: #10B981;
+
+      --btn-primary-bg: #2563EB;
+      --btn-primary-hover: #1D4ED8;
+      --btn-primary-text: #FFFFFF;
+      --btn-sec-bg: #FFFFFF;
+      --btn-sec-border: #CBD5E1;
+      --btn-sec-text: #334155;
+      --btn-sec-hover: #F1F5F9;
+
+      --status-ok: #10B981;
+      --status-ok-bg: #D1FAE5;
+      --status-ng: #EF4444;
+      --status-ng-bg: #FEE2E2;
+      --status-warn: #F59E0B;
+      --status-warn-bg: #FEF3C7;
+      --status-info: #2563EB;
+      --status-info-bg: #DBEAFE;
+
+      --row-hover: #F1F5F9;
+      --input-bg: #FFFFFF;
+      --input-border: #CBD5E1;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    [data-theme="dark"] {
+      /* 다크 모드 */
+      --sidebar-bg: #0E1726;
+      --sidebar-border: #1E293B;
+      --sidebar-active: #1E2D45;
+      --sidebar-hover: #162236;
+      --sidebar-text: #94A3B8;
+      --sidebar-text-active: #FFFFFF;
+      --logo-accent: #38BDF8;
+
+      --main-bg: #0B111E;
+      --panel-bg: #151E2E;
+      --header-cell-bg: #192436;
+      --border-color: #233047;
+      --text-primary: #F1F5F9;
+      --text-secondary: #CBD5E1;
+      --text-muted: #64748B;
+
+      --highlight-card-bg: #0F2E28;
+      --highlight-card-border: #10B981;
+
+      --btn-primary-bg: #38BDF8;
+      --btn-primary-hover: #0EA5E9;
+      --btn-primary-text: #0B111E;
+      --btn-sec-bg: #151E2E;
+      --btn-sec-border: #2D3B55;
+      --btn-sec-text: #E2E8F0;
+      --btn-sec-hover: #1E293B;
+
+      --status-ok: #34D399;
+      --status-ok-bg: rgba(52, 211, 153, 0.15);
+      --status-ng: #F87171;
+      --status-ng-bg: rgba(248, 113, 113, 0.15);
+      --status-warn: #FBBF24;
+      --status-warn-bg: rgba(251, 191, 36, 0.15);
+      --status-info: #38BDF8;
+      --status-info-bg: rgba(56, 189, 248, 0.15);
+
+      --row-hover: #1B273B;
+      --input-bg: #0F1726;
+      --input-border: #2D3B55;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ==========================================================================
+       2. 기본 리셋 & 공통 스타일
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      background-color: var(--main-bg);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+
+    .hidden { display: none !important; }
+    .icon-svg { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+    .icon-sm { width: 14px; height: 14px; }
+
+    /* ==========================================================================
+       3. 전체 앱 레이아웃 & 좌측 사이드바 (100dvh + 안전 여백 + 접기/펼치기)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      max-width: 100vw;
+      overflow: hidden;
+    }
+
+    .mobile-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+
+    .sidebar {
+      width: 240px;
+      min-width: 240px;
+      background-color: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border);
+      color: var(--sidebar-text);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      z-index: 50;
+      overflow: hidden;
+      transition: width 0.22s ease, min-width 0.22s ease, transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    /* 데스크톱 사이드바 접힘 상태 */
+    @media (min-width: 901px) {
+      .sidebar.desktop-collapsed {
+        width: 0;
+        min-width: 0;
+        border-right-width: 0;
+      }
+      .sidebar.desktop-collapsed > * {
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    .sidebar-header {
+      min-height: 54px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--logo-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--logo-accent);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-title:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .brand-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--logo-accent);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .sidebar-collapse-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      color: #CBD5E1;
+      background: rgba(255, 255, 255, 0.06);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar-collapse-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .nav-section {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #94A3B8;
+      text-transform: uppercase;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--sidebar-text);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-item:hover { background-color: var(--sidebar-hover); color: #FFFFFF; }
+    .nav-item.active { background-color: var(--sidebar-active); color: var(--sidebar-text-active); font-weight: 600; }
+    .nav-item.drop-target { outline: 2px dashed #38BDF8; background: rgba(56, 189, 248, 0.22); color: #FFFFFF; }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .nav-item-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #E2E8F0;
+      flex-shrink: 0;
+    }
+    .nav-badge.badge-sky { background: #0284C7; color: #FFFFFF; }
+    .nav-badge.badge-danger { background: #DC2626; color: #FFFFFF; }
+
+    .folder-item-actions {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      margin-right: 4px;
+    }
+    .nav-item:hover .folder-item-actions { display: flex; }
+
+    .sidebar-footer {
+      padding: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .backup-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #E2E8F0;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .backup-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .theme-toggle-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #38BDF8;
+      background: rgba(56, 189, 248, 0.08);
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+
+    /* ==========================================================================
+       4. 메인 컨테이너 & 상단 바 (통합 사이드바 토글 버튼 포함)
+       ========================================================================== */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .topbar {
+      background-color: var(--panel-bg);
+      border-bottom: 1px solid var(--border-color);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 20;
+      width: 100%;
+    }
+
+    .sidebar-toggle-btn {
+      display: inline-flex;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--btn-sec-border);
+      background: var(--btn-sec-bg);
+      color: var(--text-primary);
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .sidebar-toggle-btn:hover {
+      background: var(--btn-sec-hover);
+      border-color: #38BDF8;
+    }
+
+    /* 데스크톱에서는 사이드바가 펼쳐져 있을 때 상단 햄버거 버튼 숨기고, 접혔을 때만 표시 */
+    @media (min-width: 901px) {
+      .sidebar-toggle-btn.hide-when-expanded {
+        display: none;
+      }
+    }
+
+    .quick-capture-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+      max-width: 760px;
+    }
+
+    .quick-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .quick-input-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #0EA5E9;
+      pointer-events: none;
+    }
+
+    .themed-input, .themed-select, .themed-textarea {
+      background-color: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-primary);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .themed-input:focus, .themed-select:focus, .themed-textarea:focus {
+      border-color: #38BDF8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+
+    .quick-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px 0 32px;
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      background-color: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 0 13px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .btn-primary:hover { background-color: var(--btn-primary-hover); }
+
+    .btn-secondary {
+      background-color: var(--btn-sec-bg);
+      border: 1px solid var(--btn-sec-border);
+      color: var(--btn-sec-text);
+      font-weight: 500;
+      border-radius: 8px;
+      padding: 0 11px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    .btn-secondary:hover { background-color: var(--btn-sec-hover); }
+
+    .autosave-indicator {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* 메인 스크롤 영역 */
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+
+    /* ==========================================================================
+       5. KPI 요약 바 (에메랄드 강조 카드 포함 6칸, 클릭 필터 지원)
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      overflow: hidden;
+    }
+
+    .kpi-cell {
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      border-right: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+    .kpi-cell:hover { background-color: var(--row-hover); }
+    .kpi-cell:last-child { border-right: none; }
+
+    .kpi-head {
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background-color: var(--header-cell-bg);
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .kpi-cell.highlight .kpi-head {
+      background-color: var(--highlight-card-bg);
+      color: var(--text-primary);
+      border-bottom: 3px solid var(--highlight-card-border);
+    }
+
+    .kpi-val {
+      padding: 10px 6px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    /* ==========================================================================
+       6. 툴바 & 강화된 검색창 (지우기 버튼 포함) & 일괄 작업 바
+       ========================================================================== */
+    .toolbar {
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toolbar-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .view-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--header-cell-bg);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box {
+      position: relative;
+      width: 230px;
+    }
+    .search-box input {
+      width: 100%;
+      height: 34px;
+      padding: 0 28px 0 30px;
+      font-size: 12px;
+    }
+    .search-box .search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--header-cell-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .search-clear-btn:hover {
+      background: var(--btn-sec-hover);
+      color: var(--text-primary);
+    }
+
+    .toolbar-select {
+      height: 34px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--btn-sec-border);
+      border-radius: 8px;
+      overflow: hidden;
+      height: 34px;
+    }
+    .mode-switch button {
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--btn-sec-bg);
+      color: var(--btn-sec-text);
+    }
+    .mode-switch button.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+
+    /* 다중 선택 일괄 처리 바 */
+    .bulk-bar {
+      padding: 10px 14px;
+      background-color: var(--status-info-bg);
+      border: 1px solid #38BDF8;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bulk-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       7. 할 일 & 수집함 목록 (네모 완료 체크박스 + 별표 상단/제목옆 배치)
+       ========================================================================== */
+    .task-list-panel {
+      overflow: hidden;
+    }
+
+    .task-list-header {
+      display: grid;
+      grid-template-columns: 56px 24px 1fr 185px 96px 80px 124px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background-color: var(--header-cell-bg);
+      border-bottom: 1px solid var(--border-color);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .task-item {
+      display: grid;
+      grid-template-columns: 56px 24px 1fr 185px 96px 80px 124px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-item:hover { background-color: var(--row-hover); }
+    .task-item.selected-row { background-color: var(--row-hover); }
+    .task-item.dragging { opacity: 0.45; }
+    .task-item.drag-over-bottom { border-bottom: 2px solid #38BDF8; }
+
+    .task-cell-top-bar {
+      display: contents;
+    }
+
+    .bulk-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--header-cell-bg);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .bulk-select-wrap input {
+      width: 13px;
+      height: 13px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .drag-handle {
+      color: var(--text-muted);
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mobile-top-actions {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .order-mini-btn {
+      width: 26px;
+      height: 24px;
+      border: 1px solid var(--btn-sec-border);
+      background: var(--btn-sec-bg);
+      border-radius: 5px;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .task-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    /* 둥근 모서리 네모 완료 체크박스 */
+    .complete-square-btn {
+      width: 19px;
+      height: 19px;
+      min-width: 19px;
+      border-radius: 5px;
+      border: 2px solid var(--btn-sec-border);
+      background: var(--input-bg);
+      color: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      margin-top: 1px;
+      transition: all 0.15s ease;
+    }
+    .complete-square-btn:hover {
+      border-color: var(--status-ok);
+    }
+    .complete-square-btn.done {
+      background: var(--status-ok);
+      border-color: var(--status-ok);
+      color: #FFFFFF;
+    }
+
+    .task-title-block {
+      flex: 1;
+      min-width: 0;
+    }
+    .task-title-inline {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .task-title-text {
+      font-weight: 600;
+      font-size: 13px;
+      word-break: break-word;
+    }
+    .task-title-text.done {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+    .task-meta-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .task-cell-folder {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .inline-select, .inline-date {
+      height: 30px;
+      padding: 0 6px;
+      font-size: 12px;
+      border-radius: 6px;
+      background-color: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-primary);
+      width: 100%;
+      min-width: 0;
+    }
+
+    .btn-register-task {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 6px;
+      background-color: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-register-task:hover { background-color: var(--btn-primary-hover); }
+
+    .task-props-group {
+      display: contents;
+    }
+
+    .star-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1;
+      padding: 1px 3px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .star-btn:hover { background: var(--header-cell-bg); }
+    .star-btn.active { color: #F59E0B; }
+
+    .mobile-star-btn {
+      width: 26px;
+      height: 24px;
+      border: 1px solid var(--btn-sec-border);
+      background: var(--btn-sec-bg);
+      border-radius: 5px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .mobile-star-btn.active {
+      color: #F59E0B;
+      border-color: #F59E0B;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .badge-ok { color: var(--status-ok); background: var(--status-ok-bg); }
+    .badge-ng { color: var(--status-ng); background: var(--status-ng-bg); }
+    .badge-warn { color: var(--status-warn); background: var(--status-warn-bg); }
+    .badge-info { color: var(--status-info); background: var(--status-info-bg); }
+    .badge-neutral { color: var(--text-secondary); background: var(--header-cell-bg); }
+
+    .empty-state {
+      padding: 44px 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       8. 칸반 보드 & 주간/월간 캘린더
+       ========================================================================== */
+    .kanban-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .kanban-col {
+      padding: 12px;
+      min-height: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kanban-col.drag-over-col { outline: 2px dashed #38BDF8; background: rgba(56, 189, 248, 0.06); }
+    .kanban-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .kanban-card {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-color);
+      background: var(--header-cell-bg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kanban-card:hover { border-color: #38BDF8; }
+
+    /* 캘린더 */
+    .cal-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .weekly-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      min-height: 360px;
+    }
+    .weekly-col {
+      border-right: 1px solid var(--border-color);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .weekly-col:last-child { border-right: none; }
+    .weekly-col.today-col { background: rgba(56, 189, 248, 0.06); }
+
+    .monthly-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+    .monthly-dow {
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--header-cell-bg);
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+    .monthly-cell {
+      min-height: 92px;
+      padding: 6px;
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .monthly-cell.other-month { opacity: 0.42; }
+    .monthly-cell.today-cell { background: rgba(56, 189, 248, 0.08); }
+    .cal-event-chip {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--status-info-bg);
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .cal-event-chip.done { opacity: 0.55; text-decoration: line-through; }
+
+    /* ==========================================================================
+       9. 업무 일지 & 성과 관리
+       ========================================================================== */
+    .journal-layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      width: 100%;
+      max-width: 100%;
+    }
+    .journal-layout > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+    .journal-editor-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .metric-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 160px 32px;
+      gap: 8px;
+      align-items: center;
+    }
+    .metric-row input {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .perf-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .perf-detail-grid {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 14px;
+    }
+
+    /* ==========================================================================
+       10. 우측 상세 편집 드로어 & 모달 & 토스트
+       ========================================================================== */
+    .detail-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 420px;
+      max-width: 100vw;
+      background-color: var(--panel-bg);
+      border-left: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.22s ease;
+    }
+    .detail-drawer.closed {
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 36px);
+    }
+    .toast-item {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid #38BDF8;
+      box-shadow: var(--shadow-md);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toast-undo-btn {
+      color: #38BDF8;
+      font-weight: 800;
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       11. 모바일 반응형 최적화 (<= 900px)
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.mobile-open {
+        transform: translateX(0);
+      }
+
+      /* 상단 바: 좌측 메뉴 버튼이 아래 카드 왼쪽 라인(12px)과 수직 일직선 */
+      .topbar {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+        gap: 8px;
+      }
+      .autosave-indicator {
+        display: none;
+      }
+      .btn-primary {
+        padding: 0 11px;
+        font-size: 12px;
+      }
+
+      .main-scroll {
+        padding: 12px;
+        gap: 12px;
+      }
+
+      /* KPI 요약 바: 3열 2행 압축 */
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .kpi-cell:nth-child(3) { border-right: none; }
+      .kpi-cell:nth-child(-n+3) { border-bottom: 1px solid var(--border-color); }
+      .kpi-head { padding: 6px 4px; font-size: 11px; }
+      .kpi-val { padding: 7px 4px; font-size: 14px; }
+
+      /* 툴바: 검색창 1줄 전체 폭 + 제어 버튼 줄바꿈 */
+      .toolbar {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .toolbar-controls {
+        width: 100%;
+      }
+      .search-box {
+        width: 100%;
+      }
+      .toolbar-select {
+        flex: 1;
+      }
+
+      /* 할 일 / 수집함: 3단 압축 카드형 레이아웃 */
+      .task-list-header {
+        display: none;
+      }
+      .task-item {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+      }
+      .drag-handle,
+      .desktop-star-btn {
+        display: none;
+      }
+
+      /* 1줄: [☐ 선택] + 우측 [☆] [▲] [▼] 버튼 */
+      .task-cell-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+      .mobile-top-actions {
+        display: inline-flex;
+        margin-left: auto;
+      }
+
+      /* 2줄: 네모 완료 체크박스 + 전체 폭 업무 제목 */
+      .task-title-row {
+        width: 100%;
+      }
+      .task-title-text {
+        font-size: 14px;
+      }
+
+      /* 3줄: 폴더 선택 + 할 일 등록 / 상태·우선순위·마감일 3열 가로 배치 */
+      .task-cell-folder {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+      }
+      .task-props-group {
+        display: grid;
+        grid-template-columns: 1fr 0.8fr 1.2fr;
+        gap: 6px;
+        width: 100%;
+      }
+
+      /* 보드 / 캘린더 / 일지 / 성과 모바일 재배치 */
+      .kanban-grid,
+      .journal-layout,
+      .perf-summary-grid,
+      .perf-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .weekly-grid {
+        grid-template-columns: 1fr;
+      }
+      .weekly-col {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .monthly-cell {
+        min-height: 64px;
+        padding: 4px;
+      }
+
+      /* 업무 일지 수치 실적 2단 배치 (오른쪽 잘림 방지) */
+      .metric-row {
+        grid-template-columns: minmax(0, 1fr) 32px;
+      }
+      .metric-row input:first-child {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- 모바일 사이드바 배경 오버레이 -->
+    <div id="mobileBackdrop" class="mobile-backdrop hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- ======================================================================
+         좌측 사이드바 (데스크톱 접기 + 모바일 서랍 지원)
+         ====================================================================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-wrap">
+          <div class="brand-icon">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </div>
+          <span id="brandTitleText" class="brand-title" onclick="startEditBrandTitle()" title="클릭하여 이름 수정">WORKFLOW</span>
+          <input id="brandTitleInput" class="brand-input hidden" type="text" maxlength="20"
+            onblur="finishEditBrandTitle()" onkeydown="if(event.key==='Enter') finishEditBrandTitle()" />
+        </div>
+        <!-- 사이드바 접기 / 닫기 통합 버튼 -->
+        <button id="sidebarCollapseBtn" onclick="handleSidebarHeaderClose()" class="sidebar-collapse-btn" title="사이드바 접기" aria-label="사이드바 접기">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- 1. 수집함 -->
+        <div class="nav-section">
+          <button onclick="setView('inbox')" data-view="inbox" class="nav-item"
+            ondragover="handleFolderDragOver(event)" ondragleave="handleFolderDragLeave(event)" ondrop="handleDropToFolder(event, 'inbox')">
+            <span class="nav-item-left">
+              <svg class="icon-svg" style="color:#38BDF8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+              <span class="nav-item-label">수집함</span>
+            </span>
+            <span id="badge-inbox" class="nav-badge badge-sky">0</span>
+          </button>
+        </div>
+
+        <!-- 2. 기본 보기 -->
+        <div class="nav-section">
+          <div class="nav-section-header">기본 보기</div>
+          <button onclick="setView('all')" data-view="all" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span class="nav-item-label">전체 업무</span>
+            </span>
+            <span id="badge-all" class="nav-badge">0</span>
+          </button>
+          <button onclick="setView('today')" data-view="today" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="nav-item-label">오늘 할 일</span>
+            </span>
+            <span id="badge-today" class="nav-badge">0</span>
+          </button>
+          <button onclick="setView('upcoming')" data-view="upcoming" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span class="nav-item-label">예정</span>
+            </span>
+            <span id="badge-upcoming" class="nav-badge">0</span>
+          </button>
+          <button onclick="setView('overdue')" data-view="overdue" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" style="color:#F87171;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span class="nav-item-label">기한초과</span>
+            </span>
+            <span id="badge-overdue" class="nav-badge badge-danger">0</span>
+          </button>
+          <button onclick="setView('important')" data-view="important" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" style="color:#FBBF24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span class="nav-item-label">중요 업무</span>
+            </span>
+            <span id="badge-important" class="nav-badge">0</span>
+          </button>
+          <button onclick="setView('completed')" data-view="completed" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" style="color:#34D399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span class="nav-item-label">완료</span>
+            </span>
+            <span id="badge-completed" class="nav-badge">0</span>
+          </button>
+        </div>
+
+        <!-- 3. 일정 · 일지 · 성과 -->
+        <div class="nav-section">
+          <div class="nav-section-header">일정 · 기록 · 성과</div>
+          <button onclick="setView('weekly')" data-view="weekly" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="22"/><line x1="15" y1="10" x2="15" y2="22"/></svg>
+              <span class="nav-item-label">주간 캘린더</span>
+            </span>
+          </button>
+          <button onclick="setView('monthly')" data-view="monthly" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span class="nav-item-label">월간 캘린더</span>
+            </span>
+          </button>
+          <button onclick="setView('journal')" data-view="journal" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              <span class="nav-item-label">업무 일지</span>
+            </span>
+          </button>
+          <button onclick="setView('performance')" data-view="performance" class="nav-item">
+            <span class="nav-item-left">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+              <span class="nav-item-label">성과 관리</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- 4. 사용자 업무 폴더 -->
+        <div class="nav-section">
+          <div class="nav-section-header">
+            <span>업무 폴더</span>
+            <button onclick="openFolderModal()" style="color:#38BDF8; font-size:11px; font-weight:700;" title="새 폴더 추가">+ 새 폴더</button>
+          </div>
+          <div id="folderList" class="nav-section"></div>
+        </div>
+      </div>
+
+      <!-- 하단 백업/복원 & 테마 전환 버튼 -->
+      <div class="sidebar-footer">
+        <div class="backup-row">
+          <button onclick="exportJSON()" class="backup-btn" title="JSON 파일 백업">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>백업</span>
+          </button>
+          <button onclick="document.getElementById('importFileInput').click()" class="backup-btn" title="JSON 파일 복원">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>복원</span>
+          </button>
+          <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </div>
+
+        <button onclick="toggleTheme()" class="theme-toggle-btn">
+          <span id="themeIconWrap"></span>
+          <span id="themeText">다크 모드</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         우측 메인 영역
+         ====================================================================== -->
+    <div class="main-wrapper">
+      <!-- 상단 바 -->
+      <header class="topbar">
+        <button id="unifiedSidebarToggleBtn" onclick="toggleSidebarUniversal()" class="sidebar-toggle-btn hide-when-expanded" title="사이드바 열기" aria-label="사이드바 열기">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <form onsubmit="handleQuickCapture(event)" class="quick-capture-form">
+          <div class="quick-input-wrap">
+            <svg class="icon-sm quick-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <input id="quickCaptureInput" type="text" class="themed-input quick-input"
+              placeholder="생각나는 아이디어·할 일을 바로 입력..." />
+          </div>
+          <button type="submit" class="btn-primary">+ 수집</button>
+        </form>
+
+        <div class="autosave-indicator">
+          <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+          <span>자동 저장됨</span>
+        </div>
+      </header>
+
+      <!-- 스크롤 가능한 메인 컨텐츠 -->
+      <main class="main-scroll">
+        <!-- 상단 KPI 요약 바 (클릭 시 해당 필터로 바로 이동) -->
+        <section class="panel kpi-grid">
+          <div class="kpi-cell highlight" onclick="setView('all')" title="전체 업무 보기">
+            <div class="kpi-head">전체 업무</div>
+            <div id="kpi-total" class="kpi-val">0</div>
+          </div>
+          <div class="kpi-cell" onclick="setView('all')" title="진행 중 업무 확인">
+            <div class="kpi-head">진행 중</div>
+            <div id="kpi-inprogress" class="kpi-val" style="color:var(--status-info);">0</div>
+          </div>
+          <div class="kpi-cell" onclick="setView('completed')" title="완료된 업무 보기">
+            <div class="kpi-head">완료</div>
+            <div id="kpi-done" class="kpi-val" style="color:var(--status-ok);">0</div>
+          </div>
+          <div class="kpi-cell" onclick="setView('performance')" title="성과 관리 보기">
+            <div class="kpi-head">완료율</div>
+            <div id="kpi-rate" class="kpi-val">0%</div>
+          </div>
+          <div class="kpi-cell" onclick="setView('overdue')" title="기한초과 업무 보기">
+            <div class="kpi-head">기한초과</div>
+            <div id="kpi-overdue" class="kpi-val" style="color:var(--status-ng);">0</div>
+          </div>
+          <div class="kpi-cell" onclick="setView('inbox')" title="미분류 수집함 보기">
+            <div class="kpi-head">미분류 수집함</div>
+            <div id="kpi-inbox" class="kpi-val" style="color:var(--status-warn);">0</div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             뷰 1: 할 일 / 수집함 / 폴더 관리 화면
+             ================================================================== -->
+        <section id="tasksView" style="display:flex; flex-direction:column; gap:12px;">
+          <!-- 툴바 -->
+          <div class="panel toolbar">
+            <div class="toolbar-title-group">
+              <h1 id="currentViewTitle" class="view-title">수집함</h1>
+              <span id="currentViewCount" class="count-pill">0건</span>
+            </div>
+
+            <div class="toolbar-controls">
+              <div class="search-box">
+                <svg class="icon-sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="searchInput" type="text" class="themed-input" placeholder="제목·세부할일·메모·폴더 검색..." oninput="handleTaskSearchInput()" />
+                <button type="button" id="taskSearchClearBtn" class="search-clear-btn hidden" onclick="clearTaskSearch()" title="검색어 지우기">✕</button>
+              </div>
+
+              <select id="sortSelect" onchange="handleSortChange(this.value)" class="themed-select toolbar-select">
+                <option value="manual">정렬: 직접 정리</option>
+                <option value="dueDate">정렬: 마감일순</option>
+                <option value="priority">정렬: 우선순위순</option>
+                <option value="createdAt">정렬: 등록일순</option>
+                <option value="title">정렬: 가나다순</option>
+              </select>
+
+              <button onclick="toggleSortDir()" class="btn-secondary">
+                <span id="sortDirText">↑ 오름차순</span>
+              </button>
+
+              <div class="mode-switch">
+                <button id="modeListBtn" onclick="setDisplayMode('list')" class="active">목록</button>
+                <button id="modeBoardBtn" onclick="setDisplayMode('board')">보드</button>
+              </div>
+
+              <button onclick="addNewTaskInCurrentView()" class="btn-primary" style="height:34px; font-size:12px;">+ 업무 추가</button>
+            </div>
+          </div>
+
+          <!-- 다중 선택 일괄 처리 바 -->
+          <div id="bulkActionBar" class="bulk-bar hidden">
+            <div style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700;">
+              <input type="checkbox" id="bulkSelectAllChk" onchange="toggleSelectAllVisible(this.checked)" />
+              <span id="bulkSelectedCount">0개 선택됨</span>
+            </div>
+            <div class="bulk-actions">
+              <select id="bulkFolderSelect" onchange="bulkMoveFolder(this.value)" class="themed-select" style="height:30px; font-size:12px; padding:0 6px;">
+                <option value="">폴더 일괄 이동...</option>
+              </select>
+              <input type="date" onchange="bulkSetDueDate(this.value)" class="themed-input" style="height:30px; font-size:12px; padding:0 6px;" title="마감일 일괄 지정" />
+              <button onclick="bulkComplete()" class="btn-secondary" style="height:30px;">일괄 완료</button>
+              <button onclick="bulkDelete()" class="btn-secondary" style="height:30px; color:var(--status-ng);">일괄 삭제</button>
+              <button onclick="clearSelection()" class="btn-secondary" style="height:30px;">선택 해제</button>
+            </div>
+          </div>
+
+          <!-- 목록 보기 -->
+          <div id="listViewContainer" class="panel task-list-panel">
+            <div class="task-list-header">
+              <div>선택</div>
+              <div></div>
+              <div>완료 · 업무명 · 중요</div>
+              <div>폴더 / 등록</div>
+              <div>상태</div>
+              <div>우선순위</div>
+              <div>마감일</div>
+            </div>
+            <div id="taskListBody"></div>
+            <div id="emptyTaskState" class="empty-state hidden">
+              <p style="font-weight:700; font-size:14px;">표시할 업무가 없습니다.</p>
+              <p style="font-size:12px; margin-top:4px;">검색어를 지우거나 상단 입력창·'+ 업무 추가' 버튼으로 새 항목을 등록해 보세요.</p>
+            </div>
+          </div>
+
+          <!-- 보드 보기 -->
+          <div id="boardViewContainer" class="kanban-grid hidden">
+            <div class="panel kanban-col" ondragover="handleKanbanColDragOver(event)" ondragleave="handleKanbanColDragLeave(event)" ondrop="handleKanbanColDrop(event, 'todo')">
+              <div class="kanban-col-head">
+                <span>예정</span>
+                <span id="board-count-todo" class="count-pill">0</span>
+              </div>
+              <div id="board-col-todo" style="display:flex; flex-direction:column; gap:8px; flex:1;"></div>
+            </div>
+            <div class="panel kanban-col" ondragover="handleKanbanColDragOver(event)" ondragleave="handleKanbanColDragLeave(event)" ondrop="handleKanbanColDrop(event, 'inprogress')">
+              <div class="kanban-col-head">
+                <span style="color:var(--status-info);">진행 중</span>
+                <span id="board-count-inprogress" class="count-pill">0</span>
+              </div>
+              <div id="board-col-inprogress" style="display:flex; flex-direction:column; gap:8px; flex:1;"></div>
+            </div>
+            <div class="panel kanban-col" ondragover="handleKanbanColDragOver(event)" ondragleave="handleKanbanColDragLeave(event)" ondrop="handleKanbanColDrop(event, 'done')">
+              <div class="kanban-col-head">
+                <span style="color:var(--status-ok);">완료</span>
+                <span id="board-count-done" class="count-pill">0</span>
+              </div>
+              <div id="board-col-done" style="display:flex; flex-direction:column; gap:8px; flex:1;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             뷰 2: 주간 캘린더
+             ================================================================== -->
+        <section id="weeklyView" class="panel hidden" style="overflow:hidden;">
+          <div class="cal-header-bar">
+            <h2 id="weeklyTitle" class="view-title">주간 캘린더</h2>
+            <div style="display:flex; gap:6px;">
+              <button onclick="shiftWeek(-7)" class="btn-secondary">◀ 이전 주</button>
+              <button onclick="resetCalendarDate()" class="btn-secondary">이번 주</button>
+              <button onclick="shiftWeek(7)" class="btn-secondary">다음 주 ▶</button>
+            </div>
+          </div>
+          <div id="weeklyGrid" class="weekly-grid"></div>
+        </section>
+
+        <!-- ==================================================================
+             뷰 3: 월간 캘린더
+             ================================================================== -->
+        <section id="monthlyView" class="panel hidden" style="overflow:hidden;">
+          <div class="cal-header-bar">
+            <h2 id="monthlyTitle" class="view-title">월간 캘린더</h2>
+            <div style="display:flex; gap:6px;">
+              <button onclick="shiftMonth(-1)" class="btn-secondary">◀ 이전 달</button>
+              <button onclick="resetCalendarDate()" class="btn-secondary">이번 달</button>
+              <button onclick="shiftMonth(1)" class="btn-secondary">다음 달 ▶</button>
+            </div>
+          </div>
+          <div id="monthlyGrid" class="monthly-grid"></div>
+        </section>
+
+        <!-- ==================================================================
+             뷰 4: 업무 일지 (전용 검색창 포함)
+             ================================================================== -->
+        <section id="journalView" class="journal-layout hidden">
+          <div style="display:flex; flex-direction:column; gap:12px; min-width:0; max-width:100%;">
+            <div class="panel" style="padding:14px; display:flex; flex-direction:column; gap:10px; min-width:0;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <h2 style="font-weight:800; font-size:14px;">날짜 선택</h2>
+                <button onclick="selectJournalDate(getTodayStr())" style="color:#0EA5E9; font-size:12px; font-weight:700; white-space:nowrap;">오늘로 이동</button>
+              </div>
+              <div style="display:flex; gap:6px; min-width:0; width:100%;">
+                <button onclick="shiftJournalDate(-1)" class="btn-secondary" style="width:34px; padding:0; flex-shrink:0;">◀</button>
+                <input id="journalDateInput" type="date" onchange="selectJournalDate(this.value)" class="themed-input" style="flex:1; min-width:0; width:100%; height:34px; padding:0 8px; text-align:center; font-weight:600;" />
+                <button onclick="shiftJournalDate(1)" class="btn-secondary" style="width:34px; padding:0; flex-shrink:0;">▶</button>
+              </div>
+            </div>
+
+            <div class="panel" style="padding:14px; display:flex; flex-direction:column; gap:8px; min-width:0; overflow:hidden;">
+              <h3 style="font-size:12px; font-weight:700; color:var(--text-secondary);">최근 작성한 일지</h3>
+              <!-- 업무 일지 전용 검색창 -->
+              <div class="search-box" style="width:100%;">
+                <svg class="icon-sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="journalSearchInput" type="text" class="themed-input" placeholder="날짜·수행내용·개선·실적 검색..." oninput="handleJournalSearchInput()" />
+                <button type="button" id="journalSearchClearBtn" class="search-clear-btn hidden" onclick="clearJournalSearch()" title="검색어 지우기">✕</button>
+              </div>
+              <div id="recentJournalsList" style="display:flex; flex-direction:column; gap:6px; max-height:320px; overflow-y:auto; min-width:0;"></div>
+            </div>
+          </div>
+
+          <div class="panel" style="padding:16px; display:flex; flex-direction:column; gap:14px; min-width:0; max-width:100%;">
+            <div class="journal-editor-head">
+              <div>
+                <h2 id="journalEditorTitle" class="view-title">업무 일지</h2>
+                <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">작성 내용은 실시간 자동 저장됩니다.</p>
+              </div>
+              <button onclick="importCompletedTasksToJournal()" class="btn-primary" style="height:34px; font-size:12px;">완료 업무 불러오기</button>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 12px; border-radius:8px; background:var(--header-cell-bg);">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">관련 폴더:</label>
+                <select id="journalFolderSelect" onchange="saveCurrentJournal()" class="themed-select" style="height:30px; padding:0 8px; font-size:12px;"></select>
+              </div>
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; font-weight:700; color:var(--status-ok);">
+                <input id="journalKeyResultCheck" type="checkbox" onchange="saveCurrentJournal()" style="width:16px; height:16px;" />
+                <span>★ 핵심 성과로 지정</span>
+              </label>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">주요 수행 내용</label>
+              <textarea id="journalMainWork" rows="4" oninput="saveCurrentJournal()" class="themed-textarea" style="width:100%; padding:10px; font-size:13px;"
+                placeholder="오늘 수행한 주요 업무를 기록하거나 '완료 업무 불러오기'를 눌러보세요."></textarea>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">문제 해결 및 개선 사항</label>
+              <textarea id="journalIssues" rows="3" oninput="saveCurrentJournal()" class="themed-textarea" style="width:100%; padding:10px; font-size:13px;"
+                placeholder="발생한 이슈, 해결 과정, 업무 개선 아이디어를 기록하세요."></textarea>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">수치 실적 (달성률, 처리 건수, 절감 시간 등)</label>
+                <button onclick="addJournalMetric()" class="btn-secondary" style="height:28px; font-size:11px;">+ 항목 추가</button>
+              </div>
+              <div id="journalMetricsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">다음 날 예정 업무</label>
+              <textarea id="journalNextPlan" rows="2" oninput="saveCurrentJournal()" class="themed-textarea" style="width:100%; padding:10px; font-size:13px;"
+                placeholder="내일 우선적으로 처리할 업무를 정리해 두세요."></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             뷰 5: 성과 관리
+             ================================================================== -->
+        <section id="performanceView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel toolbar">
+            <div class="toolbar-controls">
+              <h1 class="view-title" style="margin-right:6px;">성과 관리</h1>
+              <select id="perfPeriodSelect" onchange="renderPerformance()" class="themed-select toolbar-select">
+                <option value="week">최근 7일 (주간)</option>
+                <option value="month" selected>최근 30일 (월간)</option>
+                <option value="year">최근 1년 (연간)</option>
+                <option value="all">전체 기간</option>
+              </select>
+              <select id="perfFolderSelect" onchange="renderPerformance()" class="themed-select toolbar-select">
+                <option value="all">전체 폴더</option>
+              </select>
+            </div>
+            <div class="toolbar-controls">
+              <button onclick="copyPerformanceReport()" class="btn-secondary">보고서 텍스트 복사</button>
+              <button onclick="exportPerformanceCSV()" class="btn-primary" style="height:34px; font-size:12px;">엑셀(CSV) 내보내기</button>
+            </div>
+          </div>
+
+          <div class="perf-summary-grid">
+            <div class="panel" style="padding:14px;">
+              <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">기간 내 완료 업무</div>
+              <div id="perf-done-count" style="font-size:22px; font-weight:800; color:var(--status-ok); margin-top:4px;">0건</div>
+            </div>
+            <div class="panel" style="padding:14px;">
+              <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">업무 일지 작성 일수</div>
+              <div id="perf-journal-count" style="font-size:22px; font-weight:800; color:var(--status-info); margin-top:4px;">0일</div>
+            </div>
+            <div class="panel" style="padding:14px;">
+              <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">핵심 성과 지정 건수</div>
+              <div id="perf-key-count" style="font-size:22px; font-weight:800; color:var(--status-warn); margin-top:4px;">0건</div>
+            </div>
+          </div>
+
+          <div class="perf-detail-grid">
+            <div class="panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+              <h3 style="font-size:14px; font-weight:800;">폴더별 완료 비중</h3>
+              <div id="perfFolderChart" style="display:flex; flex-direction:column; gap:12px;"></div>
+            </div>
+
+            <div class="panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+              <h3 style="font-size:14px; font-weight:800;">★ 핵심 성과 및 수치 실적 모아보기</h3>
+              <div id="perfKeyResultsList" style="display:flex; flex-direction:column; gap:10px; max-height:420px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       우측 상세 편집 드로어 (바깥 영역 클릭 시 자동 닫힘)
+       ======================================================================== -->
+  <aside id="detailDrawer" class="detail-drawer closed">
+    <div style="height:54px; padding:0 16px; border-bottom:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+      <span style="font-weight:800; font-size:14px;">업무 상세 편집</span>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button id="detailStarBtn" onclick="toggleDetailImportant()" class="btn-secondary" style="width:32px; height:32px; padding:0;" title="중요 표시">☆</button>
+        <button onclick="closeDetailDrawer()" class="btn-secondary" style="height:32px;">✕ 닫기</button>
+      </div>
+    </div>
+
+    <div style="flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px;">
+      <div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">업무 제목</label>
+        <input id="detailTitle" type="text" oninput="updateDetailField('title', this.value)" class="themed-input" style="width:100%; height:36px; padding:0 10px; font-weight:700;" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">소속 폴더</label>
+          <select id="detailFolder" onchange="updateDetailField('folderId', this.value)" class="themed-select" style="width:100%; height:34px; padding:0 8px; font-size:12px;"></select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">진행 상태</label>
+          <select id="detailStatus" onchange="updateDetailField('status', this.value)" class="themed-select" style="width:100%; height:34px; padding:0 8px; font-size:12px;">
+            <option value="todo">예정</option>
+            <option value="inprogress">진행 중</option>
+            <option value="hold">보류</option>
+            <option value="done">완료</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">우선순위</label>
+          <select id="detailPriority" onchange="updateDetailField('priority', this.value)" class="themed-select" style="width:100%; height:34px; padding:0 8px; font-size:12px;">
+            <option value="high">높음</option>
+            <option value="medium">중</option>
+            <option value="low">낮음</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">마감일</label>
+          <input id="detailDueDate" type="date" onchange="updateDetailField('dueDate', this.value)" class="themed-input" style="width:100%; height:34px; padding:0 8px; font-size:12px;" />
+        </div>
+        <div style="grid-column:1 / -1;">
+          <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">반복 주기 (완료 시 다음 일정 자동 생성)</label>
+          <select id="detailRecurrence" onchange="updateDetailField('recurrence', this.value)" class="themed-select" style="width:100%; height:34px; padding:0 8px; font-size:12px;">
+            <option value="none">없음</option>
+            <option value="daily">매일</option>
+            <option value="weekly">매주</option>
+            <option value="monthly">매월</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">상세 메모</label>
+        <textarea id="detailMemo" rows="4" oninput="updateDetailField('memo', this.value)" class="themed-textarea" style="width:100%; padding:10px; font-size:13px;"
+          placeholder="업무 배경, 참고 자료, 진행 메모를 기록하세요."></textarea>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <label style="font-size:12px; font-weight:700; color:var(--text-secondary);">세부 할 일</label>
+          <span id="subtaskProgress" style="font-size:12px; font-weight:700; color:#0EA5E9;">0/0</span>
+        </div>
+        <div id="subtaskList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <form onsubmit="addSubtask(event)" style="display:flex; gap:6px;">
+          <input id="newSubtaskInput" type="text" placeholder="세부 할 일 추가..." class="themed-input" style="flex:1; height:32px; padding:0 8px; font-size:12px;" />
+          <button type="submit" class="btn-secondary" style="height:32px;">추가</button>
+        </form>
+      </div>
+    </div>
+
+    <div style="padding:12px 16px; border-top:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+      <span id="detailCreatedInfo" style="font-size:11px; color:var(--text-muted);"></span>
+      <button onclick="confirmDeleteCurrentTask()" class="btn-secondary" style="height:32px; color:var(--status-ng);">업무 삭제</button>
+    </div>
+  </aside>
+
+  <!-- 커스텀 모달 -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="panel modal-box">
+      <h3 id="modalTitle" style="font-size:15px; font-weight:800;">알림</h3>
+      <div id="modalBody" style="font-size:13px; color:var(--text-secondary);"></div>
+      <div id="modalInputWrap" class="hidden">
+        <input id="modalInput" type="text" class="themed-input" style="width:100%; height:36px; padding:0 10px;" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeModal()" class="btn-secondary">취소</button>
+        <button id="modalConfirmBtn" class="btn-primary" style="height:34px;">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 컨테이너 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    const STORAGE_KEY = 'workflow_app_data_v2_2';
+
+    function getTodayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysToStr(dateStr, days) {
+      const base = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+      base.setDate(base.getDate() + days);
+      return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+    }
+
+    function addMonthsToStr(dateStr, months) {
+      const base = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+      base.setMonth(base.getMonth() + months);
+      return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function createInitialData() {
+      const today = getTodayStr(0);
+      const yesterday = getTodayStr(-1);
+      const tomorrow = getTodayStr(1);
+      const nextWeek = getTodayStr(4);
+
+      return {
+        brandTitle: 'WORKFLOW',
+        theme: 'light',
+        sidebarCollapsed: false,
+        currentView: 'inbox',
+        displayMode: 'list',
+        sortBy: 'manual',
+        sortDir: 'asc',
+        selectedJournalDate: today,
+        folders: [
+          { id: 'f_plan', name: '생산 계획', color: '#38BDF8', order: 0 },
+          { id: 'f_mat', name: '자재/구매', color: '#10B981', order: 1 },
+          { id: 'f_imp', name: '개선 과제', color: '#F59E0B', order: 2 },
+          { id: 'f_gen', name: '일반 업무', color: '#A78BFA', order: 3 }
+        ],
+        tasks: [
+          {
+            id: 't_1',
+            title: '신규 태양광 모듈 라인 설비 레이아웃 검토',
+            folderId: 'inbox',
+            stagedFolderId: 'f_plan',
+            status: 'todo',
+            priority: 'medium',
+            dueDate: tomorrow,
+            recurrence: 'none',
+            important: false,
+            memo: '수집함에서 폴더를 지정한 뒤 [할 일 등록] 버튼을 눌러 정식 업무로 분류하세요.',
+            subtasks: [
+              { id: 's_1', text: '공정별 작업 동선 도면 확인', done: true },
+              { id: 's_2', text: '유틸리티 배관 위치 최종 점검', done: false }
+            ],
+            order: 0,
+            createdAt: yesterday,
+            completedAt: null
+          },
+          {
+            id: 't_2',
+            title: '주간 생산 실적 및 수율 보고서 작성',
+            folderId: 'f_plan',
+            status: 'inprogress',
+            priority: 'high',
+            dueDate: today,
+            recurrence: 'weekly',
+            important: true,
+            memo: '라인별 가동률과 핵심 불량 유형 추이를 요약하여 공유합니다.',
+            subtasks: [
+              { id: 's_3', text: '라인별 일일 생산량 집계', done: true },
+              { id: 's_4', text: '주요 지연 사유 코멘트 정리', done: false }
+            ],
+            order: 1,
+            createdAt: yesterday,
+            completedAt: null
+          },
+          {
+            id: 't_3',
+            title: '핵심 원자재 안전재고 기준점 점검 및 발주 확인',
+            folderId: 'f_mat',
+            status: 'done',
+            priority: 'high',
+            dueDate: today,
+            recurrence: 'monthly',
+            important: true,
+            memo: '차월 생산 계획 대비 리드타임 반영 완료.',
+            subtasks: [],
+            order: 2,
+            createdAt: yesterday,
+            completedAt: today
+          },
+          {
+            id: 't_4',
+            title: '협력사 납기 지연 건 일정 재조율 회신',
+            folderId: 'f_mat',
+            status: 'todo',
+            priority: 'high',
+            dueDate: yesterday,
+            recurrence: 'none',
+            important: false,
+            memo: '입고 예정일 재확인 필요.',
+            subtasks: [],
+            order: 3,
+            createdAt: getTodayStr(-3),
+            completedAt: null
+          },
+          {
+            id: 't_5',
+            title: '작업 표준서(SOP) 개정 초안 검토',
+            folderId: 'f_imp',
+            status: 'hold',
+            priority: 'low',
+            dueDate: nextWeek,
+            recurrence: 'none',
+            important: false,
+            memo: '현장 엔지니어 의견 수렴 후 확정 예정.',
+            subtasks: [],
+            order: 4,
+            createdAt: today,
+            completedAt: null
+          }
+        ],
+        journals: {
+          [today]: {
+            date: today,
+            folderId: 'f_plan',
+            isKeyResult: true,
+            mainWork: '- 주간 생산 실적 데이터 취합 및 수율 분석 완료\n- 핵심 원자재 안전재고 기준점 점검 및 발주 확정',
+            issues: '일부 공정 데이터 수기 입력 지연 이슈 발견 → 표준 양식 통일로 취합 시간 단축',
+            metrics: [
+              { label: '주간 목표 생산 달성률', value: '102.4%' },
+              { label: '데이터 취합 시간 절감', value: '30분/일' }
+            ],
+            nextPlan: '- 신규 라인 설비 레이아웃 유관 부서 협의'
+          },
+          [yesterday]: {
+            date: yesterday,
+            folderId: 'f_imp',
+            isKeyResult: true,
+            mainWork: '- 라인 전환(Model Change) 셋업 시간 단축 개선안 현장 적용',
+            issues: '지그 교체 순서 표준화 및 체크리스트 부착으로 오작업 방지',
+            metrics: [
+              { label: '라인 전환 셋업 시간 단축', value: '18% 개선' }
+            ],
+            nextPlan: '- 주간 생산 실적 및 수율 보고서 작성'
+          }
+        }
+      };
+    }
+
+    let state = null;
+    let activeTaskId = null;
+    let selectedTaskIds = new Set();
+    let undoSnapshot = null;
+    let calendarRefDate = new Date();
+    let dragContext = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('workflow_app_data_v2_1') || localStorage.getItem('workflow_app_data_v3');
+        if (raw) {
+          state = JSON.parse(raw);
+          if (!state.brandTitle) state.brandTitle = 'WORKFLOW';
+          if (typeof state.sidebarCollapsed !== 'boolean') state.sidebarCollapsed = false;
+          if (!state.folders) state.folders = [];
+          if (!state.tasks) state.tasks = [];
+          if (!state.journals) state.journals = {};
+        } else {
+          state = createInitialData();
+          saveState();
+        }
+      } catch (e) {
+        state = createInitialData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('저장 공간이 부족합니다.');
+      }
+    }
+
+    function captureUndoSnapshot() {
+      undoSnapshot = JSON.stringify({
+        folders: state.folders,
+        tasks: state.tasks,
+        journals: state.journals
+      });
+    }
+
+    function executeUndo() {
+      if (!undoSnapshot) return;
+      const restored = JSON.parse(undoSnapshot);
+      state.folders = restored.folders;
+      state.tasks = restored.tasks;
+      state.journals = restored.journals;
+      undoSnapshot = null;
+      selectedTaskIds.clear();
+      saveState();
+      renderAll();
+      showToast('이전 상태로 복원되었습니다.');
+    }
+
+    // ========================================================================
+    // 토스트 & 커스텀 모달
+    // ========================================================================
+    function showToast(message, allowUndo = false) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.innerHTML = `<span>${escapeHTML(message)}</span>` +
+        (allowUndo ? `<button class="toast-undo-btn" onclick="executeUndo(); this.parentElement.remove();">되돌리기</button>` : '');
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, allowUndo ? 4500 : 2500);
+    }
+
+    let modalCallback = null;
+    function openModal({ title, body = '', showInput = false, defaultValue = '', confirmText = '확인', onConfirm }) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = body;
+      const inputWrap = document.getElementById('modalInputWrap');
+      const input = document.getElementById('modalInput');
+      if (showInput) {
+        inputWrap.classList.remove('hidden');
+        input.value = defaultValue;
+        setTimeout(() => input.focus(), 40);
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+      const btn = document.getElementById('modalConfirmBtn');
+      btn.textContent = confirmText;
+      modalCallback = onConfirm;
+      btn.onclick = () => {
+        if (modalCallback) modalCallback(input.value);
+        closeModal();
+      };
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+      modalCallback = null;
+    }
+
+    // ========================================================================
+    // 브랜드 제목 인라인 수정 & 테마 & 좌측 사이드바 접기/펼치기 통합 제어
+    // ========================================================================
+    function startEditBrandTitle() {
+      const textEl = document.getElementById('brandTitleText');
+      const inputEl = document.getElementById('brandTitleInput');
+      inputEl.value = state.brandTitle || 'WORKFLOW';
+      textEl.classList.add('hidden');
+      inputEl.classList.remove('hidden');
+      inputEl.focus();
+      inputEl.select();
+    }
+
+    function finishEditBrandTitle() {
+      const textEl = document.getElementById('brandTitleText');
+      const inputEl = document.getElementById('brandTitleInput');
+      const val = inputEl.value.trim() || 'WORKFLOW';
+      state.brandTitle = val;
+      saveState();
+      textEl.textContent = val;
+      inputEl.classList.add('hidden');
+      textEl.classList.remove('hidden');
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('brandTitleText').textContent = state.brandTitle || 'WORKFLOW';
+      const iconWrap = document.getElementById('themeIconWrap');
+      const textEl = document.getElementById('themeText');
+      if (state.theme === 'dark') {
+        iconWrap.innerHTML = `<svg class="icon-sm" style="color:#FBBF24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+        textEl.textContent = '라이트 모드';
+      } else {
+        iconWrap.innerHTML = `<svg class="icon-sm" style="color:#38BDF8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+        textEl.textContent = '다크 모드';
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      saveState();
+      applyTheme();
+    }
+
+    function isMobileViewport() {
+      return window.innerWidth <= 900;
+    }
+
+    function applySidebarCollapsedState() {
+      const sb = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('unifiedSidebarToggleBtn');
+      if (state.sidebarCollapsed) {
+        sb.classList.add('desktop-collapsed');
+        toggleBtn.classList.remove('hide-when-expanded');
+      } else {
+        sb.classList.remove('desktop-collapsed');
+        toggleBtn.classList.add('hide-when-expanded');
+      }
+    }
+
+    // 사이드바 내부 상단 접기/닫기 버튼 클릭
+    function handleSidebarHeaderClose() {
+      if (isMobileViewport()) {
+        toggleMobileSidebar(false);
+      } else {
+        state.sidebarCollapsed = true;
+        saveState();
+        applySidebarCollapsedState();
+      }
+    }
+
+    // 상단 바 좌측 끝 통합 토글 버튼 클릭
+    function toggleSidebarUniversal() {
+      if (isMobileViewport()) {
+        const sb = document.getElementById('sidebar');
+        toggleMobileSidebar(!sb.classList.contains('mobile-open'));
+      } else {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        saveState();
+        applySidebarCollapsedState();
+      }
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobileBackdrop');
+      if (open) {
+        sb.classList.add('mobile-open');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.remove('mobile-open');
+        bd.classList.add('hidden');
+      }
+    }
+
+    // ========================================================================
+    // 뷰 전환 & 빠른 수집
+    // ========================================================================
+    function setView(viewId) {
+      state.currentView = viewId;
+      selectedTaskIds.clear();
+      saveState();
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function setDisplayMode(mode) {
+      state.displayMode = mode;
+      saveState();
+      renderTasks();
+    }
+
+    function handleQuickCapture(e) {
+      e.preventDefault();
+      const input = document.getElementById('quickCaptureInput');
+      const title = input.value.trim();
+      if (!title) return;
+
+      const minOrder = state.tasks.length ? Math.min(...state.tasks.map(t => t.order)) - 1 : 0;
+      state.tasks.unshift({
+        id: uid('t'),
+        title,
+        folderId: 'inbox',
+        stagedFolderId: state.folders[0]?.id || 'inbox',
+        status: 'todo',
+        priority: 'medium',
+        dueDate: '',
+        recurrence: 'none',
+        important: false,
+        memo: '',
+        subtasks: [],
+        order: minOrder,
+        createdAt: getTodayStr(),
+        completedAt: null
+      });
+      saveState();
+      input.value = '';
+      showToast('수집함에 저장되었습니다.');
+      renderAll();
+    }
+
+    function addNewTaskInCurrentView(presetDate = '') {
+      const isFolder = state.folders.some(f => f.id === state.currentView);
+      const folderId = isFolder ? state.currentView : (state.currentView === 'inbox' ? 'inbox' : (state.folders[0]?.id || 'inbox'));
+      const minOrder = state.tasks.length ? Math.min(...state.tasks.map(t => t.order)) - 1 : 0;
+
+      const newTask = {
+        id: uid('t'),
+        title: '새 업무',
+        folderId,
+        stagedFolderId: state.folders[0]?.id || 'inbox',
+        status: 'todo',
+        priority: 'medium',
+        dueDate: presetDate || (state.currentView === 'today' ? getTodayStr() : ''),
+        recurrence: 'none',
+        important: state.currentView === 'important',
+        memo: '',
+        subtasks: [],
+        order: minOrder,
+        createdAt: getTodayStr(),
+        completedAt: null
+      };
+      state.tasks.unshift(newTask);
+      saveState();
+      renderAll();
+      openDetailDrawer(newTask.id);
+      setTimeout(() => {
+        const el = document.getElementById('detailTitle');
+        el.focus();
+        el.select();
+      }, 60);
+    }
+
+    // ========================================================================
+    // 폴더 관리
+    // ========================================================================
+    function openFolderModal(folderId = null) {
+      const folder = folderId ? state.folders.find(f => f.id === folderId) : null;
+      openModal({
+        title: folder ? '폴더 이름 변경' : '새 업무 폴더 추가',
+        showInput: true,
+        defaultValue: folder ? folder.name : '',
+        confirmText: folder ? '저장' : '추가',
+        onConfirm: (val) => {
+          const name = val.trim();
+          if (!name) return;
+          if (folder) {
+            folder.name = name;
+            showToast('폴더 이름이 변경되었습니다.');
+          } else {
+            const colors = ['#38BDF8', '#10B981', '#F59E0B', '#A78BFA', '#F472B6', '#FB923C'];
+            state.folders.push({
+              id: uid('f'),
+              name,
+              color: colors[state.folders.length % colors.length],
+              order: state.folders.length
+            });
+            showToast('새 폴더가 추가되었습니다.');
+          }
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
+    function deleteFolder(e, folderId) {
+      e.stopPropagation();
+      const folder = state.folders.find(f => f.id === folderId);
+      if (!folder) return;
+      openModal({
+        title: '폴더 삭제',
+        body: `<strong>${escapeHTML(folder.name)}</strong> 폴더를 삭제하시겠습니까?<br/><span style="font-size:12px;">폴더 내 업무는 삭제되지 않고 '수집함'으로 이동합니다.</span>`,
+        confirmText: '삭제',
+        onConfirm: () => {
+          captureUndoSnapshot();
+          state.tasks.forEach(t => { if (t.folderId === folderId) t.folderId = 'inbox'; });
+          state.folders = state.folders.filter(f => f.id !== folderId);
+          if (state.currentView === folderId) state.currentView = 'inbox';
+          saveState();
+          showToast('폴더가 삭제되었습니다.', true);
+          renderAll();
+        }
+      });
+    }
+
+    // ========================================================================
+    // 강화된 통합 검색 (제목·세부할일·메모·폴더명) & 정렬
+    // ========================================================================
+    function handleTaskSearchInput() {
+      const input = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('taskSearchClearBtn');
+      if (input.value.trim().length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      renderTasks();
+    }
+
+    function clearTaskSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      document.getElementById('taskSearchClearBtn').classList.add('hidden');
+      renderTasks();
+      input.focus();
+    }
+
+    function handleSortChange(val) {
+      state.sortBy = val;
+      saveState();
+      renderTasks();
+    }
+
+    function toggleSortDir() {
+      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      saveState();
+      renderTasks();
+    }
+
+    function getFilteredSortedTasks() {
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const today = getTodayStr();
+
+      let list = state.tasks.filter(t => {
+        if (state.currentView === 'inbox') return t.folderId === 'inbox';
+        if (state.currentView === 'all') return true;
+        if (state.currentView === 'today') return t.dueDate === today && t.status !== 'done';
+        if (state.currentView === 'upcoming') return t.dueDate && t.dueDate > today && t.status !== 'done';
+        if (state.currentView === 'overdue') return t.dueDate && t.dueDate < today && t.status !== 'done';
+        if (state.currentView === 'important') return t.important;
+        if (state.currentView === 'completed') return t.status === 'done';
+        return t.folderId === state.currentView;
+      });
+
+      if (q) {
+        list = list.filter(t => {
+          const folderName = getFolderName(t.folderId).toLowerCase();
+          const subtaskMatch = (t.subtasks || []).some(s => (s.text || '').toLowerCase().includes(q));
+          return t.title.toLowerCase().includes(q) ||
+            (t.memo && t.memo.toLowerCase().includes(q)) ||
+            folderName.includes(q) ||
+            subtaskMatch;
+        });
+      }
+
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      const pWeight = { high: 1, medium: 2, low: 3 };
+
+      list.sort((a, b) => {
+        if (state.sortBy === 'manual') return (a.order - b.order) * dir;
+        if (state.sortBy === 'dueDate') return (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31') * dir;
+        if (state.sortBy === 'priority') return (pWeight[a.priority] - pWeight[b.priority]) * dir;
+        if (state.sortBy === 'createdAt') return (a.createdAt || '').localeCompare(b.createdAt || '') * dir;
+        if (state.sortBy === 'title') return a.title.localeCompare(b.title, 'ko') * dir;
+        return 0;
+      });
+
+      return list;
+    }
+
+    function ensureManualSortOrder(visibleTasks) {
+      if (state.sortBy !== 'manual') {
+        visibleTasks.forEach((t, idx) => { t.order = idx * 10; });
+        state.sortBy = 'manual';
+        state.sortDir = 'asc';
+        showToast("순서가 변경되어 '직접 정리' 정렬로 전환되었습니다.");
+      }
+    }
+
+    function moveTaskOrderMobile(e, taskId, direction) {
+      e.stopPropagation();
+      const visible = getFilteredSortedTasks();
+      ensureManualSortOrder(visible);
+      const idx = visible.findIndex(t => t.id === taskId);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= visible.length) return;
+
+      const tempOrder = visible[idx].order;
+      visible[idx].order = visible[targetIdx].order;
+      visible[targetIdx].order = tempOrder;
+      saveState();
+      renderTasks();
+    }
+
+    function handleTaskCompletionSideEffects(task, becameDone) {
+      if (becameDone) {
+        task.completedAt = getTodayStr();
+        if (task.recurrence && task.recurrence !== 'none') {
+          let nextDate = task.dueDate || getTodayStr();
+          if (task.recurrence === 'daily') nextDate = addDaysToStr(nextDate, 1);
+          else if (task.recurrence === 'weekly') nextDate = addDaysToStr(nextDate, 7);
+          else if (task.recurrence === 'monthly') nextDate = addMonthsToStr(nextDate, 1);
+
+          const copy = {
+            ...JSON.parse(JSON.stringify(task)),
+            id: uid('t'),
+            status: 'todo',
+            dueDate: nextDate,
+            createdAt: getTodayStr(),
+            completedAt: null,
+            order: task.order - 1
+          };
+          copy.subtasks.forEach(s => { s.id = uid('s'); s.done = false; });
+          state.tasks.unshift(copy);
+          showToast(`반복 일정(${nextDate})이 자동 생성되었습니다.`);
+        }
+      } else {
+        task.completedAt = null;
+      }
+    }
+
+    // ========================================================================
+    // 드래그 앤 드롭 (데스크톱)
+    // ========================================================================
+    function handleFolderDragStart(e, folderId) {
+      dragContext = { type: 'folder', id: folderId };
+      e.currentTarget.classList.add('dragging');
+    }
+
+    function handleDragEnd(e) {
+      e.currentTarget.classList.remove('dragging');
+      document.querySelectorAll('.drop-target, .drag-over-bottom, .drag-over-col')
+        .forEach(el => el.classList.remove('drop-target', 'drag-over-bottom', 'drag-over-col'));
+      dragContext = null;
+    }
+
+    function handleFolderDragOver(e) {
+      e.preventDefault();
+      if (!dragContext) return;
+      if (dragContext.type === 'task') e.currentTarget.classList.add('drop-target');
+      else if (dragContext.type === 'folder') e.currentTarget.classList.add('drag-over-bottom');
+    }
+
+    function handleFolderDragLeave(e) {
+      e.currentTarget.classList.remove('drop-target', 'drag-over-bottom');
+    }
+
+    function handleDropToFolder(e, targetFolderId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-target', 'drag-over-bottom');
+      if (!dragContext) return;
+
+      if (dragContext.type === 'task') {
+        const task = state.tasks.find(t => t.id === dragContext.id);
+        if (task && task.folderId !== targetFolderId) {
+          captureUndoSnapshot();
+          task.folderId = targetFolderId;
+          saveState();
+          const fName = targetFolderId === 'inbox' ? '수집함' : (state.folders.find(f => f.id === targetFolderId)?.name || '폴더');
+          showToast(`[${fName}] 폴더로 이동했습니다.`, true);
+          renderAll();
+          if (activeTaskId === task.id) openDetailDrawer(task.id);
+        }
+      } else if (dragContext.type === 'folder' && targetFolderId !== 'inbox' && dragContext.id !== targetFolderId) {
+        const fromIdx = state.folders.findIndex(f => f.id === dragContext.id);
+        const toIdx = state.folders.findIndex(f => f.id === targetFolderId);
+        if (fromIdx > -1 && toIdx > -1) {
+          const [moved] = state.folders.splice(fromIdx, 1);
+          state.folders.splice(toIdx, 0, moved);
+          state.folders.forEach((f, i) => f.order = i);
+          saveState();
+          renderSidebar();
+        }
+      }
+    }
+
+    function handleTaskDragStart(e, taskId) {
+      dragContext = { type: 'task', id: taskId };
+      e.currentTarget.classList.add('dragging');
+    }
+
+    function handleTaskDragOver(e) {
+      e.preventDefault();
+      if (dragContext && dragContext.type === 'task') e.currentTarget.classList.add('drag-over-bottom');
+    }
+
+    function handleTaskDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-bottom');
+    }
+
+    function handleTaskDrop(e, targetTaskId) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.classList.remove('drag-over-bottom');
+      if (!dragContext || dragContext.type !== 'task' || dragContext.id === targetTaskId) return;
+
+      const visible = getFilteredSortedTasks();
+      ensureManualSortOrder(visible);
+
+      const dragged = state.tasks.find(t => t.id === dragContext.id);
+      const target = state.tasks.find(t => t.id === targetTaskId);
+      if (!dragged || !target) return;
+
+      if (state.displayMode === 'board' && dragged.status !== target.status) {
+        dragged.status = target.status;
+        handleTaskCompletionSideEffects(dragged, target.status === 'done');
+      }
+
+      const ordered = getFilteredSortedTasks().filter(t => t.id !== dragged.id);
+      const targetIdx = ordered.findIndex(t => t.id === targetTaskId);
+      ordered.splice(targetIdx + 1, 0, dragged);
+      ordered.forEach((t, idx) => { t.order = idx * 10; });
+
+      saveState();
+      renderAll();
+    }
+
+    function handleKanbanColDragOver(e) {
+      e.preventDefault();
+      if (dragContext && dragContext.type === 'task') e.currentTarget.classList.add('drag-over-col');
+    }
+    function handleKanbanColDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-col');
+    }
+    function handleKanbanColDrop(e, newStatus) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-col');
+      if (!dragContext || dragContext.type !== 'task') return;
+      const task = state.tasks.find(t => t.id === dragContext.id);
+      if (task && task.status !== newStatus) {
+        task.status = newStatus;
+        handleTaskCompletionSideEffects(task, newStatus === 'done');
+        saveState();
+        renderAll();
+        if (activeTaskId === task.id) openDetailDrawer(task.id);
+      }
+    }
+
+    // ========================================================================
+    // 인라인 수정 & 수집함 '할 일 등록' & 다중 선택 일괄 처리
+    // ========================================================================
+    function updateTaskInline(e, taskId, field, value) {
+      e.stopPropagation();
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      if (field === 'folderId' && state.currentView === 'inbox') {
+        task.stagedFolderId = value;
+        saveState();
+        return;
+      }
+
+      task[field] = value;
+      if (field === 'status') {
+        handleTaskCompletionSideEffects(task, value === 'done');
+      }
+      saveState();
+      renderAll();
+      if (activeTaskId === taskId) openDetailDrawer(taskId);
+    }
+
+    function commitInboxTask(e, taskId) {
+      e.stopPropagation();
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const targetFolder = task.stagedFolderId || 'inbox';
+      if (targetFolder === 'inbox') {
+        showToast('이동할 업무 폴더를 먼저 선택해 주세요.');
+        return;
+      }
+      captureUndoSnapshot();
+      task.folderId = targetFolder;
+      delete task.stagedFolderId;
+      saveState();
+      const fName = state.folders.find(f => f.id === targetFolder)?.name || '폴더';
+      showToast(`[${fName}] 폴더에 정식 등록되었습니다.`, true);
+      renderAll();
+    }
+
+    function toggleSelectTask(e, taskId, checked) {
+      e.stopPropagation();
+      if (checked) selectedTaskIds.add(taskId);
+      else selectedTaskIds.delete(taskId);
+      renderBulkBar();
+    }
+
+    function toggleSelectAllVisible(checked) {
+      const visible = getFilteredSortedTasks();
+      if (checked) visible.forEach(t => selectedTaskIds.add(t.id));
+      else selectedTaskIds.clear();
+      renderTasks();
+    }
+
+    function clearSelection() {
+      selectedTaskIds.clear();
+      renderTasks();
+    }
+
+    function renderBulkBar() {
+      const bar = document.getElementById('bulkActionBar');
+      if (selectedTaskIds.size === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      document.getElementById('bulkSelectedCount').textContent = `${selectedTaskIds.size}개 선택됨`;
+      const sel = document.getElementById('bulkFolderSelect');
+      sel.innerHTML = `<option value="">폴더 일괄 이동...</option><option value="inbox">수집함</option>` +
+        state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
+    }
+
+    function bulkMoveFolder(folderId) {
+      if (!folderId || !selectedTaskIds.size) return;
+      captureUndoSnapshot();
+      state.tasks.forEach(t => { if (selectedTaskIds.has(t.id)) t.folderId = folderId; });
+      selectedTaskIds.clear();
+      saveState();
+      showToast('선택한 항목을 일괄 이동했습니다.', true);
+      renderAll();
+    }
+
+    function bulkSetDueDate(dateStr) {
+      if (!dateStr || !selectedTaskIds.size) return;
+      captureUndoSnapshot();
+      state.tasks.forEach(t => { if (selectedTaskIds.has(t.id)) t.dueDate = dateStr; });
+      selectedTaskIds.clear();
+      saveState();
+      showToast('선택한 항목의 마감일을 일괄 변경했습니다.', true);
+      renderAll();
+    }
+
+    function bulkComplete() {
+      if (!selectedTaskIds.size) return;
+      captureUndoSnapshot();
+      state.tasks.forEach(t => {
+        if (selectedTaskIds.has(t.id) && t.status !== 'done') {
+          t.status = 'done';
+          handleTaskCompletionSideEffects(t, true);
+        }
+      });
+      selectedTaskIds.clear();
+      saveState();
+      showToast('선택한 항목을 완료 처리했습니다.', true);
+      renderAll();
+    }
+
+    function bulkDelete() {
+      if (!selectedTaskIds.size) return;
+      captureUndoSnapshot();
+      state.tasks = state.tasks.filter(t => !selectedTaskIds.has(t.id));
+      selectedTaskIds.clear();
+      saveState();
+      showToast('선택한 항목을 삭제했습니다.', true);
+      renderAll();
+    }
+
+    // ========================================================================
+    // 전체 렌더링
+    // ========================================================================
+    function renderAll() {
+      renderKPI();
+      renderSidebar();
+
+      ['tasksView', 'weeklyView', 'monthlyView', 'journalView', 'performanceView'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      if (state.currentView === 'weekly') {
+        document.getElementById('weeklyView').classList.remove('hidden');
+        renderWeeklyCalendar();
+      } else if (state.currentView === 'monthly') {
+        document.getElementById('monthlyView').classList.remove('hidden');
+        renderMonthlyCalendar();
+      } else if (state.currentView === 'journal') {
+        document.getElementById('journalView').classList.remove('hidden');
+        renderJournalView();
+      } else if (state.currentView === 'performance') {
+        document.getElementById('performanceView').classList.remove('hidden');
+        renderPerformance();
+      } else {
+        document.getElementById('tasksView').classList.remove('hidden');
+        renderTasks();
+      }
+    }
+
+    function renderKPI() {
+      const today = getTodayStr();
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.status === 'done').length;
+      const inprog = state.tasks.filter(t => t.status === 'inprogress').length;
+      const overdue = state.tasks.filter(t => t.dueDate && t.dueDate < today && t.status !== 'done').length;
+      const inbox = state.tasks.filter(t => t.folderId === 'inbox').length;
+      const rate = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-inprogress').textContent = inprog;
+      document.getElementById('kpi-done').textContent = done;
+      document.getElementById('kpi-rate').textContent = `${rate}%`;
+      document.getElementById('kpi-overdue').textContent = overdue;
+      document.getElementById('kpi-inbox').textContent = inbox;
+    }
+
+    function renderSidebar() {
+      const today = getTodayStr();
+      document.getElementById('badge-inbox').textContent = state.tasks.filter(t => t.folderId === 'inbox').length;
+      document.getElementById('badge-all').textContent = state.tasks.length;
+      document.getElementById('badge-today').textContent = state.tasks.filter(t => t.dueDate === today && t.status !== 'done').length;
+      document.getElementById('badge-upcoming').textContent = state.tasks.filter(t => t.dueDate && t.dueDate > today && t.status !== 'done').length;
+      document.getElementById('badge-overdue').textContent = state.tasks.filter(t => t.dueDate && t.dueDate < today && t.status !== 'done').length;
+      document.getElementById('badge-important').textContent = state.tasks.filter(t => t.important).length;
+      document.getElementById('badge-completed').textContent = state.tasks.filter(t => t.status === 'done').length;
+
+      document.querySelectorAll('.nav-item[data-view]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-view') === state.currentView);
+      });
+
+      const folderList = document.getElementById('folderList');
+      folderList.innerHTML = state.folders.map(f => {
+        const count = state.tasks.filter(t => t.folderId === f.id).length;
+        const active = state.currentView === f.id ? 'active' : '';
+        return `
+          <div draggable="true"
+            ondragstart="handleFolderDragStart(event, '${f.id}')"
+            ondragend="handleDragEnd(event)"
+            ondragover="handleFolderDragOver(event)"
+            ondragleave="handleFolderDragLeave(event)"
+            ondrop="handleDropToFolder(event, '${f.id}')"
+            onclick="setView('${f.id}')"
+            class="nav-item ${active}" style="cursor:pointer;">
+            <span class="nav-item-left">
+              <span style="width:9px; height:9px; border-radius:3px; background:${f.color}; flex-shrink:0;"></span>
+              <span class="nav-item-label">${escapeHTML(f.name)}</span>
+            </span>
+            <div style="display:flex; align-items:center;">
+              <div class="folder-item-actions">
+                <button onclick="event.stopPropagation(); openFolderModal('${f.id}')" style="color:#CBD5E1; font-size:11px;" title="이름 변경">✎</button>
+                <button onclick="deleteFolder(event, '${f.id}')" style="color:#F87171; font-size:11px;" title="삭제">✕</button>
+              </div>
+              <span class="nav-badge">${count}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFolderName(folderId) {
+      if (folderId === 'inbox') return '수집함';
+      return state.folders.find(f => f.id === folderId)?.name || '수집함';
+    }
+
+    function renderTasks() {
+      const titles = {
+        inbox: '수집함 (미분류)',
+        all: '전체 업무',
+        today: '오늘 할 일',
+        upcoming: '예정된 업무',
+        overdue: '기한초과 업무',
+        important: '중요 업무',
+        completed: '완료된 업무'
+      };
+      const folder = state.folders.find(f => f.id === state.currentView);
+      document.getElementById('currentViewTitle').textContent = folder ? folder.name : (titles[state.currentView] || '업무');
+
+      document.getElementById('sortSelect').value = state.sortBy;
+      document.getElementById('sortDirText').textContent = state.sortDir === 'asc' ? '↑ 오름차순' : '↓ 내림차순';
+
+      document.getElementById('modeListBtn').classList.toggle('active', state.displayMode === 'list');
+      document.getElementById('modeBoardBtn').classList.toggle('active', state.displayMode === 'board');
+
+      const tasks = getFilteredSortedTasks();
+      document.getElementById('currentViewCount').textContent = `${tasks.length}건`;
+      renderBulkBar();
+
+      const listContainer = document.getElementById('listViewContainer');
+      const boardContainer = document.getElementById('boardViewContainer');
+
+      if (state.displayMode === 'list') {
+        listContainer.classList.remove('hidden');
+        boardContainer.classList.add('hidden');
+        renderTaskList(tasks);
+      } else {
+        listContainer.classList.add('hidden');
+        boardContainer.classList.remove('hidden');
+        renderTaskBoard(tasks);
+      }
+    }
+
+    function renderTaskList(tasks) {
+      const body = document.getElementById('taskListBody');
+      const empty = document.getElementById('emptyTaskState');
+
+      if (!tasks.length) {
+        body.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const isInbox = state.currentView === 'inbox';
+      const today = getTodayStr();
+
+      body.innerHTML = tasks.map(t => {
+        const isDone = t.status === 'done';
+        const isOverdue = t.dueDate && t.dueDate < today && !isDone;
+        const subCount = t.subtasks?.length || 0;
+        const subDone = t.subtasks?.filter(s => s.done).length || 0;
+        const selectedClass = activeTaskId === t.id ? 'selected-row' : '';
+        const folderVal = isInbox ? (t.stagedFolderId || 'inbox') : t.folderId;
+
+        const folderOptions = `<option value="inbox" ${folderVal === 'inbox' ? 'selected' : ''}>수집함</option>` +
+          state.folders.map(f => `<option value="${f.id}" ${folderVal === f.id ? 'selected' : ''}>${escapeHTML(f.name)}</option>`).join('');
+
+        return `
+          <div draggable="true"
+            ondragstart="handleTaskDragStart(event, '${t.id}')"
+            ondragend="handleDragEnd(event)"
+            ondragover="handleTaskDragOver(event)"
+            ondragleave="handleTaskDragLeave(event)"
+            ondrop="handleTaskDrop(event, '${t.id}')"
+            onclick="openDetailDrawer('${t.id}')"
+            class="task-item ${selectedClass}">
+
+            <!-- 1줄 (모바일): [☐ 선택] + 우측 [☆] [▲] [▼] 버튼 -->
+            <div class="task-cell-top-bar">
+              <label class="bulk-select-wrap" onclick="event.stopPropagation()" title="일괄 처리 선택">
+                <input type="checkbox" ${selectedTaskIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectTask(event, '${t.id}', this.checked)" />
+                <span>선택</span>
+              </label>
+              <div class="drag-handle" title="끌어서 순서 변경 또는 폴더로 이동">⋮⋮</div>
+              <div class="mobile-top-actions" onclick="event.stopPropagation()">
+                <button class="mobile-star-btn ${t.important ? 'active' : ''}" onclick="toggleTaskImportant('${t.id}')" title="중요 표시">
+                  ${t.important ? '★' : '☆'}
+                </button>
+                <button class="order-mini-btn" onclick="moveTaskOrderMobile(event, '${t.id}', -1)" title="위로">▲</button>
+                <button class="order-mini-btn" onclick="moveTaskOrderMobile(event, '${t.id}', 1)" title="아래로">▼</button>
+              </div>
+            </div>
+
+            <!-- 2줄: 둥근 모서리 네모 완료 체크박스 + 업무 제목 + 데스크톱 중요 별표 -->
+            <div class="task-title-row">
+              <button type="button"
+                class="complete-square-btn ${isDone ? 'done' : ''}"
+                onclick="event.stopPropagation(); toggleTaskDone('${t.id}')"
+                title="${isDone ? '완료 해제' : '완료 처리'}">✔</button>
+              <div class="task-title-block">
+                <div class="task-title-inline">
+                  <span class="task-title-text ${isDone ? 'done' : ''}">${escapeHTML(t.title)}</span>
+                  <button type="button"
+                    class="star-btn desktop-star-btn ${t.important ? 'active' : ''}"
+                    onclick="event.stopPropagation(); toggleTaskImportant('${t.id}')"
+                    title="중요 표시">${t.important ? '★' : '☆'}</button>
+                </div>
+                <div class="task-meta-sub">
+                  ${subCount ? `<span>☑ 세부 할 일 ${subDone}/${subCount}</span>` : ''}
+                  ${t.recurrence && t.recurrence !== 'none' ? `<span style="color:#0EA5E9;">↻ 반복</span>` : ''}
+                  ${isOverdue ? `<span style="color:var(--status-ng); font-weight:700;">기한초과</span>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- 3줄 상단: 폴더 선택 + 수집함 전용 [할 일 등록] 버튼 -->
+            <div class="task-cell-folder" onclick="event.stopPropagation()">
+              <select class="inline-select" onchange="updateTaskInline(event, '${t.id}', 'folderId', this.value)">
+                ${folderOptions}
+              </select>
+              ${isInbox ? `<button class="btn-register-task" onclick="commitInboxTask(event, '${t.id}')">할 일 등록</button>` : ''}
+            </div>
+
+            <!-- 3줄 하단: 상태 / 우선순위 / 마감일 -->
+            <div class="task-props-group" onclick="event.stopPropagation()">
+              <select class="inline-select" onchange="updateTaskInline(event, '${t.id}', 'status', this.value)">
+                <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>예정</option>
+                <option value="inprogress" ${t.status === 'inprogress' ? 'selected' : ''}>진행 중</option>
+                <option value="hold" ${t.status === 'hold' ? 'selected' : ''}>보류</option>
+                <option value="done" ${t.status === 'done' ? 'selected' : ''}>완료</option>
+              </select>
+
+              <select class="inline-select" onchange="updateTaskInline(event, '${t.id}', 'priority', this.value)">
+                <option value="high" ${t.priority === 'high' ? 'selected' : ''}>높음</option>
+                <option value="medium" ${t.priority === 'medium' ? 'selected' : ''}>중</option>
+                <option value="low" ${t.priority === 'low' ? 'selected' : ''}>낮음</option>
+              </select>
+
+              <input type="date" class="inline-date" value="${t.dueDate || ''}"
+                onchange="updateTaskInline(event, '${t.id}', 'dueDate', this.value)" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTaskBoard(tasks) {
+      const cols = { todo: [], inprogress: [], done: [] };
+      tasks.forEach(t => {
+        if (t.status === 'done') cols.done.push(t);
+        else if (t.status === 'inprogress') cols.inprogress.push(t);
+        else cols.todo.push(t);
+      });
+
+      ['todo', 'inprogress', 'done'].forEach(st => {
+        document.getElementById(`board-count-${st}`).textContent = cols[st].length;
+        document.getElementById(`board-col-${st}`).innerHTML = cols[st].map(t => `
+          <div draggable="true"
+            ondragstart="handleTaskDragStart(event, '${t.id}')"
+            ondragend="handleDragEnd(event)"
+            ondragover="handleTaskDragOver(event)"
+            ondragleave="handleTaskDragLeave(event)"
+            ondrop="handleTaskDrop(event, '${t.id}')"
+            onclick="openDetailDrawer('${t.id}')"
+            class="kanban-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+              <span style="font-weight:700; font-size:13px; ${t.status === 'done' ? 'text-decoration:line-through; opacity:0.6;' : ''}">${escapeHTML(t.title)}</span>
+              <button onclick="event.stopPropagation(); toggleTaskImportant('${t.id}')" style="color:${t.important ? '#F59E0B' : 'var(--text-muted)'};">${t.important ? '★' : '☆'}</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary);">
+              <span class="badge badge-neutral">${escapeHTML(getFolderName(t.folderId))}</span>
+              <span>${t.dueDate || ''}</span>
+            </div>
+          </div>
+        `).join('');
+      });
+    }
+
+    function toggleTaskDone(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const becomingDone = t.status !== 'done';
+      t.status = becomingDone ? 'done' : 'todo';
+      handleTaskCompletionSideEffects(t, becomingDone);
+      saveState();
+      renderAll();
+      if (activeTaskId === taskId) openDetailDrawer(taskId);
+    }
+
+    function toggleTaskImportant(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.important = !t.important;
+      saveState();
+      renderAll();
+      if (activeTaskId === taskId) openDetailDrawer(taskId);
+    }
+
+    // ========================================================================
+    // 주간 / 월간 캘린더
+    // ========================================================================
+    function resetCalendarDate() {
+      calendarRefDate = new Date();
+      renderAll();
+    }
+
+    function shiftWeek(days) {
+      calendarRefDate.setDate(calendarRefDate.getDate() + days);
+      renderWeeklyCalendar();
+    }
+
+    function shiftMonth(months) {
+      calendarRefDate.setMonth(calendarRefDate.getMonth() + months);
+      renderMonthlyCalendar();
+    }
+
+    function handleCalendarDrop(e, targetDateStr) {
+      e.preventDefault();
+      if (!dragContext || dragContext.type !== 'task') return;
+      const task = state.tasks.find(t => t.id === dragContext.id);
+      if (task) {
+        task.dueDate = targetDateStr;
+        saveState();
+        showToast(`마감일이 ${targetDateStr}로 변경되었습니다.`);
+        renderAll();
+      }
+    }
+
+    function renderWeeklyCalendar() {
+      const ref = new Date(calendarRefDate);
+      const day = ref.getDay();
+      const diffToMon = (day === 0 ? -6 : 1 - day);
+      const monday = new Date(ref);
+      monday.setDate(ref.getDate() + diffToMon);
+
+      const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+      const today = getTodayStr();
+      const colsHtml = [];
+      let startStr = '', endStr = '';
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (i === 0) startStr = dateStr;
+        if (i === 6) endStr = dateStr;
+
+        const dayTasks = state.tasks.filter(t => t.dueDate === dateStr);
+        colsHtml.push(`
+          <div class="weekly-col ${dateStr === today ? 'today-col' : ''}"
+            ondragover="event.preventDefault()" ondrop="handleCalendarDrop(event, '${dateStr}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid var(--border-color);">
+              <span style="font-size:12px; font-weight:700; ${dateStr === today ? 'color:#0EA5E9;' : ''}">${d.getMonth() + 1}/${d.getDate()} (${dayNames[i]})</span>
+              <button onclick="addNewTaskInCurrentView('${dateStr}')" class="order-mini-btn" title="이 날짜에 업무 추가">+</button>
+            </div>
+            ${dayTasks.map(t => `
+              <div draggable="true" ondragstart="handleTaskDragStart(event, '${t.id}')" ondragend="handleDragEnd(event)"
+                onclick="openDetailDrawer('${t.id}')" class="cal-event-chip ${t.status === 'done' ? 'done' : ''}">
+                ${escapeHTML(t.title)}
+              </div>
+            `).join('')}
+          </div>
+        `);
+      }
+
+      document.getElementById('weeklyTitle').textContent = `주간 캘린더 (${startStr} ~ ${endStr})`;
+      document.getElementById('weeklyGrid').innerHTML = colsHtml.join('');
+    }
+
+    function renderMonthlyCalendar() {
+      const year = calendarRefDate.getFullYear();
+      const month = calendarRefDate.getMonth();
+      document.getElementById('monthlyTitle').textContent = `${year}년 ${month + 1}월`;
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const gridStart = new Date(year, month, 1 - startOffset);
+      const today = getTodayStr();
+
+      const dows = ['월', '화', '수', '목', '금', '토', '일'];
+      let html = dows.map(d => `<div class="monthly-dow">${d}</div>`).join('');
+
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(gridStart);
+        d.setDate(gridStart.getDate() + i);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const isOther = d.getMonth() !== month;
+        const dayTasks = state.tasks.filter(t => t.dueDate === dateStr);
+
+        html += `
+          <div class="monthly-cell ${isOther ? 'other-month' : ''} ${dateStr === today ? 'today-cell' : ''}"
+            ondragover="event.preventDefault()" ondrop="handleCalendarDrop(event, '${dateStr}')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:11px; font-weight:700; ${dateStr === today ? 'color:#0EA5E9;' : ''}">${d.getDate()}</span>
+              <button onclick="addNewTaskInCurrentView('${dateStr}')" style="font-size:11px; color:var(--text-muted);" title="추가">+</button>
+            </div>
+            ${dayTasks.map(t => `
+              <div draggable="true" ondragstart="handleTaskDragStart(event, '${t.id}')" ondragend="handleDragEnd(event)"
+                onclick="openDetailDrawer('${t.id}')" class="cal-event-chip ${t.status === 'done' ? 'done' : ''}">
+                ${escapeHTML(t.title)}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      document.getElementById('monthlyGrid').innerHTML = html;
+    }
+
+    // ========================================================================
+    // 우측 상세 편집 드로어 & 바깥 영역 클릭 자동 닫기
+    // ========================================================================
+    function openDetailDrawer(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      activeTaskId = taskId;
+
+      document.getElementById('detailTitle').value = task.title;
+      document.getElementById('detailStatus').value = task.status;
+      document.getElementById('detailPriority').value = task.priority;
+      document.getElementById('detailDueDate').value = task.dueDate || '';
+      document.getElementById('detailRecurrence').value = task.recurrence || 'none';
+      document.getElementById('detailMemo').value = task.memo || '';
+      document.getElementById('detailCreatedInfo').textContent = `등록일: ${task.createdAt || '-'}`;
+      document.getElementById('detailStarBtn').textContent = task.important ? '★' : '☆';
+
+      const folderSelect = document.getElementById('detailFolder');
+      folderSelect.innerHTML = `<option value="inbox">수집함 (미분류)</option>` +
+        state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
+      folderSelect.value = task.folderId;
+
+      renderSubtasks(task);
+      document.getElementById('detailDrawer').classList.remove('closed');
+      renderTasks();
+    }
+
+    function closeDetailDrawer() {
+      if (!activeTaskId) return;
+      activeTaskId = null;
+      document.getElementById('detailDrawer').classList.add('closed');
+      renderTasks();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!activeTaskId) return;
+      const drawer = document.getElementById('detailDrawer');
+      const modal = document.getElementById('modalOverlay');
+      if (drawer.contains(e.target) || !modal.classList.contains('hidden')) return;
+      if (e.target.closest('.task-item, .kanban-card, .cal-event-chip')) return;
+      closeDetailDrawer();
+    });
+
+    function updateDetailField(field, value) {
+      const task = state.tasks.find(t => t.id === activeTaskId);
+      if (!task) return;
+      task[field] = value;
+      if (field === 'status') {
+        handleTaskCompletionSideEffects(task, value === 'done');
+      }
+      saveState();
+      renderKPI();
+      renderSidebar();
+      renderTasks();
+    }
+
+    function toggleDetailImportant() {
+      if (!activeTaskId) return;
+      toggleTaskImportant(activeTaskId);
+    }
+
+    function renderSubtasks(task) {
+      const list = document.getElementById('subtaskList');
+      const subs = task.subtasks || [];
+      const doneCount = subs.filter(s => s.done).length;
+      document.getElementById('subtaskProgress').textContent = `${doneCount}/${subs.length}`;
+
+      list.innerHTML = subs.map((s, idx) => `
+        <div style="display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:8px; border:1px solid var(--border-color); background:var(--header-cell-bg);">
+          <input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleSubtask('${s.id}')" style="accent-color:#10B981;" />
+          <span style="flex:1; font-size:12px; ${s.done ? 'text-decoration:line-through; opacity:0.55;' : ''}">${escapeHTML(s.text)}</span>
+          <button onclick="moveSubtask(${idx}, -1)" class="order-mini-btn">▲</button>
+          <button onclick="moveSubtask(${idx}, 1)" class="order-mini-btn">▼</button>
+          <button onclick="deleteSubtask('${s.id}')" style="color:var(--text-muted); font-size:12px;">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addSubtask(e) {
+      e.preventDefault();
+      const input = document.getElementById('newSubtaskInput');
+      const text = input.value.trim();
+      if (!text || !activeTaskId) return;
+      const task = state.tasks.find(t => t.id === activeTaskId);
+      if (!task.subtasks) task.subtasks = [];
+      task.subtasks.push({ id: uid('s'), text, done: false });
+      input.value = '';
+      saveState();
+      renderSubtasks(task);
+      renderTasks();
+    }
+
+    function toggleSubtask(subId) {
+      const task = state.tasks.find(t => t.id === activeTaskId);
+      const sub = task?.subtasks?.find(s => s.id === subId);
+      if (!sub) return;
+      sub.done = !sub.done;
+      saveState();
+      renderSubtasks(task);
+      renderTasks();
+    }
+
+    function moveSubtask(idx, dir) {
+      const task = state.tasks.find(t => t.id === activeTaskId);
+      if (!task || !task.subtasks) return;
+      const target = idx + dir;
+      if (target < 0 || target >= task.subtasks.length) return;
+      const [moved] = task.subtasks.splice(idx, 1);
+      task.subtasks.splice(target, 0, moved);
+      saveState();
+      renderSubtasks(task);
+    }
+
+    function deleteSubtask(subId) {
+      const task = state.tasks.find(t => t.id === activeTaskId);
+      if (!task) return;
+      task.subtasks = task.subtasks.filter(s => s.id !== subId);
+      saveState();
+      renderSubtasks(task);
+      renderTasks();
+    }
+
+    function confirmDeleteCurrentTask() {
+      const task = state.tasks.find(t => t.id === activeTaskId);
+      if (!task) return;
+      openModal({
+        title: '업무 삭제',
+        body: `<strong>${escapeHTML(task.title)}</strong> 항목을 삭제하시겠습니까?`,
+        confirmText: '삭제',
+        onConfirm: () => {
+          captureUndoSnapshot();
+          state.tasks = state.tasks.filter(t => t.id !== activeTaskId);
+          saveState();
+          closeDetailDrawer();
+          showToast('업무가 삭제되었습니다.', true);
+          renderAll();
+        }
+      });
+    }
+
+    // ========================================================================
+    // 업무 일지 (전용 검색 기능 포함) & 성과 관리
+    // ========================================================================
+    function handleJournalSearchInput() {
+      const input = document.getElementById('journalSearchInput');
+      const clearBtn = document.getElementById('journalSearchClearBtn');
+      if (input.value.trim().length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      renderRecentJournals(state.selectedJournalDate || getTodayStr());
+    }
+
+    function clearJournalSearch() {
+      const input = document.getElementById('journalSearchInput');
+      input.value = '';
+      document.getElementById('journalSearchClearBtn').classList.add('hidden');
+      renderRecentJournals(state.selectedJournalDate || getTodayStr());
+      input.focus();
+    }
+
+    function getOrCreateJournal(dateStr) {
+      if (!state.journals[dateStr]) {
+        state.journals[dateStr] = {
+          date: dateStr,
+          folderId: state.folders[0]?.id || 'inbox',
+          isKeyResult: false,
+          mainWork: '',
+          issues: '',
+          metrics: [],
+          nextPlan: ''
+        };
+      }
+      return state.journals[dateStr];
+    }
+
+    function selectJournalDate(dateStr) {
+      if (!dateStr) return;
+      state.selectedJournalDate = dateStr;
+      saveState();
+      renderJournalView();
+    }
+
+    function shiftJournalDate(delta) {
+      selectJournalDate(addDaysToStr(state.selectedJournalDate || getTodayStr(), delta));
+    }
+
+    function renderJournalView() {
+      const dateStr = state.selectedJournalDate || getTodayStr();
+      document.getElementById('journalDateInput').value = dateStr;
+      document.getElementById('journalEditorTitle').textContent = `${dateStr} 업무 일지`;
+
+      const folderSel = document.getElementById('journalFolderSelect');
+      folderSel.innerHTML = `<option value="inbox">미지정</option>` +
+        state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
+
+      const j = state.journals[dateStr] || {
+        date: dateStr, folderId: 'inbox', isKeyResult: false, mainWork: '', issues: '', metrics: [], nextPlan: ''
+      };
+
+      folderSel.value = j.folderId || 'inbox';
+      document.getElementById('journalKeyResultCheck').checked = !!j.isKeyResult;
+      document.getElementById('journalMainWork').value = j.mainWork || '';
+      document.getElementById('journalIssues').value = j.issues || '';
+      document.getElementById('journalNextPlan').value = j.nextPlan || '';
+
+      renderJournalMetrics(j.metrics || []);
+      renderRecentJournals(dateStr);
+    }
+
+    function renderJournalMetrics(metrics) {
+      const container = document.getElementById('journalMetricsContainer');
+      if (!metrics.length) {
+        container.innerHTML = `<p style="font-size:12px; color:var(--text-muted);">등록된 수치 실적이 없습니다. '+ 항목 추가'를 눌러 기록해 보세요.</p>`;
+        return;
+      }
+      container.innerHTML = metrics.map((m, idx) => `
+        <div class="metric-row">
+          <input type="text" value="${escapeHTML(m.label)}" placeholder="지표명 (예: 주간 목표 생산 달성률)"
+            oninput="updateJournalMetric(${idx}, 'label', this.value)" class="themed-input" style="height:34px; padding:0 10px; font-size:12px;" />
+          <input type="text" value="${escapeHTML(m.value)}" placeholder="수치 (예: 102.4%)"
+            oninput="updateJournalMetric(${idx}, 'value', this.value)" class="themed-input" style="height:34px; padding:0 10px; font-size:12px; font-weight:700;" />
+          <button onclick="removeJournalMetric(${idx})" class="btn-secondary" style="height:34px; padding:0; color:var(--status-ng);" title="삭제">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renderRecentJournals(activeDate) {
+      const list = document.getElementById('recentJournalsList');
+      const q = (document.getElementById('journalSearchInput')?.value || '').trim().toLowerCase();
+
+      const dates = Object.keys(state.journals)
+        .filter(d => {
+          const j = state.journals[d];
+          const hasContent = j.mainWork?.trim() || j.issues?.trim() || (j.metrics && j.metrics.length);
+          if (!hasContent) return false;
+          if (!q) return true;
+          const metricsText = (j.metrics || []).map(m => `${m.label} ${m.value}`).join(' ').toLowerCase();
+          return d.toLowerCase().includes(q) ||
+            (j.mainWork || '').toLowerCase().includes(q) ||
+            (j.issues || '').toLowerCase().includes(q) ||
+            metricsText.includes(q);
+        })
+        .sort((a, b) => b.localeCompare(a));
+
+      if (!dates.length) {
+        list.innerHTML = `<p style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px 0;">${q ? '검색 조건에 맞는 일지가 없습니다.' : '작성된 일지가 없습니다.'}</p>`;
+        return;
+      }
+
+      list.innerHTML = dates.map(d => {
+        const j = state.journals[d];
+        const isAct = d === activeDate;
+        return `
+          <button onclick="selectJournalDate('${d}')"
+            style="width:100%; min-width:0; text-align:left; padding:10px; border-radius:8px; border:1px solid ${isAct ? '#38BDF8' : 'var(--border-color)'}; background:${isAct ? 'rgba(56,189,248,0.08)' : 'transparent'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span style="font-weight:700; font-size:12px;">${d}</span>
+              ${j.isKeyResult ? `<span class="badge badge-ok" style="font-size:10px;">핵심 성과</span>` : ''}
+            </div>
+            <p style="font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:4px;">${escapeHTML(j.mainWork || '내용 없음')}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function saveCurrentJournal() {
+      const dateStr = state.selectedJournalDate || getTodayStr();
+      const j = getOrCreateJournal(dateStr);
+      j.folderId = document.getElementById('journalFolderSelect').value;
+      j.isKeyResult = document.getElementById('journalKeyResultCheck').checked;
+      j.mainWork = document.getElementById('journalMainWork').value;
+      j.issues = document.getElementById('journalIssues').value;
+      j.nextPlan = document.getElementById('journalNextPlan').value;
+      saveState();
+      renderRecentJournals(dateStr);
+    }
+
+    function addJournalMetric() {
+      const dateStr = state.selectedJournalDate || getTodayStr();
+      const j = getOrCreateJournal(dateStr);
+      if (!j.metrics) j.metrics = [];
+      j.metrics.push({ label: '', value: '' });
+      saveState();
+      renderJournalMetrics(j.metrics);
+    }
+
+    function updateJournalMetric(idx, key, val) {
+      const j = getOrCreateJournal(state.selectedJournalDate || getTodayStr());
+      if (j.metrics[idx]) {
+        j.metrics[idx][key] = val;
+        saveState();
+        renderRecentJournals(state.selectedJournalDate || getTodayStr());
+      }
+    }
+
+    function removeJournalMetric(idx) {
+      const j = getOrCreateJournal(state.selectedJournalDate || getTodayStr());
+      j.metrics.splice(idx, 1);
+      saveState();
+      renderJournalMetrics(j.metrics);
+    }
+
+    function importCompletedTasksToJournal() {
+      const dateStr = state.selectedJournalDate || getTodayStr();
+      const doneTasks = state.tasks.filter(t => t.status === 'done' && (t.completedAt === dateStr || (!t.completedAt && t.dueDate === dateStr)));
+      if (!doneTasks.length) {
+        showToast(`${dateStr}에 완료 처리된 업무가 없습니다.`);
+        return;
+      }
+      const lines = doneTasks.map(t => `- [${getFolderName(t.folderId)}] ${t.title}`).join('\n');
+      const textarea = document.getElementById('journalMainWork');
+      textarea.value = textarea.value.trim() ? `${textarea.value.trim()}\n${lines}` : lines;
+      saveCurrentJournal();
+      showToast(`완료된 업무 ${doneTasks.length}건을 불러왔습니다.`);
+    }
+
+    function getPerformanceData() {
+      const period = document.getElementById('perfPeriodSelect').value;
+      const folderFilter = document.getElementById('perfFolderSelect').value;
+
+      let minDate = '0000-01-01';
+      if (period === 'week') minDate = getTodayStr(-7);
+      else if (period === 'month') minDate = getTodayStr(-30);
+      else if (period === 'year') minDate = getTodayStr(-365);
+
+      const doneTasks = state.tasks.filter(t => {
+        if (t.status !== 'done') return false;
+        const d = t.completedAt || t.createdAt || getTodayStr();
+        if (d < minDate) return false;
+        if (folderFilter !== 'all' && t.folderId !== folderFilter) return false;
+        return true;
+      });
+
+      const journals = Object.values(state.journals).filter(j => {
+        if (j.date < minDate) return false;
+        if (folderFilter !== 'all' && j.folderId !== folderFilter) return false;
+        return j.mainWork?.trim() || j.issues?.trim() || (j.metrics && j.metrics.length);
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const keyJournals = journals.filter(j => j.isKeyResult);
+      return { doneTasks, journals, keyJournals };
+    }
+
+    function renderPerformance() {
+      const fSel = document.getElementById('perfFolderSelect');
+      const prevVal = fSel.value;
+      fSel.innerHTML = `<option value="all">전체 폴더</option>` +
+        state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
+      if (Array.from(fSel.options).some(o => o.value === prevVal)) fSel.value = prevVal;
+
+      const { doneTasks, journals, keyJournals } = getPerformanceData();
+
+      document.getElementById('perf-done-count').textContent = `${doneTasks.length}건`;
+      document.getElementById('perf-journal-count').textContent = `${journals.length}일`;
+      document.getElementById('perf-key-count').textContent = `${keyJournals.length}건`;
+
+      const chart = document.getElementById('perfFolderChart');
+      const totalDone = doneTasks.length || 1;
+      const groups = [...state.folders, { id: 'inbox', name: '수집함', color: '#94A3B8' }];
+
+      chart.innerHTML = groups.map(g => {
+        const cnt = doneTasks.filter(t => t.folderId === g.id).length;
+        const pct = doneTasks.length ? Math.round((cnt / totalDone) * 100) : 0;
+        return `
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px;">
+              <span style="font-weight:700;">${escapeHTML(g.name)}</span>
+              <span style="color:var(--text-secondary);">${cnt}건 (${pct}%)</span>
+            </div>
+            <div style="width:100%; height:9px; border-radius:999px; background:var(--header-cell-bg); overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background:${g.color}; border-radius:999px;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const keyList = document.getElementById('perfKeyResultsList');
+      if (!keyJournals.length) {
+        keyList.innerHTML = `<p style="font-size:12px; color:var(--text-muted); text-align:center; padding:24px 0;">선택한 기간에 지정된 핵심 성과가 없습니다.</p>`;
+      } else {
+        keyList.innerHTML = keyJournals.map(j => `
+          <div style="padding:12px; border-radius:10px; border:1px solid var(--border-color); background:var(--header-cell-bg); display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:800; font-size:12px;">${j.date}</span>
+              <span class="badge badge-ok">${escapeHTML(getFolderName(j.folderId))}</span>
+            </div>
+            <p style="font-size:12px; white-space:pre-line;">${escapeHTML(j.mainWork)}</p>
+            ${j.metrics?.length ? `
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:2px;">
+                ${j.metrics.filter(m => m.label || m.value).map(m => `
+                  <span class="badge badge-info">${escapeHTML(m.label)}: ${escapeHTML(m.value)}</span>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    function copyPerformanceReport() {
+      const { doneTasks, journals, keyJournals } = getPerformanceData();
+      let text = `[업무 성과 요약 보고서]\n`;
+      text += `- 완료 업무: ${doneTasks.length}건 / 일지 작성: ${journals.length}일 / 핵심 성과: ${keyJournals.length}건\n\n`;
+      text += `■ 핵심 성과 및 실적\n`;
+      if (!keyJournals.length) text += `- 해당 기간 핵심 성과 없음\n`;
+      keyJournals.forEach(j => {
+        text += `[${j.date} | ${getFolderName(j.folderId)}]\n${j.mainWork}\n`;
+        if (j.metrics?.length) text += `수치 실적: ${j.metrics.map(m => `${m.label}(${m.value})`).join(', ')}\n`;
+        text += `\n`;
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('보고서용 텍스트가 복사되었습니다.');
+    }
+
+    function exportPerformanceCSV() {
+      const { journals } = getPerformanceData();
+      const headers = ['날짜', '폴더', '핵심성과여부', '주요수행내용', '문제해결및개선', '수치실적'];
+      const rows = journals.map(j => [
+        j.date,
+        getFolderName(j.folderId),
+        j.isKeyResult ? 'Y' : 'N',
+        (j.mainWork || '').replace(/\n/g, ' '),
+        (j.issues || '').replace(/\n/g, ' '),
+        (j.metrics || []).map(m => `${m.label}:${m.value}`).join(' / ')
+      ]);
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `WORKFLOW_성과리포트_${getTodayStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('엑셀(CSV) 파일이 다운로드되었습니다.');
+    }
+
+    // ========================================================================
+    // JSON 백업 및 복원
+    // ========================================================================
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `WORKFLOW_백업_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('전체 데이터가 JSON 파일로 백업되었습니다.');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.tasks || !parsed.folders) throw new Error('형식 오류');
+          state = parsed;
+          saveState();
+          applyTheme();
+          applySidebarCollapsedState();
+          renderAll();
+          showToast('백업 데이터가 성공적으로 복원되었습니다.');
+        } catch (err) {
+          showToast('올바른 WORKFLOW JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      applySidebarCollapsedState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
