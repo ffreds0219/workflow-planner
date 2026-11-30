@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WORKFLOW - 업무 · 수집함 · 일지 · 성과 관리 (v2.3)</title>
+  <title>Q-WORKFLOW - 업무 · 수집함 · 일지 · 성과 관리 (v2.4)</title>
   <style>
     /* ==========================================================================
        1. 테마 색상 변수 (라이트 / 다크 모드 & 네이비 사이드바)
@@ -202,47 +202,27 @@
     .brand-wrap {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       flex: 1;
       min-width: 0;
-    }
-
-    .brand-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--logo-accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: var(--logo-accent);
       cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      padding: 4px 6px;
+      border-radius: 8px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
     }
-    .brand-title:hover { background: rgba(255, 255, 255, 0.08); }
+    .brand-wrap:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .brand-wrap:active {
+      transform: scale(0.98);
+    }
 
-    .brand-input {
+    .brand-logo-svg {
       width: 100%;
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid var(--logo-accent);
-      color: #FFFFFF;
-      font-size: 16px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 6px;
-      outline: none;
+      max-width: 168px;
+      height: 26px;
+      display: block;
+      flex-shrink: 0;
     }
 
     .sidebar-collapse-btn {
@@ -1423,17 +1403,20 @@
          ====================================================================== -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <div class="brand-wrap">
-          <div class="brand-icon">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-              <polyline points="2 17 12 22 22 17"></polyline>
-              <polyline points="2 12 12 17 22 12"></polyline>
-            </svg>
-          </div>
-          <span id="brandTitleText" class="brand-title" onclick="startEditBrandTitle()" title="클릭하여 이름 수정">WORKFLOW</span>
-          <input id="brandTitleInput" class="brand-input hidden" type="text" maxlength="20"
-            onblur="finishEditBrandTitle()" onkeydown="if(event.key==='Enter') finishEditBrandTitle()" />
+        <div class="brand-wrap" onclick="setView('inbox')" title="수집함으로 이동" role="button" tabindex="0"
+          onkeydown="if(event.key==='Enter' || event.key===' ') { event.preventDefault(); setView('inbox'); }">
+          <svg class="brand-logo-svg" viewBox="0 0 230 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Q-WORKFLOW">
+            <defs>
+              <linearGradient id="qWorkflowLogoGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#CCFBF1" />
+                <stop offset="45%" stop-color="#38BDF8" />
+                <stop offset="100%" stop-color="#0284C7" />
+              </linearGradient>
+            </defs>
+            <text x="0" y="25" fill="url(#qWorkflowLogoGrad)"
+              font-family="-apple-system, BlinkMacSystemFont, 'Pretendard', 'Segoe UI', Roboto, Arial, sans-serif"
+              font-size="25" font-weight="900" letter-spacing="-0.6">Q-WORKFLOW</text>
+          </svg>
         </div>
         <!-- 사이드바 접기 / 닫기 통합 버튼 -->
         <button id="sidebarCollapseBtn" onclick="handleSidebarHeaderClose()" class="sidebar-collapse-btn" title="사이드바 접기" aria-label="사이드바 접기">
@@ -1456,87 +1439,16 @@
           </button>
         </div>
 
-        <!-- 2. 기본 보기 -->
+        <!-- 2. 기본 보기 (드래그 앤 드롭 순서 변경 및 업무 속성 변경 지원) -->
         <div class="nav-section">
           <div class="nav-section-header">기본 보기</div>
-          <button onclick="setView('all')" data-view="all" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-              <span class="nav-item-label">전체 업무</span>
-            </span>
-            <span id="badge-all" class="nav-badge">0</span>
-          </button>
-          <button onclick="setView('today')" data-view="today" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span class="nav-item-label">오늘 할 일</span>
-            </span>
-            <span id="badge-today" class="nav-badge">0</span>
-          </button>
-          <button onclick="setView('upcoming')" data-view="upcoming" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              <span class="nav-item-label">예정</span>
-            </span>
-            <span id="badge-upcoming" class="nav-badge">0</span>
-          </button>
-          <button onclick="setView('overdue')" data-view="overdue" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" style="color:#F87171;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              <span class="nav-item-label">기한초과</span>
-            </span>
-            <span id="badge-overdue" class="nav-badge badge-danger">0</span>
-          </button>
-          <button onclick="setView('important')" data-view="important" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" style="color:#FBBF24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              <span class="nav-item-label">중요 업무</span>
-            </span>
-            <span id="badge-important" class="nav-badge">0</span>
-          </button>
-          <button onclick="setView('completed')" data-view="completed" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" style="color:#34D399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              <span class="nav-item-label">완료</span>
-            </span>
-            <span id="badge-completed" class="nav-badge">0</span>
-          </button>
+          <div id="basicNavList" class="nav-section"></div>
         </div>
 
-        <!-- 3. 일정 · 일지 · 성과 -->
+        <!-- 3. 일정 · 일지 · 성과 (드래그 앤 드롭 순서 변경 지원) -->
         <div class="nav-section">
           <div class="nav-section-header">일정 · 기록 · 성과</div>
-          <button onclick="setView('weekly')" data-view="weekly" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="22"/><line x1="15" y1="10" x2="15" y2="22"/></svg>
-              <span class="nav-item-label">주간 캘린더</span>
-            </span>
-          </button>
-          <button onclick="setView('monthly')" data-view="monthly" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span class="nav-item-label">월간 캘린더</span>
-            </span>
-          </button>
-          <button onclick="setView('journal')" data-view="journal" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-              <span class="nav-item-label">업무 일지</span>
-            </span>
-          </button>
-          <button onclick="setView('memo')" data-view="memo" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-              <span class="nav-item-label">메모장</span>
-            </span>
-            <span id="badge-memo" class="nav-badge">0</span>
-          </button>
-          <button onclick="setView('performance')" data-view="performance" class="nav-item">
-            <span class="nav-item-left">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-              <span class="nav-item-label">성과 관리</span>
-            </span>
-          </button>
+          <div id="recordNavList" class="nav-section"></div>
         </div>
 
         <!-- 4. 사용자 업무 폴더 -->
@@ -1621,7 +1533,7 @@
           </div>
           <div class="kpi-cell" onclick="setView('overdue')" title="기한초과 업무 보기">
             <div class="kpi-head">기한초과</div>
-            <div id="kpi-overdue" class="kpi-val" style="color:var(--status-ng);">0</div>
+            <div id="kpi-overdue" class="kpi-val">0</div>
           </div>
           <div class="kpi-cell" onclick="setView('inbox')" title="미분류 수집함 보기">
             <div class="kpi-head">미분류 수집함</div>
@@ -2034,6 +1946,72 @@
   <script>
     const STORAGE_KEY = 'workflow_app_data_v2_2';
 
+    const DEFAULT_BASIC_NAV_ORDER = ['all', 'today', 'upcoming', 'overdue', 'important', 'completed'];
+    const DEFAULT_RECORD_NAV_ORDER = ['weekly', 'monthly', 'journal', 'memo', 'performance'];
+
+    const BASIC_NAV_META = {
+      all: {
+        label: '전체 업무',
+        badgeId: 'badge-all',
+        badgeClass: '',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
+      },
+      today: {
+        label: '오늘 할 일',
+        badgeId: 'badge-today',
+        badgeClass: '',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+      },
+      upcoming: {
+        label: '예정',
+        badgeId: 'badge-upcoming',
+        badgeClass: '',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`
+      },
+      overdue: {
+        label: '기한초과',
+        badgeId: 'badge-overdue',
+        badgeClass: 'badge-danger',
+        icon: `<svg class="icon-svg" style="color:#F87171;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+      },
+      important: {
+        label: '중요 업무',
+        badgeId: 'badge-important',
+        badgeClass: '',
+        icon: `<svg class="icon-svg" style="color:#FBBF24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+      },
+      completed: {
+        label: '완료',
+        badgeId: 'badge-completed',
+        badgeClass: '',
+        icon: `<svg class="icon-svg" style="color:#34D399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`
+      }
+    };
+
+    const RECORD_NAV_META = {
+      weekly: {
+        label: '주간 캘린더',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="22"/><line x1="15" y1="10" x2="15" y2="22"/></svg>`
+      },
+      monthly: {
+        label: '월간 캘린더',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+      },
+      journal: {
+        label: '업무 일지',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`
+      },
+      memo: {
+        label: '메모장',
+        badgeId: 'badge-memo',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`
+      },
+      performance: {
+        label: '성과 관리',
+        icon: `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`
+      }
+    };
+
     function getTodayStr(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
@@ -2067,7 +2045,7 @@
       const nextWeek = getTodayStr(4);
 
       return {
-        brandTitle: 'WORKFLOW',
+        brandTitle: 'Q-WORKFLOW',
         theme: 'light',
         sidebarCollapsed: false,
         currentView: 'inbox',
@@ -2075,6 +2053,8 @@
         sortBy: 'manual',
         sortDir: 'asc',
         selectedJournalDate: today,
+        basicNavOrder: [...DEFAULT_BASIC_NAV_ORDER],
+        recordNavOrder: [...DEFAULT_RECORD_NAV_ORDER],
         folders: [
           { id: 'f_plan', name: '생산 계획', color: '#38BDF8', order: 0 },
           { id: 'f_mat', name: '자재/구매', color: '#10B981', order: 1 },
@@ -2205,8 +2185,18 @@
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('workflow_app_data_v2_1') || localStorage.getItem('workflow_app_data_v3');
         if (raw) {
           state = JSON.parse(raw);
-          if (!state.brandTitle) state.brandTitle = 'WORKFLOW';
+          state.brandTitle = 'Q-WORKFLOW';
           if (typeof state.sidebarCollapsed !== 'boolean') state.sidebarCollapsed = false;
+          if (!Array.isArray(state.basicNavOrder) || !state.basicNavOrder.length) {
+            state.basicNavOrder = [...DEFAULT_BASIC_NAV_ORDER];
+          } else {
+            DEFAULT_BASIC_NAV_ORDER.forEach(k => { if (!state.basicNavOrder.includes(k)) state.basicNavOrder.push(k); });
+          }
+          if (!Array.isArray(state.recordNavOrder) || !state.recordNavOrder.length) {
+            state.recordNavOrder = [...DEFAULT_RECORD_NAV_ORDER];
+          } else {
+            DEFAULT_RECORD_NAV_ORDER.forEach(k => { if (!state.recordNavOrder.includes(k)) state.recordNavOrder.push(k); });
+          }
           if (!state.folders) state.folders = [];
           if (!state.tasks) state.tasks = [];
           if (!state.journals) state.journals = {};
@@ -2255,76 +2245,10 @@
     }
 
     // ========================================================================
-    // 토스트 & 커스텀 모달
+    // 테마 & 좌측 사이드바 접기/펼치기 통합 제어
     // ========================================================================
-    function showToast(message, allowUndo = false) {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      el.className = 'toast-item';
-      el.innerHTML = `<span>${escapeHTML(message)}</span>` +
-        (allowUndo ? `<button class="toast-undo-btn" onclick="executeUndo(); this.parentElement.remove();">되돌리기</button>` : '');
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 220);
-      }, allowUndo ? 4500 : 2500);
-    }
-
-    let modalCallback = null;
-    function openModal({ title, body = '', showInput = false, defaultValue = '', confirmText = '확인', onConfirm }) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = body;
-      const inputWrap = document.getElementById('modalInputWrap');
-      const input = document.getElementById('modalInput');
-      if (showInput) {
-        inputWrap.classList.remove('hidden');
-        input.value = defaultValue;
-        setTimeout(() => input.focus(), 40);
-      } else {
-        inputWrap.classList.add('hidden');
-      }
-      const btn = document.getElementById('modalConfirmBtn');
-      btn.textContent = confirmText;
-      modalCallback = onConfirm;
-      btn.onclick = () => {
-        if (modalCallback) modalCallback(input.value);
-        closeModal();
-      };
-      document.getElementById('modalOverlay').classList.remove('hidden');
-    }
-
-    function closeModal() {
-      document.getElementById('modalOverlay').classList.add('hidden');
-      modalCallback = null;
-    }
-
-    // ========================================================================
-    // 브랜드 제목 인라인 수정 & 테마 & 좌측 사이드바 접기/펼치기 통합 제어
-    // ========================================================================
-    function startEditBrandTitle() {
-      const textEl = document.getElementById('brandTitleText');
-      const inputEl = document.getElementById('brandTitleInput');
-      inputEl.value = state.brandTitle || 'WORKFLOW';
-      textEl.classList.add('hidden');
-      inputEl.classList.remove('hidden');
-      inputEl.focus();
-      inputEl.select();
-    }
-
-    function finishEditBrandTitle() {
-      const textEl = document.getElementById('brandTitleText');
-      const inputEl = document.getElementById('brandTitleInput');
-      const val = inputEl.value.trim() || 'WORKFLOW';
-      state.brandTitle = val;
-      saveState();
-      textEl.textContent = val;
-      inputEl.classList.add('hidden');
-      textEl.classList.remove('hidden');
-    }
-
     function applyTheme() {
       document.documentElement.setAttribute('data-theme', state.theme);
-      document.getElementById('brandTitleText').textContent = state.brandTitle || 'WORKFLOW';
       const iconWrap = document.getElementById('themeIconWrap');
       const textEl = document.getElementById('themeText');
       if (state.theme === 'dark') {
@@ -2396,6 +2320,75 @@
     // ========================================================================
     // 뷰 전환 & 빠른 수집
     // ========================================================================
+    function showToast(message, allowUndo = false, actionLabel = '', onAction = null) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      el.appendChild(msgSpan);
+
+      if (allowUndo) {
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.className = 'toast-undo-btn';
+        undoBtn.textContent = '되돌리기';
+        undoBtn.onclick = () => {
+          executeUndo();
+          el.remove();
+        };
+        el.appendChild(undoBtn);
+      }
+
+      if (actionLabel && typeof onAction === 'function') {
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.className = 'toast-undo-btn';
+        actionBtn.textContent = actionLabel;
+        actionBtn.onclick = () => {
+          onAction();
+          el.remove();
+        };
+        el.appendChild(actionBtn);
+      }
+
+      container.appendChild(el);
+      const duration = (allowUndo || actionLabel) ? 4500 : 2500;
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, duration);
+    }
+
+    let modalCallback = null;
+    function openModal({ title, body = '', showInput = false, defaultValue = '', confirmText = '확인', onConfirm }) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = body;
+      const inputWrap = document.getElementById('modalInputWrap');
+      const input = document.getElementById('modalInput');
+      if (showInput) {
+        inputWrap.classList.remove('hidden');
+        input.value = defaultValue;
+        setTimeout(() => input.focus(), 40);
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+      const btn = document.getElementById('modalConfirmBtn');
+      btn.textContent = confirmText;
+      modalCallback = onConfirm;
+      btn.onclick = () => {
+        if (modalCallback) modalCallback(input.value);
+        closeModal();
+      };
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+      modalCallback = null;
+    }
+
     function setView(viewId) {
       state.currentView = viewId;
       selectedTaskIds.clear();
@@ -2416,7 +2409,11 @@
       const title = input.value.trim();
       if (!title) return;
 
-      const minOrder = state.tasks.length ? Math.min(...state.tasks.map(t => t.order)) - 1 : 0;
+      const numericOrders = state.tasks
+        .map(t => Number(t.order))
+        .filter(n => !Number.isNaN(n));
+      const minOrder = numericOrders.length ? Math.min(...numericOrders) - 1 : 0;
+
       state.tasks.unshift({
         id: uid('t'),
         title,
@@ -2433,16 +2430,33 @@
         createdAt: getTodayStr(),
         completedAt: null
       });
-      saveState();
+
       input.value = '';
-      showToast('수집함에 저장되었습니다.');
-      renderAll();
+
+      if (state.currentView === 'inbox') {
+        const searchEl = document.getElementById('searchInput');
+        if (searchEl && searchEl.value.trim()) {
+          searchEl.value = '';
+          document.getElementById('taskSearchClearBtn')?.classList.add('hidden');
+        }
+        state.sortBy = 'manual';
+        state.sortDir = 'asc';
+        saveState();
+        renderAll();
+        showToast('수집함에 저장되었습니다.');
+      } else {
+        saveState();
+        renderAll();
+        showToast('수집함에 저장되었습니다.', false, '바로 보기', () => setView('inbox'));
+      }
     }
 
+    // 현재 보기 화면에 새 업무 추가
     function addNewTaskInCurrentView(presetDate = '') {
       const isFolder = state.folders.some(f => f.id === state.currentView);
       const folderId = isFolder ? state.currentView : (state.currentView === 'inbox' ? 'inbox' : (state.folders[0]?.id || 'inbox'));
-      const minOrder = state.tasks.length ? Math.min(...state.tasks.map(t => t.order)) - 1 : 0;
+      const numericOrders = state.tasks.map(t => Number(t.order)).filter(n => !Number.isNaN(n));
+      const minOrder = numericOrders.length ? Math.min(...numericOrders) - 1 : 0;
 
       const newTask = {
         id: uid('t'),
@@ -2466,14 +2480,14 @@
       openDetailDrawer(newTask.id);
       setTimeout(() => {
         const el = document.getElementById('detailTitle');
-        el.focus();
-        el.select();
+        if (el) {
+          el.focus();
+          el.select();
+        }
       }, 60);
     }
 
-    // ========================================================================
-    // 폴더 관리
-    // ========================================================================
+    // 사용자 업무 폴더 추가 / 이름 변경
     function openFolderModal(folderId = null) {
       const folder = folderId ? state.folders.find(f => f.id === folderId) : null;
       openModal({
@@ -2503,6 +2517,7 @@
       });
     }
 
+    // 사용자 업무 폴더 삭제 (소속 업무는 수집함으로 안전 이동)
     function deleteFolder(e, folderId) {
       e.stopPropagation();
       const folder = state.folders.find(f => f.id === folderId);
@@ -2518,9 +2533,6 @@
               t.folderId = 'inbox';
               t.stagedFolderId = 'inbox';
             }
-            if (t.stagedFolderId === folderId) {
-              t.stagedFolderId = 'inbox';
-            }
           });
           state.folders = state.folders.filter(f => f.id !== folderId);
           if (state.currentView === folderId) state.currentView = 'inbox';
@@ -2531,25 +2543,24 @@
       });
     }
 
-    // ========================================================================
-    // 강화된 통합 검색 (제목·세부할일·메모·폴더명) & 정렬
-    // ========================================================================
+    // 업무 검색어 입력 및 초기화 처리
     function handleTaskSearchInput() {
       const input = document.getElementById('searchInput');
       const clearBtn = document.getElementById('taskSearchClearBtn');
-      if (input.value.trim().length > 0) clearBtn.classList.remove('hidden');
-      else clearBtn.classList.add('hidden');
+      if (input && input.value.trim().length > 0) clearBtn?.classList.remove('hidden');
+      else clearBtn?.classList.add('hidden');
       renderTasks();
     }
 
     function clearTaskSearch() {
       const input = document.getElementById('searchInput');
-      input.value = '';
-      document.getElementById('taskSearchClearBtn').classList.add('hidden');
+      if (input) input.value = '';
+      document.getElementById('taskSearchClearBtn')?.classList.add('hidden');
       renderTasks();
-      input.focus();
+      input?.focus();
     }
 
+    // 정렬 기준 및 방향 전환
     function handleSortChange(val) {
       state.sortBy = val;
       saveState();
@@ -2562,13 +2573,14 @@
       renderTasks();
     }
 
+    // 현재 보기 조건 및 검색어에 맞춘 업무 필터링과 정렬 반환 (수집함 데이터는 전체 업무에서 제외)
     function getFilteredSortedTasks() {
       const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
       const today = getTodayStr();
 
       let list = state.tasks.filter(t => {
         if (state.currentView === 'inbox') return t.folderId === 'inbox';
-        if (state.currentView === 'all') return true;
+        if (state.currentView === 'all') return t.folderId !== 'inbox';
         if (state.currentView === 'today') return t.dueDate === today && t.status !== 'done';
         if (state.currentView === 'upcoming') return t.dueDate && t.dueDate > today && t.status !== 'done';
         if (state.currentView === 'overdue') return t.dueDate && t.dueDate < today && t.status !== 'done';
@@ -2592,9 +2604,9 @@
       const pWeight = { high: 1, medium: 2, low: 3 };
 
       list.sort((a, b) => {
-        if (state.sortBy === 'manual') return (a.order - b.order) * dir;
+        if (state.sortBy === 'manual') return ((Number(a.order) || 0) - (Number(b.order) || 0)) * dir;
         if (state.sortBy === 'dueDate') return (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31') * dir;
-        if (state.sortBy === 'priority') return (pWeight[a.priority] - pWeight[b.priority]) * dir;
+        if (state.sortBy === 'priority') return ((pWeight[a.priority] || 2) - (pWeight[b.priority] || 2)) * dir;
         if (state.sortBy === 'createdAt') return (a.createdAt || '').localeCompare(b.createdAt || '') * dir;
         if (state.sortBy === 'title') return a.title.localeCompare(b.title, 'ko') * dir;
         return 0;
@@ -2603,6 +2615,7 @@
       return list;
     }
 
+    // 수동 순서 변경 시 정렬 모드를 '직접 정리'로 전환 및 인덱스 정규화
     function ensureManualSortOrder(visibleTasks) {
       if (state.sortBy !== 'manual') {
         visibleTasks.forEach((t, idx) => { t.order = idx * 10; });
@@ -2655,8 +2668,110 @@
     }
 
     // ========================================================================
-    // 드래그 앤 드롭 (데스크톱)
+    // 드래그 앤 드롭 (사이드바 전체 메뉴 & 폴더 & 업무)
     // ========================================================================
+    function handleNavDragStart(e, section, id) {
+      dragContext = { type: 'nav', section, id };
+      e.currentTarget.classList.add('dragging');
+    }
+
+    function handleNavDragOver(e, section, targetId) {
+      e.preventDefault();
+      if (!dragContext) return;
+      if (dragContext.type === 'task') {
+        if (section === 'basic' && targetId !== 'all' && targetId !== 'overdue') {
+          e.currentTarget.classList.add('drop-target');
+        }
+      } else if (dragContext.type === 'nav' && dragContext.section === section && dragContext.id !== targetId) {
+        e.currentTarget.classList.add('drag-over-bottom');
+      }
+    }
+
+    function handleNavDragLeave(e) {
+      e.currentTarget.classList.remove('drop-target', 'drag-over-bottom');
+    }
+
+    function handleNavDrop(e, section, targetId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-target', 'drag-over-bottom');
+      if (!dragContext) return;
+
+      // 1) 사이드바 메뉴 자체 순서 재배치
+      if (dragContext.type === 'nav' && dragContext.section === section && dragContext.id !== targetId) {
+        const orderKey = section === 'basic' ? 'basicNavOrder' : 'recordNavOrder';
+        const arr = [...state[orderKey]];
+        const fromIdx = arr.indexOf(dragContext.id);
+        const toIdx = arr.indexOf(targetId);
+        if (fromIdx > -1 && toIdx > -1) {
+          const [moved] = arr.splice(fromIdx, 1);
+          arr.splice(toIdx, 0, moved);
+          state[orderKey] = arr;
+          saveState();
+          renderSidebar();
+        }
+        return;
+      }
+
+      // 2) 업무 항목을 기본 보기 메뉴로 드롭하여 즉시 속성 변경
+      if (dragContext.type === 'task' && section === 'basic') {
+        const task = state.tasks.find(t => t.id === dragContext.id);
+        if (!task) return;
+
+        const defaultFolder = state.folders[0]?.id || 'inbox';
+
+        if (targetId === 'today') {
+          captureUndoSnapshot();
+          task.dueDate = getTodayStr(0);
+          if (task.status === 'done') {
+            task.status = 'todo';
+            task.completedAt = null;
+          }
+          if (task.folderId === 'inbox' && defaultFolder !== 'inbox') {
+            task.folderId = defaultFolder;
+            delete task.stagedFolderId;
+          }
+          saveState();
+          showToast('[오늘 할 일]로 지정되었습니다.', true);
+          renderAll();
+          if (activeTaskId === task.id) openDetailDrawer(task.id);
+        } else if (targetId === 'upcoming') {
+          captureUndoSnapshot();
+          task.dueDate = getTodayStr(1);
+          if (task.status === 'done') {
+            task.status = 'todo';
+            task.completedAt = null;
+          }
+          if (task.folderId === 'inbox' && defaultFolder !== 'inbox') {
+            task.folderId = defaultFolder;
+            delete task.stagedFolderId;
+          }
+          saveState();
+          showToast(`[예정(${task.dueDate})]으로 지정되었습니다.`, true);
+          renderAll();
+          if (activeTaskId === task.id) openDetailDrawer(task.id);
+        } else if (targetId === 'important') {
+          if (!task.important) {
+            captureUndoSnapshot();
+            task.important = true;
+            saveState();
+            showToast('[중요 업무]로 표시했습니다.', true);
+            renderAll();
+            if (activeTaskId === task.id) openDetailDrawer(task.id);
+          }
+        } else if (targetId === 'completed') {
+          if (task.status !== 'done') {
+            captureUndoSnapshot();
+            task.status = 'done';
+            handleTaskCompletionSideEffects(task, true);
+            saveState();
+            showToast('[완료] 처리되었습니다.', true);
+            renderAll();
+            if (activeTaskId === task.id) openDetailDrawer(task.id);
+          }
+        }
+      }
+    }
+
     function handleFolderDragStart(e, folderId) {
       dragContext = { type: 'folder', id: folderId };
       e.currentTarget.classList.add('dragging');
@@ -2690,7 +2805,8 @@
         if (task && task.folderId !== targetFolderId) {
           captureUndoSnapshot();
           task.folderId = targetFolderId;
-          delete task.stagedFolderId;
+          if (targetFolderId === 'inbox') task.stagedFolderId = 'inbox';
+          else delete task.stagedFolderId;
           saveState();
           const fName = targetFolderId === 'inbox' ? '수집함' : (state.folders.find(f => f.id === targetFolderId)?.name || '폴더');
           showToast(`[${fName}] 폴더로 이동했습니다.`, true);
@@ -3072,10 +3188,12 @@
 
     function renderKPI() {
       const today = getTodayStr();
-      const total = state.tasks.length;
-      const done = state.tasks.filter(t => t.status === 'done').length;
-      const inprog = state.tasks.filter(t => t.status === 'inprogress').length;
-      const overdue = state.tasks.filter(t => t.dueDate && t.dueDate < today && t.status !== 'done').length;
+      // 수집함(inbox) 미분류 데이터를 제외한 정식 등록 업무만 전체 업무 KPI로 집계
+      const activeTasks = state.tasks.filter(t => t.folderId !== 'inbox');
+      const total = activeTasks.length;
+      const done = activeTasks.filter(t => t.status === 'done').length;
+      const inprog = activeTasks.filter(t => t.status === 'inprogress').length;
+      const overdue = activeTasks.filter(t => t.dueDate && t.dueDate < today && t.status !== 'done').length;
       const inbox = state.tasks.filter(t => t.folderId === 'inbox').length;
       const rate = total ? Math.round((done / total) * 100) : 0;
 
@@ -3083,19 +3201,78 @@
       document.getElementById('kpi-inprogress').textContent = inprog;
       document.getElementById('kpi-done').textContent = done;
       document.getElementById('kpi-rate').textContent = `${rate}%`;
-      document.getElementById('kpi-overdue').textContent = overdue;
+
+      const kpiOverdueEl = document.getElementById('kpi-overdue');
+      kpiOverdueEl.textContent = overdue;
+      kpiOverdueEl.style.color = overdue > 0 ? 'var(--status-ng)' : '';
+
       document.getElementById('kpi-inbox').textContent = inbox;
     }
 
     function renderSidebar() {
       const today = getTodayStr();
+      const nonInboxTasks = state.tasks.filter(t => t.folderId !== 'inbox');
+
+      const basicNavList = document.getElementById('basicNavList');
+      basicNavList.innerHTML = (state.basicNavOrder || DEFAULT_BASIC_NAV_ORDER).map(viewId => {
+        const meta = BASIC_NAV_META[viewId];
+        if (!meta) return '';
+        const active = state.currentView === viewId ? 'active' : '';
+        return `
+          <button draggable="true"
+            ondragstart="handleNavDragStart(event, 'basic', '${viewId}')"
+            ondragend="handleDragEnd(event)"
+            ondragover="handleNavDragOver(event, 'basic', '${viewId}')"
+            ondragleave="handleNavDragLeave(event)"
+            ondrop="handleNavDrop(event, 'basic', '${viewId}')"
+            onclick="setView('${viewId}')" data-view="${viewId}" class="nav-item ${active}">
+            <span class="nav-item-left">
+              ${meta.icon}
+              <span class="nav-item-label">${meta.label}</span>
+            </span>
+            <span id="${meta.badgeId}" class="nav-badge ${meta.badgeClass}">0</span>
+          </button>
+        `;
+      }).join('');
+
+      const recordNavList = document.getElementById('recordNavList');
+      recordNavList.innerHTML = (state.recordNavOrder || DEFAULT_RECORD_NAV_ORDER).map(viewId => {
+        const meta = RECORD_NAV_META[viewId];
+        if (!meta) return '';
+        const active = state.currentView === viewId ? 'active' : '';
+        const badgeHtml = meta.badgeId ? `<span id="${meta.badgeId}" class="nav-badge">0</span>` : '';
+        return `
+          <button draggable="true"
+            ondragstart="handleNavDragStart(event, 'record', '${viewId}')"
+            ondragend="handleDragEnd(event)"
+            ondragover="handleNavDragOver(event, 'record', '${viewId}')"
+            ondragleave="handleNavDragLeave(event)"
+            ondrop="handleNavDrop(event, 'record', '${viewId}')"
+            onclick="setView('${viewId}')" data-view="${viewId}" class="nav-item ${active}">
+            <span class="nav-item-left">
+              ${meta.icon}
+              <span class="nav-item-label">${meta.label}</span>
+            </span>
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+
       document.getElementById('badge-inbox').textContent = state.tasks.filter(t => t.folderId === 'inbox').length;
-      document.getElementById('badge-all').textContent = state.tasks.length;
+      document.getElementById('badge-all').textContent = nonInboxTasks.length;
       document.getElementById('badge-today').textContent = state.tasks.filter(t => t.dueDate === today && t.status !== 'done').length;
       document.getElementById('badge-upcoming').textContent = state.tasks.filter(t => t.dueDate && t.dueDate > today && t.status !== 'done').length;
-      document.getElementById('badge-overdue').textContent = state.tasks.filter(t => t.dueDate && t.dueDate < today && t.status !== 'done').length;
+
+      const overdueCount = state.tasks.filter(t => t.dueDate && t.dueDate < today && t.status !== 'done').length;
+      const badgeOverdueEl = document.getElementById('badge-overdue');
+      if (badgeOverdueEl) {
+        badgeOverdueEl.textContent = overdueCount;
+        badgeOverdueEl.classList.toggle('badge-danger', overdueCount > 0);
+      }
+
       document.getElementById('badge-important').textContent = state.tasks.filter(t => t.important).length;
       document.getElementById('badge-completed').textContent = state.tasks.filter(t => t.status === 'done').length;
+      renderMemoBadge();
 
       document.querySelectorAll('.nav-item[data-view]').forEach(el => {
         el.classList.toggle('active', el.getAttribute('data-view') === state.currentView);
