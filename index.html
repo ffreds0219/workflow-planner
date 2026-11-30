@@ -498,14 +498,44 @@
     }
     .btn-secondary:hover { background-color: var(--btn-sec-hover); }
 
-    .autosave-indicator {
+    .cloud-sync-controls {
       margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .autosave-indicator {
       display: flex;
       align-items: center;
       gap: 5px;
       font-size: 12px;
       color: var(--text-muted);
       white-space: nowrap;
+    }
+
+    .cloud-sync-btn {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      border-radius: 7px;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cloud-sync-btn.connected {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--status-ok);
+    }
+
+    .cloud-config-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+      font-size: 13px;
+      justify-content: center;
     }
 
     /* 메인 스크롤 영역 */
@@ -714,9 +744,9 @@
 
     .task-list-header {
       display: grid;
-      grid-template-columns: 56px 24px 1fr 205px 96px 80px 124px;
+      grid-template-columns: 28px 18px minmax(240px, 1fr) 164px 80px 66px 110px;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       padding: 10px 12px;
       background-color: var(--header-cell-bg);
       border-bottom: 1px solid var(--border-color);
@@ -724,12 +754,15 @@
       font-weight: 700;
       color: var(--text-secondary);
     }
+    .task-list-header > div:first-child {
+      text-align: center;
+    }
 
     .task-item {
       display: grid;
-      grid-template-columns: 56px 24px 1fr 205px 96px 80px 124px;
+      grid-template-columns: 28px 18px minmax(240px, 1fr) 164px 80px 66px 110px;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       padding: 10px 12px;
       border-bottom: 1px solid var(--border-color);
       cursor: pointer;
@@ -748,20 +781,19 @@
     .bulk-select-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 6px;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
       border-radius: 6px;
-      border: 1px solid var(--border-color);
-      background: var(--header-cell-bg);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
+      border: none;
+      background: transparent;
       cursor: pointer;
       user-select: none;
     }
     .bulk-select-wrap input {
-      width: 13px;
-      height: 13px;
+      width: 15px;
+      height: 15px;
       margin: 0;
       cursor: pointer;
     }
@@ -857,14 +889,14 @@
     .task-cell-folder {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       min-width: 0;
     }
 
     .inline-select, .inline-date {
       height: 30px;
-      padding: 0 6px;
-      font-size: 12px;
+      padding: 0 4px;
+      font-size: 11.5px;
       border-radius: 6px;
       background-color: var(--input-bg);
       border: 1px solid var(--input-border);
@@ -872,10 +904,13 @@
       width: 100%;
       min-width: 0;
     }
+    .inline-date {
+      font-variant-numeric: tabular-nums;
+    }
 
     .btn-register-task {
       height: 30px;
-      padding: 0 8px;
+      padding: 0 6px;
       border-radius: 6px;
       background-color: var(--btn-primary-bg);
       color: var(--btn-primary-text);
@@ -888,7 +923,7 @@
 
     .btn-return-inbox {
       height: 30px;
-      padding: 0 8px;
+      padding: 0 6px;
       border-radius: 6px;
       background-color: var(--btn-sec-bg);
       border: 1px solid var(--btn-sec-border);
@@ -1517,9 +1552,17 @@
           <button type="submit" class="btn-primary">+ 수집</button>
         </form>
 
-        <div class="autosave-indicator">
-          <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
-          <span>자동 저장됨</span>
+        <div class="cloud-sync-controls">
+          <div class="autosave-indicator" id="autosaveIndicator">
+            <span id="syncStatusDot" style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+            <span id="syncStatusText">로컬 저장됨</span>
+          </div>
+          <button type="button" id="cloudAuthBtn" class="btn-secondary cloud-sync-btn" onclick="handleCloudAuthClick()" title="Google 계정으로 실시간 클라우드 동기화">
+            ☁ Google 동기화
+          </button>
+          <button type="button" id="cloudConfigBtn" class="btn-secondary cloud-config-btn" onclick="openFirebaseConfigModal()" title="Firebase 연동 설정">
+            ⚙
+          </button>
         </div>
       </header>
 
@@ -1952,6 +1995,44 @@
     </div>
   </div>
 
+  <!-- Firebase 클라우드 동기화 설정 모달 -->
+  <div id="firebaseModalOverlay" class="modal-overlay hidden">
+    <div class="panel modal-box" style="max-width:480px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <h3 style="font-size:15px; font-weight:800;">☁ Firebase 실시간 클라우드 동기화 설정</h3>
+        <button type="button" onclick="closeFirebaseConfigModal()" class="btn-secondary" style="height:28px; padding:0 8px;">✕</button>
+      </div>
+      <div id="firebaseFileProtocolWarn" class="hidden" style="padding:10px 12px; border-radius:8px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); font-size:12px; color:var(--text-primary); line-height:1.5;">
+        ⚠ 현재 <strong>file://</strong> 경로로 열려 있습니다. Google 로그인은 보안상 <strong>http://localhost</strong> 또는 웹 호스팅(Firebase Hosting 등)에서만 동작합니다.
+      </div>
+      <div id="firebaseAccountBox" class="hidden" style="padding:10px 12px; border-radius:8px; background:var(--header-cell-bg); border:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="font-size:12px; min-width:0;">
+          <div style="font-weight:700; color:var(--status-ok);">● Google 계정 연결됨</div>
+          <div id="firebaseAccountEmail" style="color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></div>
+        </div>
+        <button type="button" onclick="signOutFirebase()" class="btn-secondary" style="height:30px; color:var(--status-ng); flex-shrink:0;">로그아웃</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-secondary); line-height:1.55;">
+        Firebase 콘솔 → <strong>프로젝트 설정 → 내 앱(웹)</strong>에서 발급받은 <code>firebaseConfig</code> 객체(또는 JSON)를 붙여넣어 주세요.
+      </div>
+      <textarea id="firebaseConfigInput" rows="7" class="themed-input" style="width:100%; padding:10px; font-family:monospace; font-size:12px; resize:vertical;" placeholder='{
+  "apiKey": "...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app",
+  "storageBucket": "your-app.appspot.com",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="resetFirebaseConfig()" class="btn-secondary" style="height:34px; color:var(--status-ng);">설정 초기화</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" onclick="closeFirebaseConfigModal()" class="btn-secondary" style="height:34px;">취소</button>
+          <button type="button" onclick="saveFirebaseConfigFromModal()" class="btn-primary" style="height:34px;">저장 및 연결</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 컨테이너 -->
   <div id="toastContainer" class="toast-container"></div>
 
@@ -2226,6 +2307,9 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (window.FirebaseSync && typeof window.FirebaseSync.scheduleUpload === 'function') {
+          window.FirebaseSync.scheduleUpload();
+        }
       } catch (e) {
         showToast('저장 공간이 부족합니다.');
       }
@@ -3296,8 +3380,7 @@
 
             <div class="task-cell-top-bar">
               <label class="bulk-select-wrap" onclick="event.stopPropagation()" title="일괄 처리 선택">
-                <input type="checkbox" ${selectedTaskIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectTask(event, '${t.id}', this.checked)" />
-                <span>선택</span>
+                <input type="checkbox" aria-label="업무 일괄 선택" ${selectedTaskIds.has(t.id) ? 'checked' : ''} onchange="toggleSelectTask(event, '${t.id}', this.checked)" />
               </label>
               <div class="drag-handle" title="끌어서 순서 변경 또는 폴더로 이동">⋮⋮</div>
               <div class="mobile-top-actions" onclick="event.stopPropagation()">
@@ -4200,6 +4283,338 @@
       applySidebarCollapsedState();
       renderAll();
     });
+  </script>
+
+  <!-- ========================================================================
+       Firebase (Cloud Firestore + Google Auth) 실시간 자동 동기화 모듈
+       ======================================================================== -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+    // Firebase 웹 앱 설정 (기본 고정)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyChrHstjZZeMezFhiq2gWky8955wYHEKPs',
+      authDomain: 'workflow-ec653.firebaseapp.com',
+      projectId: 'workflow-ec653',
+      storageBucket: 'workflow-ec653.firebasestorage.app',
+      messagingSenderId: '1054180405877',
+      appId: '1:1054180405877:web:2c82f6c7df353932a9be3c',
+      measurementId: 'G-TN75XNBKXW'
+    };
+
+    const FIREBASE_CONFIG_STORAGE_KEY = 'q_workflow_firebase_config_v1';
+    const CLIENT_ID = 'client_' + Math.random().toString(36).slice(2) + '_' + Date.now();
+
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    let unsubscribeAuth = null;
+    let uploadTimer = null;
+    let isApplyingRemoteSnapshot = false;
+
+    function setSyncStatus(text, color = '#10B981') {
+      const dot = document.getElementById('syncStatusDot');
+      const label = document.getElementById('syncStatusText');
+      if (dot) dot.style.background = color;
+      if (label) label.textContent = text;
+    }
+
+    function updateAuthButtonUI() {
+      const btn = document.getElementById('cloudAuthBtn');
+      const accountBox = document.getElementById('firebaseAccountBox');
+      const accountEmail = document.getElementById('firebaseAccountEmail');
+      if (!btn) return;
+
+      if (currentUser) {
+        const displayLabel = currentUser.displayName || currentUser.email || '연동됨';
+        btn.textContent = `☁ ${displayLabel}`;
+        btn.classList.add('connected');
+        btn.title = `${currentUser.email || ''} (클릭하여 계정/동기화 관리)`;
+        if (accountBox && accountEmail) {
+          accountBox.classList.remove('hidden');
+          accountEmail.textContent = currentUser.email || currentUser.uid;
+        }
+      } else {
+        btn.textContent = fbAuth ? '☁ Google 로그인' : '☁ Google 동기화';
+        btn.classList.remove('connected');
+        btn.title = 'Google 계정으로 실시간 클라우드 동기화';
+        if (accountBox) accountBox.classList.add('hidden');
+      }
+    }
+
+    function getActiveFirebaseConfig() {
+      if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      try {
+        const raw = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.apiKey && parsed.projectId) ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function parseFirebaseConfigInput(rawText) {
+      const text = (rawText || '').trim();
+      if (!text) return null;
+      try {
+        const jsonCandidate = text
+          .replace(/^[\s\S]*?(\{[\s\S]*\})[\s\S]*$/, '$1');
+        const parsed = JSON.parse(jsonCandidate);
+        if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+      } catch (e) {
+        // JS 객체 리터럴 형식 파싱 폴백
+      }
+
+      const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+      const extracted = {};
+      keys.forEach(k => {
+        const re = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+        const match = text.match(re);
+        if (match) extracted[k] = match[1].trim();
+      });
+      return (extracted.apiKey && extracted.projectId) ? extracted : null;
+    }
+
+    function applyRemoteState(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') return;
+      isApplyingRemoteSnapshot = true;
+      try {
+        state = {
+          ...createInitialData(),
+          ...remoteData,
+          folders: Array.isArray(remoteData.folders) ? remoteData.folders : [],
+          tasks: Array.isArray(remoteData.tasks) ? remoteData.tasks : [],
+          journals: (remoteData.journals && typeof remoteData.journals === 'object') ? remoteData.journals : {},
+          memos: Array.isArray(remoteData.memos) ? remoteData.memos : [],
+          basicNavOrder: normalizeNavOrder(remoteData.basicNavOrder, DEFAULT_BASIC_NAV_ORDER),
+          recordNavOrder: normalizeNavOrder(remoteData.recordNavOrder, DEFAULT_RECORD_NAV_ORDER)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        applyTheme();
+        applySidebarCollapsedState();
+        renderAll();
+      } finally {
+        isApplyingRemoteSnapshot = false;
+      }
+    }
+
+    async function pushStateToCloud() {
+      if (!fbDb || !currentUser || isApplyingRemoteSnapshot) return;
+      setSyncStatus('클라우드 저장 중...', '#38BDF8');
+      try {
+        const docRef = doc(fbDb, 'users', currentUser.uid, 'appData', 'main');
+        const cleanState = JSON.parse(JSON.stringify(state));
+        await setDoc(docRef, {
+          data: cleanState,
+          clientId: CLIENT_ID,
+          updatedAt: serverTimestamp()
+        });
+        setSyncStatus('클라우드 동기화됨', '#10B981');
+      } catch (err) {
+        console.error('Firestore 업로드 실패:', err);
+        setSyncStatus('동기화 오류', '#EF4444');
+      }
+    }
+
+    function scheduleUpload() {
+      if (!fbDb || !currentUser || isApplyingRemoteSnapshot) return;
+      setSyncStatus('클라우드 대기 중...', '#38BDF8');
+      clearTimeout(uploadTimer);
+      uploadTimer = setTimeout(() => {
+        pushStateToCloud();
+      }, 450);
+    }
+
+    async function startRealtimeSync(user) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      const docRef = doc(fbDb, 'users', user.uid, 'appData', 'main');
+      setSyncStatus('클라우드 불러오는 중...', '#38BDF8');
+
+      try {
+        const initialSnap = await getDoc(docRef);
+        if (!initialSnap.exists()) {
+          await pushStateToCloud();
+        } else {
+          const payload = initialSnap.data();
+          if (payload && payload.data) {
+            applyRemoteState(payload.data);
+          }
+        }
+
+        unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
+          if (!snap.exists()) return;
+          if (snap.metadata.hasPendingWrites) return;
+          const payload = snap.data();
+          if (!payload || !payload.data) return;
+          if (payload.clientId === CLIENT_ID) {
+            setSyncStatus('클라우드 동기화됨', '#10B981');
+            return;
+          }
+          applyRemoteState(payload.data);
+          setSyncStatus('클라우드 동기화됨', '#10B981');
+        }, (err) => {
+          console.error('Firestore 실시간 구독 오류:', err);
+          setSyncStatus('오프라인 저장됨', '#F59E0B');
+        });
+
+        setSyncStatus('클라우드 동기화됨', '#10B981');
+      } catch (err) {
+        console.error('Firestore 초기 동기화 오류:', err);
+        setSyncStatus('동기화 오류', '#EF4444');
+      }
+    }
+
+    async function initFirebase(config) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      if (unsubscribeAuth) {
+        unsubscribeAuth();
+        unsubscribeAuth = null;
+      }
+      const existingApps = getApps();
+      for (const app of existingApps) {
+        await deleteApp(app);
+      }
+
+      fbApp = null;
+      fbAuth = null;
+      fbDb = null;
+      currentUser = null;
+
+      if (!config) {
+        setSyncStatus('로컬 저장됨', '#10B981');
+        updateAuthButtonUI();
+        return false;
+      }
+
+      try {
+        fbApp = initializeApp(config);
+        fbAuth = getAuth(fbApp);
+        fbDb = initializeFirestore(fbApp, {
+          localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+        });
+
+        unsubscribeAuth = onAuthStateChanged(fbAuth, (user) => {
+          currentUser = user || null;
+          updateAuthButtonUI();
+          if (currentUser) {
+            startRealtimeSync(currentUser);
+          } else {
+            if (unsubscribeSnapshot) {
+              unsubscribeSnapshot();
+              unsubscribeSnapshot = null;
+            }
+            setSyncStatus('로컬 저장됨', '#10B981');
+          }
+        });
+        return true;
+      } catch (err) {
+        console.error('Firebase 초기화 실패:', err);
+        setSyncStatus('설정 오류', '#EF4444');
+        updateAuthButtonUI();
+        return false;
+      }
+    }
+
+    window.handleCloudAuthClick = async function () {
+      if (!fbAuth) {
+        window.openFirebaseConfigModal();
+        return;
+      }
+      if (currentUser) {
+        window.openFirebaseConfigModal();
+        return;
+      }
+      if (location.protocol === 'file:') {
+        showToast('file:// 환경에서는 Google 로그인이 제한됩니다. localhost 또는 웹 서버에서 실행해 주세요.');
+        window.openFirebaseConfigModal();
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(fbAuth, provider);
+        showToast('Google 계정이 연결되어 실시간 동기화가 시작됩니다.');
+      } catch (err) {
+        console.error('Google 로그인 실패:', err);
+        showToast('Google 로그인에 실패했습니다. (승인된 도메인 또는 팝업 차단 확인)');
+      }
+    };
+
+    window.signOutFirebase = async function () {
+      if (!fbAuth) return;
+      try {
+        await signOut(fbAuth);
+        window.closeFirebaseConfigModal();
+        showToast('로그아웃되었습니다. 이후 변경 사항은 로컬에 저장됩니다.');
+      } catch (err) {
+        showToast('로그아웃 중 오류가 발생했습니다.');
+      }
+    };
+
+    window.openFirebaseConfigModal = function () {
+      const overlay = document.getElementById('firebaseModalOverlay');
+      const warn = document.getElementById('firebaseFileProtocolWarn');
+      const input = document.getElementById('firebaseConfigInput');
+      if (warn) {
+        warn.classList.toggle('hidden', location.protocol !== 'file:');
+      }
+      const activeCfg = getActiveFirebaseConfig();
+      if (input) {
+        input.value = activeCfg ? JSON.stringify(activeCfg, null, 2) : '';
+      }
+      updateAuthButtonUI();
+      if (overlay) overlay.classList.remove('hidden');
+    };
+
+    window.closeFirebaseConfigModal = function () {
+      const overlay = document.getElementById('firebaseModalOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    };
+
+    window.saveFirebaseConfigFromModal = async function () {
+      const input = document.getElementById('firebaseConfigInput');
+      const parsed = parseFirebaseConfigInput(input ? input.value : '');
+      if (!parsed) {
+        showToast('올바른 firebaseConfig 객체(apiKey, projectId 포함)를 입력해 주세요.');
+        return;
+      }
+      localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+      const ok = await initFirebase(parsed);
+      if (ok) {
+        window.closeFirebaseConfigModal();
+        showToast('Firebase 설정이 저장되었습니다. Google 로그인으로 동기화를 시작하세요.');
+      } else {
+        showToast('Firebase 초기화에 실패했습니다. 설정값을 확인해 주세요.');
+      }
+    };
+
+    window.resetFirebaseConfig = async function () {
+      localStorage.removeItem(FIREBASE_CONFIG_STORAGE_KEY);
+      const input = document.getElementById('firebaseConfigInput');
+      if (input) input.value = '';
+      await initFirebase(null);
+      window.closeFirebaseConfigModal();
+      showToast('Firebase 연동 설정이 초기화되었습니다.');
+    };
+
+    window.FirebaseSync = {
+      scheduleUpload,
+      pushStateToCloud
+    };
+
+    initFirebase(getActiveFirebaseConfig());
   </script>
 </body>
 </html>
