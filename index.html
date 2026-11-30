@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WORKFLOW - 업무 · 수집함 · 일지 · 성과 관리 (v2.2)</title>
+  <title>WORKFLOW - 업무 · 수집함 · 일지 · 성과 관리 (v2.3)</title>
   <style>
     /* ==========================================================================
        1. 테마 색상 변수 (라이트 / 다크 모드 & 네이비 사이드바)
@@ -676,15 +676,20 @@
 
     .mode-switch {
       display: inline-flex;
+      align-items: stretch;
       border: 1px solid var(--btn-sec-border);
       border-radius: 8px;
       overflow: hidden;
       height: 34px;
     }
     .mode-switch button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       padding: 0 10px;
       font-size: 12px;
       font-weight: 600;
+      line-height: 1;
       background: var(--btn-sec-bg);
       color: var(--btn-sec-text);
     }
@@ -721,7 +726,7 @@
 
     .task-list-header {
       display: grid;
-      grid-template-columns: 56px 24px 1fr 185px 96px 80px 124px;
+      grid-template-columns: 56px 24px 1fr 205px 96px 80px 124px;
       align-items: center;
       gap: 8px;
       padding: 10px 12px;
@@ -734,7 +739,7 @@
 
     .task-item {
       display: grid;
-      grid-template-columns: 56px 24px 1fr 185px 96px 80px 124px;
+      grid-template-columns: 56px 24px 1fr 205px 96px 80px 124px;
       align-items: center;
       gap: 8px;
       padding: 10px 12px;
@@ -892,6 +897,27 @@
       flex-shrink: 0;
     }
     .btn-register-task:hover { background-color: var(--btn-primary-hover); }
+
+    .btn-return-inbox {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 6px;
+      background-color: var(--btn-sec-bg);
+      border: 1px solid var(--btn-sec-border);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-return-inbox:hover {
+      background-color: var(--btn-sec-hover);
+      color: var(--text-primary);
+      border-color: #38BDF8;
+    }
 
     .task-props-group {
       display: contents;
@@ -1117,6 +1143,17 @@
       pointer-events: none;
     }
 
+    .detail-staging-box {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background-color: var(--status-info-bg);
+      border: 1px solid #38BDF8;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -1261,7 +1298,7 @@
         font-size: 14px;
       }
 
-      /* 3줄: 폴더 선택 + 할 일 등록 / 상태·우선순위·마감일 3열 가로 배치 */
+      /* 3줄: 폴더 선택 + 할 일 등록 / 수집함으로 버튼 */
       .task-cell-folder {
         display: flex;
         align-items: center;
@@ -1304,6 +1341,7 @@
         grid-column: 1 / -1;
       }
     }
+
     /* ==========================================================================
        12. 메모장 (목록 + 본문형)
        ========================================================================== */
@@ -1320,11 +1358,27 @@
     .memo-back-btn { display:none; }
 
     /* ==========================================================================
-       13. 모바일·태블릿 추가 보정
+       13. 모바일·태블릿 추가 보정 (목록/보드 버튼 수직 정렬 교정 포함)
        ========================================================================== */
     @media (max-width: 900px) {
       input, select, textarea, .themed-input, .themed-select, .themed-textarea { font-size: 16px !important; }
-      .btn-primary, .btn-secondary, .nav-item, .sidebar-toggle-btn, .sidebar-collapse-btn, .mode-switch button, .themed-select { min-height: 44px; }
+      .btn-primary, .btn-secondary, .nav-item, .sidebar-toggle-btn, .sidebar-collapse-btn, .themed-select { min-height: 44px; }
+
+      /* 목록 / 보드 전환 버튼: 고정 height: 34px 해제 및 flex 수직 중앙 정렬 */
+      .mode-switch {
+        height: auto;
+        min-height: 44px;
+        align-items: stretch;
+      }
+      .mode-switch button {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        padding: 0 12px;
+      }
+
       .main-scroll {
         padding-left: calc(12px + env(safe-area-inset-left, 0px));
         padding-right: calc(12px + env(safe-area-inset-right, 0px));
@@ -1637,7 +1691,7 @@
               <div>선택</div>
               <div></div>
               <div>완료 · 업무명 · 중요</div>
-              <div>폴더 / 등록</div>
+              <div>폴더 / 등록·반려</div>
               <div>상태</div>
               <div>우선순위</div>
               <div>마감일</div>
@@ -1864,7 +1918,7 @@
   </div>
 
   <!-- ========================================================================
-       우측 상세 편집 드로어 (바깥 영역 클릭 시 자동 닫힘)
+       우측 상세 편집 드로어 (바깥 영역 클릭 시 자동 닫기 및 수집함 선택 확정 지원)
        ======================================================================== -->
   <aside id="detailDrawer" class="detail-drawer closed">
     <div style="height:54px; padding:0 16px; border-bottom:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
@@ -1895,6 +1949,19 @@
             <option value="done">완료</option>
           </select>
         </div>
+
+        <!-- 수집함 임시 분류 대기 안내 및 확정 버튼 영역 -->
+        <div id="detailInboxStagingWrap" class="detail-staging-box hidden" style="grid-column:1 / -1;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:700; color:var(--status-info);">
+              분류 대기 중 · 버튼 클릭 또는 창 닫기 시 정식 등록됩니다.
+            </span>
+            <button type="button" onclick="confirmDetailInboxStaging()" class="btn-primary" style="height:28px; padding:0 10px; font-size:11px;">
+              할 일로 정식 등록
+            </button>
+          </div>
+        </div>
+
         <div>
           <label style="font-size:12px; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:4px;">우선순위</label>
           <select id="detailPriority" onchange="updateDetailField('priority', this.value)" class="themed-select" style="width:100%; height:34px; padding:0 8px; font-size:12px;">
@@ -1937,9 +2004,12 @@
       </div>
     </div>
 
-    <div style="padding:12px 16px; border-top:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+    <div style="padding:12px 16px; border-top:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; flex-shrink:0;">
       <span id="detailCreatedInfo" style="font-size:11px; color:var(--text-muted);"></span>
-      <button onclick="confirmDeleteCurrentTask()" class="btn-secondary" style="height:32px; color:var(--status-ng);">업무 삭제</button>
+      <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+        <button id="detailReturnInboxBtn" onclick="returnCurrentTaskToInbox()" class="btn-secondary hidden" style="height:32px;">수집함으로 되돌리기</button>
+        <button onclick="confirmDeleteCurrentTask()" class="btn-secondary" style="height:32px; color:var(--status-ng);">업무 삭제</button>
+      </div>
     </div>
   </aside>
 
@@ -2016,7 +2086,7 @@
             id: 't_1',
             title: '신규 태양광 모듈 라인 설비 레이아웃 검토',
             folderId: 'inbox',
-            stagedFolderId: 'f_plan',
+            stagedFolderId: 'inbox',
             status: 'todo',
             priority: 'medium',
             dueDate: tomorrow,
@@ -2176,6 +2246,11 @@
       selectedTaskIds.clear();
       saveState();
       renderAll();
+      if (activeTaskId) {
+        const stillExists = state.tasks.some(t => t.id === activeTaskId);
+        if (stillExists) openDetailDrawer(activeTaskId);
+        else closeDetailDrawer(true);
+      }
       showToast('이전 상태로 복원되었습니다.');
     }
 
@@ -2346,7 +2421,7 @@
         id: uid('t'),
         title,
         folderId: 'inbox',
-        stagedFolderId: state.folders[0]?.id || 'inbox',
+        stagedFolderId: 'inbox',
         status: 'todo',
         priority: 'medium',
         dueDate: '',
@@ -2373,7 +2448,7 @@
         id: uid('t'),
         title: '새 업무',
         folderId,
-        stagedFolderId: state.folders[0]?.id || 'inbox',
+        stagedFolderId: 'inbox',
         status: 'todo',
         priority: 'medium',
         dueDate: presetDate || (state.currentView === 'today' ? getTodayStr() : ''),
@@ -2438,7 +2513,15 @@
         confirmText: '삭제',
         onConfirm: () => {
           captureUndoSnapshot();
-          state.tasks.forEach(t => { if (t.folderId === folderId) t.folderId = 'inbox'; });
+          state.tasks.forEach(t => {
+            if (t.folderId === folderId) {
+              t.folderId = 'inbox';
+              t.stagedFolderId = 'inbox';
+            }
+            if (t.stagedFolderId === folderId) {
+              t.stagedFolderId = 'inbox';
+            }
+          });
           state.folders = state.folders.filter(f => f.id !== folderId);
           if (state.currentView === folderId) state.currentView = 'inbox';
           saveState();
@@ -2607,6 +2690,7 @@
         if (task && task.folderId !== targetFolderId) {
           captureUndoSnapshot();
           task.folderId = targetFolderId;
+          delete task.stagedFolderId;
           saveState();
           const fName = targetFolderId === 'inbox' ? '수집함' : (state.folders.find(f => f.id === targetFolderId)?.name || '폴더');
           showToast(`[${fName}] 폴더로 이동했습니다.`, true);
@@ -2689,16 +2773,25 @@
     }
 
     // ========================================================================
-    // 인라인 수정 & 수집함 '할 일 등록' & 다중 선택 일괄 처리
+    // 인라인 수정 & 수집함 '할 일 등록' & '수집함으로' 반려 & 다중 선택 일괄 처리
     // ========================================================================
     function updateTaskInline(e, taskId, field, value) {
       e.stopPropagation();
       const task = state.tasks.find(t => t.id === taskId);
       if (!task) return;
 
-      if (field === 'folderId' && state.currentView === 'inbox') {
+      // 수집함 항목은 어떤 보기 화면에서도 폴더 드롭다운 선택만으로는 즉시 이동하지 않고 stagedFolderId에 임시 보관
+      if (field === 'folderId' && task.folderId === 'inbox') {
         task.stagedFolderId = value;
         saveState();
+        if (activeTaskId === taskId) {
+          syncDetailDrawerInboxUI(task);
+        }
+        return;
+      }
+
+      if (field === 'folderId' && value === 'inbox') {
+        moveTaskToInbox(e, taskId);
         return;
       }
 
@@ -2711,22 +2804,52 @@
       if (activeTaskId === taskId) openDetailDrawer(taskId);
     }
 
-    function commitInboxTask(e, taskId) {
-      e.stopPropagation();
+    function commitInboxTask(e, taskId, silentIfUnselected = false) {
+      if (e) e.stopPropagation();
       const task = state.tasks.find(t => t.id === taskId);
-      if (!task) return;
+      if (!task || task.folderId !== 'inbox') return false;
+
       const targetFolder = task.stagedFolderId || 'inbox';
-      if (targetFolder === 'inbox') {
-        showToast('이동할 업무 폴더를 먼저 선택해 주세요.');
-        return;
+      if (!targetFolder || targetFolder === 'inbox') {
+        if (!silentIfUnselected) {
+          showToast('이동할 업무 폴더를 먼저 선택해 주세요.');
+        }
+        return false;
       }
+
+      const folderObj = state.folders.find(f => f.id === targetFolder);
+      if (!folderObj) {
+        task.stagedFolderId = 'inbox';
+        saveState();
+        if (!silentIfUnselected) {
+          showToast('선택한 폴더를 찾을 수 없습니다. 다시 선택해 주세요.');
+        }
+        return false;
+      }
+
       captureUndoSnapshot();
       task.folderId = targetFolder;
       delete task.stagedFolderId;
       saveState();
-      const fName = state.folders.find(f => f.id === targetFolder)?.name || '폴더';
-      showToast(`[${fName}] 폴더에 정식 등록되었습니다.`, true);
+      showToast(`[${folderObj.name}] 폴더에 정식 등록되었습니다.`, true);
       renderAll();
+      return true;
+    }
+
+    function moveTaskToInbox(e, taskId) {
+      if (e) e.stopPropagation();
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.folderId === 'inbox') return;
+
+      captureUndoSnapshot();
+      task.folderId = 'inbox';
+      task.stagedFolderId = 'inbox';
+      saveState();
+      showToast('수집함으로 되돌렸습니다.', true);
+      renderAll();
+      if (activeTaskId === taskId) {
+        openDetailDrawer(taskId);
+      }
     }
 
     function toggleSelectTask(e, taskId, checked) {
@@ -2764,7 +2887,13 @@
     function bulkMoveFolder(folderId) {
       if (!folderId || !selectedTaskIds.size) return;
       captureUndoSnapshot();
-      state.tasks.forEach(t => { if (selectedTaskIds.has(t.id)) t.folderId = folderId; });
+      state.tasks.forEach(t => {
+        if (selectedTaskIds.has(t.id)) {
+          t.folderId = folderId;
+          if (folderId === 'inbox') t.stagedFolderId = 'inbox';
+          else delete t.stagedFolderId;
+        }
+      });
       selectedTaskIds.clear();
       saveState();
       showToast('선택한 항목을 일괄 이동했습니다.', true);
@@ -3054,19 +3183,25 @@
       }
       empty.classList.add('hidden');
 
-      const isInbox = state.currentView === 'inbox';
       const today = getTodayStr();
 
       body.innerHTML = tasks.map(t => {
+        const isTaskInInbox = t.folderId === 'inbox';
         const isDone = t.status === 'done';
         const isOverdue = t.dueDate && t.dueDate < today && !isDone;
         const subCount = t.subtasks?.length || 0;
         const subDone = t.subtasks?.filter(s => s.done).length || 0;
         const selectedClass = activeTaskId === t.id ? 'selected-row' : '';
-        const folderVal = isInbox ? (t.stagedFolderId || 'inbox') : t.folderId;
+        const folderVal = isTaskInInbox ? (t.stagedFolderId || 'inbox') : t.folderId;
 
-        const folderOptions = `<option value="inbox" ${folderVal === 'inbox' ? 'selected' : ''}>수집함</option>` +
-          state.folders.map(f => `<option value="${f.id}" ${folderVal === f.id ? 'selected' : ''}>${escapeHTML(f.name)}</option>`).join('');
+        const folderOptions = isTaskInInbox
+          ? `<option value="inbox" ${folderVal === 'inbox' ? 'selected' : ''}>수집함 (미지정)</option>` +
+            state.folders.map(f => `<option value="${f.id}" ${folderVal === f.id ? 'selected' : ''}>${escapeHTML(f.name)}</option>`).join('')
+          : state.folders.map(f => `<option value="${f.id}" ${folderVal === f.id ? 'selected' : ''}>${escapeHTML(f.name)}</option>`).join('');
+
+        const folderActionBtn = isTaskInInbox
+          ? `<button type="button" class="btn-register-task" onclick="commitInboxTask(event, '${t.id}')">할 일 등록</button>`
+          : `<button type="button" class="btn-return-inbox" onclick="moveTaskToInbox(event, '${t.id}')" title="수집함으로 되돌리기">수집함</button>`;
 
         return `
           <div draggable="true"
@@ -3109,6 +3244,7 @@
                     title="중요 표시">${t.important ? '★' : '☆'}</button>
                 </div>
                 <div class="task-meta-sub">
+                  ${isTaskInInbox && state.currentView !== 'inbox' ? `<span style="color:#0EA5E9; font-weight:700;">수집함 미분류</span>` : ''}
                   ${subCount ? `<span>☑ 세부 할 일 ${subDone}/${subCount}</span>` : ''}
                   ${t.recurrence && t.recurrence !== 'none' ? `<span style="color:#0EA5E9;">↻ 반복</span>` : ''}
                   ${isOverdue ? `<span style="color:var(--status-ng); font-weight:700;">기한초과</span>` : ''}
@@ -3116,12 +3252,12 @@
               </div>
             </div>
 
-            <!-- 3줄 상단: 폴더 선택 + 수집함 전용 [할 일 등록] 버튼 -->
+            <!-- 3줄 상단: 폴더 선택 + [할 일 등록] 또는 [수집함] 되돌리기 버튼 -->
             <div class="task-cell-folder" onclick="event.stopPropagation()">
               <select class="inline-select" onchange="updateTaskInline(event, '${t.id}', 'folderId', this.value)">
                 ${folderOptions}
               </select>
-              ${isInbox ? `<button class="btn-register-task" onclick="commitInboxTask(event, '${t.id}')">할 일 등록</button>` : ''}
+              ${folderActionBtn}
             </div>
 
             <!-- 3줄 하단: 상태 / 우선순위 / 마감일 -->
@@ -3311,8 +3447,22 @@
     }
 
     // ========================================================================
-    // 우측 상세 편집 드로어 & 바깥 영역 클릭 자동 닫기
+    // 우측 상세 편집 드로어 & 바깥 영역 클릭 자동 닫기 + 수집함 분류 확정
     // ========================================================================
+    function syncDetailDrawerInboxUI(task) {
+      const stagingWrap = document.getElementById('detailInboxStagingWrap');
+      const returnBtn = document.getElementById('detailReturnInboxBtn');
+
+      if (task.folderId === 'inbox') {
+        returnBtn.classList.add('hidden');
+        const hasPendingFolder = task.stagedFolderId && task.stagedFolderId !== 'inbox';
+        stagingWrap.classList.toggle('hidden', !hasPendingFolder);
+      } else {
+        stagingWrap.classList.add('hidden');
+        returnBtn.classList.remove('hidden');
+      }
+    }
+
     function openDetailDrawer(taskId) {
       const task = state.tasks.find(t => t.id === taskId);
       if (!task) return;
@@ -3328,20 +3478,48 @@
       document.getElementById('detailStarBtn').textContent = task.important ? '★' : '☆';
 
       const folderSelect = document.getElementById('detailFolder');
-      folderSelect.innerHTML = `<option value="inbox">수집함 (미분류)</option>` +
-        state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
-      folderSelect.value = task.folderId;
+      if (task.folderId === 'inbox') {
+        folderSelect.innerHTML = `<option value="inbox">수집함 (미분류)</option>` +
+          state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
+        folderSelect.value = task.stagedFolderId || 'inbox';
+      } else {
+        folderSelect.innerHTML = state.folders.map(f => `<option value="${f.id}">${escapeHTML(f.name)}</option>`).join('');
+        folderSelect.value = task.folderId;
+      }
 
+      syncDetailDrawerInboxUI(task);
       renderSubtasks(task);
       document.getElementById('detailDrawer').classList.remove('closed');
       renderTasks();
     }
 
-    function closeDetailDrawer() {
+    function closeDetailDrawer(skipCommit = false) {
       if (!activeTaskId) return;
+      const closingId = activeTaskId;
       activeTaskId = null;
       document.getElementById('detailDrawer').classList.add('closed');
-      renderTasks();
+
+      let committed = false;
+      if (!skipCommit) {
+        committed = commitInboxTask(null, closingId, true);
+      }
+      if (!committed) {
+        renderTasks();
+      }
+    }
+
+    function confirmDetailInboxStaging() {
+      if (!activeTaskId) return;
+      const targetId = activeTaskId;
+      const committed = commitInboxTask(null, targetId, false);
+      if (committed) {
+        openDetailDrawer(targetId);
+      }
+    }
+
+    function returnCurrentTaskToInbox() {
+      if (!activeTaskId) return;
+      moveTaskToInbox(null, activeTaskId);
     }
 
     document.addEventListener('click', (e) => {
@@ -3356,6 +3534,16 @@
     function updateDetailField(field, value) {
       const task = state.tasks.find(t => t.id === activeTaskId);
       if (!task) return;
+
+      // 상세 편집 창에서도 수집함 항목의 폴더 변경 시 즉시 이동하지 않고 stagedFolderId에 임시 보관
+      if (field === 'folderId' && task.folderId === 'inbox') {
+        task.stagedFolderId = value;
+        saveState();
+        syncDetailDrawerInboxUI(task);
+        renderTasks();
+        return;
+      }
+
       task[field] = value;
       if (field === 'status') {
         handleTaskCompletionSideEffects(task, value === 'done');
@@ -3443,7 +3631,7 @@
           captureUndoSnapshot();
           state.tasks = state.tasks.filter(t => t.id !== activeTaskId);
           saveState();
-          closeDetailDrawer();
+          closeDetailDrawer(true);
           showToast('업무가 삭제되었습니다.', true);
           renderAll();
         }
