@@ -4627,6 +4627,21 @@
     const FIREBASE_CONFIG_STORAGE_KEY = 'q_workflow_firebase_config_v1';
     const CLIENT_ID = 'client_' + Math.random().toString(36).slice(2) + '_' + Date.now();
 
+    const TOOL_SYNC_SPECS = {
+      tool_bom: {
+        keys: ['bom_management_data_v1', 'bom_import_history_v1']
+      },
+      tool_cell_inbound: {
+        keys: ['cell_pallet_calculator_backup_v1']
+      },
+      tool_cell_mixing: {
+        keys: ['cellMixing_config', 'cellMixing_inputs']
+      },
+      tool_prod_order: {
+        keys: ['MOD_OPS_ORDER_NOTICE_V2']
+      }
+    };
+
     let fbApp = null;
     let fbAuth = null;
     let fbDb = null;
@@ -4635,6 +4650,10 @@
     let unsubscribeAuth = null;
     let uploadTimer = null;
     let isApplyingRemoteSnapshot = false;
+
+    const toolSnapshotUnsubs = {};
+    const toolUploadTimers = {};
+    const toolApplyingFlags = {};
 
     function setSyncStatus(text, color = '#10B981') {
       const dot = document.getElementById('syncStatusDot');
@@ -4754,11 +4773,131 @@
       }, 450);
     }
 
+    function readToolLocalPayload(toolKey) {
+      const spec = TOOL_SYNC_SPECS[toolKey];
+      if (!spec) return null;
+      const payload = {};
+      let hasAny = false;
+      spec.keys.forEach((k) => {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) {
+          hasAny = true;
+          try {
+            payload[k] = JSON.parse(raw);
+          } catch (e) {
+            payload[k] = raw;
+          }
+        }
+      });
+      return hasAny ? payload : null;
+    }
+
+    function writeToolLocalPayload(toolKey, payload) {
+      const spec = TOOL_SYNC_SPECS[toolKey];
+      if (!spec || !payload || typeof payload !== 'object') return;
+      toolApplyingFlags[toolKey] = true;
+      try {
+        spec.keys.forEach((k) => {
+          if (payload[k] !== undefined && payload[k] !== null) {
+            const val = typeof payload[k] === 'string' ? payload[k] : JSON.stringify(payload[k]);
+            localStorage.setItem(k, val);
+          } else {
+            localStorage.removeItem(k);
+          }
+        });
+        const frame = document.querySelector(`#toolFrameHost .tool-iframe[data-tool-id="${toolKey}"]`);
+        if (frame && frame.contentWindow) {
+          try {
+            frame.contentWindow.postMessage({ type: 'qworkflow-tool-data-reload', toolKey }, '*');
+          } catch (e) {}
+        }
+      } finally {
+        toolApplyingFlags[toolKey] = false;
+      }
+    }
+
+    async function pushToolToCloud(toolKey) {
+      if (!fbDb || !currentUser || toolApplyingFlags[toolKey]) return;
+      const payload = readToolLocalPayload(toolKey);
+      if (!payload) return;
+      setSyncStatus('클라우드 저장 중...', '#38BDF8');
+      try {
+        const docRef = doc(fbDb, 'users', currentUser.uid, 'appData', toolKey);
+        const cleanData = JSON.parse(JSON.stringify(payload));
+        await setDoc(docRef, {
+          data: cleanData,
+          clientId: CLIENT_ID,
+          updatedAt: serverTimestamp()
+        });
+        setSyncStatus('클라우드 동기화됨', '#10B981');
+      } catch (err) {
+        console.error(`Firestore 도구(${toolKey}) 업로드 실패:`, err);
+        setSyncStatus('동기화 오류', '#EF4444');
+      }
+    }
+
+    function scheduleToolUpload(toolKey) {
+      if (!fbDb || !currentUser || toolApplyingFlags[toolKey] || !TOOL_SYNC_SPECS[toolKey]) return;
+      setSyncStatus('클라우드 대기 중...', '#38BDF8');
+      clearTimeout(toolUploadTimers[toolKey]);
+      toolUploadTimers[toolKey] = setTimeout(() => {
+        pushToolToCloud(toolKey);
+      }, 450);
+    }
+
+    function stopAllToolSync() {
+      Object.keys(toolSnapshotUnsubs).forEach((k) => {
+        if (typeof toolSnapshotUnsubs[k] === 'function') toolSnapshotUnsubs[k]();
+        delete toolSnapshotUnsubs[k];
+      });
+      Object.keys(toolUploadTimers).forEach((k) => {
+        clearTimeout(toolUploadTimers[k]);
+        delete toolUploadTimers[k];
+      });
+    }
+
+    async function startToolRealtimeSync(user, toolKey) {
+      if (typeof toolSnapshotUnsubs[toolKey] === 'function') {
+        toolSnapshotUnsubs[toolKey]();
+        delete toolSnapshotUnsubs[toolKey];
+      }
+      const docRef = doc(fbDb, 'users', user.uid, 'appData', toolKey);
+      try {
+        const initialSnap = await getDoc(docRef);
+        if (!initialSnap.exists()) {
+          await pushToolToCloud(toolKey);
+        } else {
+          const payload = initialSnap.data();
+          if (payload && payload.data) {
+            writeToolLocalPayload(toolKey, payload.data);
+          }
+        }
+
+        toolSnapshotUnsubs[toolKey] = onSnapshot(docRef, (snap) => {
+          if (!snap.exists()) return;
+          if (snap.metadata.hasPendingWrites) return;
+          const payload = snap.data();
+          if (!payload || !payload.data) return;
+          if (payload.clientId === CLIENT_ID) {
+            setSyncStatus('클라우드 동기화됨', '#10B981');
+            return;
+          }
+          writeToolLocalPayload(toolKey, payload.data);
+          setSyncStatus('클라우드 동기화됨', '#10B981');
+        }, (err) => {
+          console.error(`Firestore 도구(${toolKey}) 구독 오류:`, err);
+        });
+      } catch (err) {
+        console.error(`Firestore 도구(${toolKey}) 초기 동기화 오류:`, err);
+      }
+    }
+
     async function startRealtimeSync(user) {
       if (unsubscribeSnapshot) {
         unsubscribeSnapshot();
         unsubscribeSnapshot = null;
       }
+      stopAllToolSync();
       const docRef = doc(fbDb, 'users', user.uid, 'appData', 'main');
       setSyncStatus('클라우드 불러오는 중...', '#38BDF8');
 
@@ -4789,6 +4928,7 @@
           setSyncStatus('오프라인 저장됨', '#F59E0B');
         });
 
+        await Promise.all(Object.keys(TOOL_SYNC_SPECS).map((toolKey) => startToolRealtimeSync(user, toolKey)));
         setSyncStatus('클라우드 동기화됨', '#10B981');
       } catch (err) {
         console.error('Firestore 초기 동기화 오류:', err);
@@ -4801,6 +4941,7 @@
         unsubscribeSnapshot();
         unsubscribeSnapshot = null;
       }
+      stopAllToolSync();
       if (unsubscribeAuth) {
         unsubscribeAuth();
         unsubscribeAuth = null;
@@ -4838,6 +4979,7 @@
               unsubscribeSnapshot();
               unsubscribeSnapshot = null;
             }
+            stopAllToolSync();
             setSyncStatus('로컬 저장됨', '#10B981');
           }
         });
@@ -4931,9 +5073,25 @@
       showToast('Firebase 연동 설정이 초기화되었습니다.');
     };
 
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'qworkflow-tool-data-changed' && TOOL_SYNC_SPECS[event.data.toolKey]) {
+        scheduleToolUpload(event.data.toolKey);
+      }
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (!event.key) return;
+      Object.entries(TOOL_SYNC_SPECS).forEach(([toolKey, spec]) => {
+        if (spec.keys.includes(event.key)) {
+          scheduleToolUpload(toolKey);
+        }
+      });
+    });
+
     window.FirebaseSync = {
       scheduleUpload,
-      pushStateToCloud
+      pushStateToCloud,
+      scheduleToolUpload
     };
 
     initFirebase(getActiveFirebaseConfig());

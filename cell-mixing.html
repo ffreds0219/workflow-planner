@@ -318,6 +318,14 @@
             setupCopyEvents();
         };
 
+        let _isReloadingFromCloud = false;
+        function notifyParentMixingChanged() {
+            if (_isReloadingFromCloud) return;
+            if (window.parent && window.parent !== window) {
+                try { window.parent.postMessage({ type: 'qworkflow-tool-data-changed', toolKey: 'tool_cell_mixing' }, '*'); } catch (e) {}
+            }
+        }
+
         // 데이터 및 설정 저장/복원 로직
         function saveConfig() {
             const config = {
@@ -329,6 +337,7 @@
                 matchOption: document.getElementById('matchOption').value
             };
             localStorage.setItem('cellMixing_config', JSON.stringify(config));
+            notifyParentMixingChanged();
         }
 
         function loadConfig() {
@@ -357,6 +366,7 @@
                 }
             });
             localStorage.setItem('cellMixing_inputs', JSON.stringify(data));
+            notifyParentMixingChanged();
         }
 
         function loadInputData() {
@@ -790,8 +800,17 @@
         }
 
         window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'qworkflow-theme') {
+            if (!event.data) return;
+            if (event.data.type === 'qworkflow-theme') {
                 document.documentElement.setAttribute('data-theme', event.data.theme === 'dark' ? 'dark' : 'light');
+            } else if (event.data.type === 'qworkflow-tool-data-reload' && event.data.toolKey === 'tool_cell_mixing') {
+                _isReloadingFromCloud = true;
+                try {
+                    loadConfig();
+                    loadInputData();
+                } finally {
+                    _isReloadingFromCloud = false;
+                }
             }
         });
     </script>

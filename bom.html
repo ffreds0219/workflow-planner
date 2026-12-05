@@ -861,9 +861,30 @@ function toggleTheme() {
   applyTheme(current === 'light' ? 'dark' : 'light');
 }
 
+let _isReloadingFromCloud = false;
+function notifyParentBomChanged() {
+  if (_isReloadingFromCloud) return;
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: 'qworkflow-tool-data-changed', toolKey: 'tool_bom' }, '*'); } catch (e) {}
+  }
+}
+
 window.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'qworkflow-theme') {
+  if (!event.data) return;
+  if (event.data.type === 'qworkflow-theme') {
     applyTheme(event.data.theme === 'dark' ? 'dark' : 'light');
+  } else if (event.data.type === 'qworkflow-tool-data-reload' && event.data.toolKey === 'tool_bom') {
+    _isReloadingFromCloud = true;
+    try {
+      DATA = loadData();
+      refreshAll();
+      if (currentModelId) {
+        if (DATA.models.some(m => m.id === currentModelId)) showDetail(currentModelId);
+        else closeDetail();
+      }
+    } finally {
+      _isReloadingFromCloud = false;
+    }
   }
 });
 
@@ -877,7 +898,10 @@ function loadData() {
   if (raw) { try { return JSON.parse(raw); } catch(e) {} }
   return seedData();
 }
-function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+  notifyParentBomChanged();
+}
 function uid() { return 'id-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
 
 function seedData() {
@@ -1542,6 +1566,7 @@ function applyImport() {
     let history = []; try { history = JSON.parse(localStorage.getItem(IMPORT_HISTORY_KEY) || '[]'); } catch(e) { history = []; }
     history.unshift({ date:new Date().toISOString(), fileName:pendingImportFileName, bomCount:incomingBoms.size, replacedCount:replacedBomCount, modelCount:modelMap.size, materialCount:addedMaterials });
     localStorage.setItem(IMPORT_HISTORY_KEY, JSON.stringify(history.slice(0,30)));
+    notifyParentBomChanged();
     const summary = `업로드 완료: BOM ${incomingBoms.size}개 처리, 모델 ${modelMap.size}건 등록, 자재 ${addedMaterials}행 등록`;
     pendingImportRows = null; pendingImportFileName = '';
     closeModal('importPreviewOverlay');
