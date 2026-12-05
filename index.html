@@ -269,6 +269,23 @@
       text-transform: uppercase;
     }
 
+    .nav-section-header[draggable="true"] {
+      cursor: grab;
+      user-select: none;
+    }
+
+    .nav-section-header[draggable="true"]:active {
+      cursor: grabbing;
+    }
+
+    .nav-section[data-section-id].dragging {
+      opacity: 0.45;
+    }
+
+    .nav-section[data-section-id].drag-over-bottom {
+      box-shadow: inset 0 -2px 0 #38BDF8;
+    }
+
     .nav-item {
       width: 100%;
       display: flex;
@@ -547,6 +564,82 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+
+    .main-scroll.tool-mode {
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .tool-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      background-color: var(--main-bg);
+    }
+
+    .tool-toolbar {
+      height: 40px;
+      padding: 0 14px;
+      background-color: var(--panel-bg);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tool-toolbar-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      min-width: 0;
+    }
+
+    .tool-toolbar-file {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tool-toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tool-mini-btn {
+      height: 26px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .tool-frame-host {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .tool-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background-color: var(--main-bg);
     }
 
     .panel {
@@ -1473,7 +1566,7 @@
         </button>
       </div>
 
-      <div class="sidebar-scroll">
+      <div id="sidebarScroll" class="sidebar-scroll">
         <!-- 1. 수집함 -->
         <div class="nav-section">
           <button onclick="setView('inbox')" data-view="inbox" class="nav-item"
@@ -1487,20 +1580,50 @@
         </div>
 
         <!-- 2. 기본 보기 (드래그 앤 드롭 순서 변경 및 업무 속성 변경 지원) -->
-        <div class="nav-section">
-          <div class="nav-section-header">기본 보기</div>
+        <div class="nav-section" data-section-id="basic"
+          ondragover="handleSectionDragOver(event, 'basic')"
+          ondragleave="handleSectionDragLeave(event)"
+          ondrop="handleSectionDrop(event, 'basic')">
+          <div class="nav-section-header" draggable="true"
+            ondragstart="handleSectionDragStart(event, 'basic')"
+            ondragend="handleSectionDragEnd(event)"
+            title="드래그하여 섹션 순서 변경">기본 보기</div>
           <div id="basicNavList" class="nav-section"></div>
         </div>
 
         <!-- 3. 일정 · 일지 · 성과 (드래그 앤 드롭 순서 변경 지원) -->
-        <div class="nav-section">
-          <div class="nav-section-header">일정 · 기록 · 성과</div>
+        <div class="nav-section" data-section-id="record"
+          ondragover="handleSectionDragOver(event, 'record')"
+          ondragleave="handleSectionDragLeave(event)"
+          ondrop="handleSectionDrop(event, 'record')">
+          <div class="nav-section-header" draggable="true"
+            ondragstart="handleSectionDragStart(event, 'record')"
+            ondragend="handleSectionDragEnd(event)"
+            title="드래그하여 섹션 순서 변경">일정 · 기록 · 성과</div>
           <div id="recordNavList" class="nav-section"></div>
         </div>
 
-        <!-- 4. 사용자 업무 폴더 -->
-        <div class="nav-section">
-          <div class="nav-section-header">
+        <!-- 4. 업무 도구 (드래그 앤 드롭 순서 변경 지원) -->
+        <div class="nav-section" data-section-id="tool"
+          ondragover="handleSectionDragOver(event, 'tool')"
+          ondragleave="handleSectionDragLeave(event)"
+          ondrop="handleSectionDrop(event, 'tool')">
+          <div class="nav-section-header" draggable="true"
+            ondragstart="handleSectionDragStart(event, 'tool')"
+            ondragend="handleSectionDragEnd(event)"
+            title="드래그하여 섹션 순서 변경">업무 도구</div>
+          <div id="toolNavList" class="nav-section"></div>
+        </div>
+
+        <!-- 5. 사용자 업무 폴더 -->
+        <div class="nav-section" data-section-id="folder"
+          ondragover="handleSectionDragOver(event, 'folder')"
+          ondragleave="handleSectionDragLeave(event)"
+          ondrop="handleSectionDrop(event, 'folder')">
+          <div class="nav-section-header" draggable="true"
+            ondragstart="handleSectionDragStart(event, 'folder')"
+            ondragend="handleSectionDragEnd(event)"
+            title="드래그하여 섹션 순서 변경">
             <span>업무 폴더</span>
             <button onclick="openFolderModal()" style="color:#38BDF8; font-size:11px; font-weight:700;" title="새 폴더 추가">+ 새 폴더</button>
           </div>
@@ -1567,9 +1690,9 @@
       </header>
 
       <!-- 스크롤 가능한 메인 컨텐츠 -->
-      <main class="main-scroll">
+      <main id="mainScroll" class="main-scroll">
         <!-- 상단 KPI 요약 바 (상태 중심 6칸, 클릭 시 해당 상태 필터로 바로 이동) -->
-        <section class="panel kpi-grid">
+        <section id="kpiGridSection" class="panel kpi-grid">
           <div id="kpi-card-todo" class="kpi-cell" onclick="setView('todo')" title="예정 업무만 보기">
             <div class="kpi-head">예정</div>
             <div id="kpi-todo" class="kpi-val">0</div>
@@ -1880,6 +2003,23 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================================================================
+             뷰 7: 연결된 외부 업무 도구 (iframe Keep-alive)
+             ================================================================== -->
+        <section id="toolView" class="tool-view hidden">
+          <div class="tool-toolbar">
+            <div class="tool-toolbar-title">
+              <span id="toolToolbarName">업무 도구</span>
+              <span id="toolToolbarFile" class="tool-toolbar-file"></span>
+            </div>
+            <div class="tool-toolbar-actions">
+              <button type="button" onclick="reloadActiveTool()" class="btn-secondary tool-mini-btn" title="현재 도구 새로고침">↻ 새로고침</button>
+              <button type="button" onclick="openActiveToolInNewTab()" class="btn-secondary tool-mini-btn" title="새 탭에서 열기">↗ 새 탭 열기</button>
+            </div>
+          </div>
+          <div id="toolFrameHost" class="tool-frame-host"></div>
+        </section>
       </main>
     </div>
   </div>
@@ -2041,6 +2181,8 @@
 
     const DEFAULT_BASIC_NAV_ORDER = ['all', 'today', 'upcoming', 'overdue', 'important', 'completed'];
     const DEFAULT_RECORD_NAV_ORDER = ['weekly', 'monthly', 'journal', 'performance', 'memo'];
+    const DEFAULT_TOOL_NAV_ORDER = ['tool_bom', 'tool_bom_forecast', 'tool_cell_inbound', 'tool_cell_mixing', 'tool_prod_order'];
+    const DEFAULT_SIDEBAR_SECTION_ORDER = ['basic', 'record', 'tool', 'folder'];
 
     const BASIC_NAV_META = {
       all: {
@@ -2105,6 +2247,34 @@
       }
     };
 
+    const TOOL_NAV_META = {
+      tool_bom: {
+        label: 'BOM 관리 시스템',
+        file: 'bom.html',
+        icon: `<svg class="icon-svg" style="color:#38BDF8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>`
+      },
+      tool_bom_forecast: {
+        label: 'BOM 자재소진 예측',
+        file: 'BOM_조회_관리_시스템_자재소진예측_소요량환산수정.html',
+        icon: `<svg class="icon-svg" style="color:#34D399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`
+      },
+      tool_cell_inbound: {
+        label: 'Cell 입고 관리',
+        file: 'Cell 입고 관리 프로그램.html',
+        icon: `<svg class="icon-svg" style="color:#FBBF24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`
+      },
+      tool_cell_mixing: {
+        label: 'Cell Mixing 최적화',
+        file: 'Cell_Mixing_최적화_시스템.html',
+        icon: `<svg class="icon-svg" style="color:#A78BFA;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`
+      },
+      tool_prod_order: {
+        label: '생산오더 검증',
+        file: '생산오더 검증 프로그램 V1.3.html',
+        icon: `<svg class="icon-svg" style="color:#F87171;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`
+      }
+    };
+
     function getTodayStr(offsetDays = 0) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
@@ -2147,6 +2317,8 @@
         selectedJournalDate: today,
         basicNavOrder: [...DEFAULT_BASIC_NAV_ORDER],
         recordNavOrder: [...DEFAULT_RECORD_NAV_ORDER],
+        toolNavOrder: [...DEFAULT_TOOL_NAV_ORDER],
+        sidebarSectionOrder: [...DEFAULT_SIDEBAR_SECTION_ORDER],
         folders: [
           { id: 'f_plan', name: '생산 계획', color: '#38BDF8', order: 0 },
           { id: 'f_mat', name: '자재/구매', color: '#10B981', order: 1 },
@@ -2295,6 +2467,8 @@
           if (!state.memos) state.memos = [];
           state.basicNavOrder = normalizeNavOrder(state.basicNavOrder, DEFAULT_BASIC_NAV_ORDER);
           state.recordNavOrder = normalizeNavOrder(state.recordNavOrder, DEFAULT_RECORD_NAV_ORDER);
+          state.toolNavOrder = normalizeNavOrder(state.toolNavOrder, DEFAULT_TOOL_NAV_ORDER);
+          state.sidebarSectionOrder = normalizeNavOrder(state.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER);
         } else {
           state = createInitialData();
           saveState();
@@ -2410,6 +2584,7 @@
         iconWrap.innerHTML = `<svg class="icon-sm" style="color:#38BDF8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
         textEl.textContent = '다크 모드';
       }
+      syncThemeToToolIframes();
     }
 
     function toggleTheme() {
@@ -2835,7 +3010,9 @@
         }
         if (activeTaskId === task.id) openDetailDrawer(task.id);
       } else if (dragContext.type === 'nav' && dragContext.group === group && dragContext.id !== targetId) {
-        const arr = group === 'basic' ? state.basicNavOrder : state.recordNavOrder;
+        const arr = group === 'basic'
+          ? state.basicNavOrder
+          : (group === 'record' ? state.recordNavOrder : state.toolNavOrder);
         const fromIdx = arr.indexOf(dragContext.id);
         const toIdx = arr.indexOf(targetId);
         if (fromIdx > -1 && toIdx > -1) {
@@ -2857,6 +3034,57 @@
       document.querySelectorAll('.drop-target, .drag-over-bottom, .drag-over-col')
         .forEach(el => el.classList.remove('drop-target', 'drag-over-bottom', 'drag-over-col'));
       dragContext = null;
+    }
+
+    function handleSectionDragStart(e, sectionId) {
+      dragContext = { type: 'section', id: sectionId };
+      const sectionEl = e.currentTarget.closest('.nav-section[data-section-id]');
+      if (sectionEl) sectionEl.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handleSectionDragEnd(e) {
+      const sectionEl = e.currentTarget.closest('.nav-section[data-section-id]');
+      if (sectionEl) sectionEl.classList.remove('dragging');
+      document.querySelectorAll('.nav-section[data-section-id].drag-over-bottom')
+        .forEach(el => el.classList.remove('drag-over-bottom'));
+      dragContext = null;
+    }
+
+    function handleSectionDragOver(e, targetSectionId) {
+      if (!dragContext || dragContext.type !== 'section' || dragContext.id === targetSectionId) return;
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over-bottom');
+    }
+
+    function handleSectionDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-bottom');
+    }
+
+    function handleSectionDrop(e, targetSectionId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-bottom');
+      if (!dragContext || dragContext.type !== 'section' || dragContext.id === targetSectionId) return;
+
+      const arr = state.sidebarSectionOrder;
+      const fromIdx = arr.indexOf(dragContext.id);
+      const toIdx = arr.indexOf(targetSectionId);
+      if (fromIdx > -1 && toIdx > -1) {
+        const [moved] = arr.splice(fromIdx, 1);
+        arr.splice(toIdx, 0, moved);
+        saveState();
+        renderSidebarSectionOrder();
+      }
+    }
+
+    function renderSidebarSectionOrder() {
+      const container = document.getElementById('sidebarScroll');
+      if (!container) return;
+      const order = normalizeNavOrder(state.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER);
+      order.forEach(secId => {
+        const secEl = container.querySelector(`.nav-section[data-section-id="${secId}"]`);
+        if (secEl) container.appendChild(secEl);
+      });
     }
 
     function handleFolderDragOver(e) {
@@ -3123,11 +3351,21 @@
       renderSidebar();
       renderMemoBadge();
 
-      ['tasksView', 'weeklyView', 'monthlyView', 'journalView', 'performanceView', 'memoView'].forEach(id => {
+      const mainScroll = document.getElementById('mainScroll');
+      const kpiGridSection = document.getElementById('kpiGridSection');
+      const isToolView = Boolean(TOOL_NAV_META[state.currentView]);
+
+      mainScroll.classList.toggle('tool-mode', isToolView);
+      kpiGridSection.classList.toggle('hidden', isToolView);
+
+      ['tasksView', 'weeklyView', 'monthlyView', 'journalView', 'performanceView', 'memoView', 'toolView'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
 
-      if (state.currentView === 'weekly') {
+      if (isToolView) {
+        document.getElementById('toolView').classList.remove('hidden');
+        renderToolView(state.currentView);
+      } else if (state.currentView === 'weekly') {
         document.getElementById('weeklyView').classList.remove('hidden');
         renderWeeklyCalendar();
       } else if (state.currentView === 'monthly') {
@@ -3146,6 +3384,62 @@
         document.getElementById('tasksView').classList.remove('hidden');
         renderTasks();
       }
+    }
+
+    function renderToolView(toolId) {
+      const meta = TOOL_NAV_META[toolId];
+      if (!meta) return;
+
+      document.getElementById('toolToolbarName').textContent = meta.label;
+      document.getElementById('toolToolbarFile').textContent = meta.file;
+
+      const host = document.getElementById('toolFrameHost');
+      host.querySelectorAll('.tool-iframe').forEach(el => el.classList.add('hidden'));
+
+      let frame = host.querySelector(`.tool-iframe[data-tool-id="${toolId}"]`);
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.className = 'tool-iframe';
+        frame.setAttribute('data-tool-id', toolId);
+        frame.title = meta.label;
+        frame.src = encodeURI('./' + meta.file);
+        frame.addEventListener('load', () => {
+          syncThemeToSingleIframe(frame);
+        });
+        host.appendChild(frame);
+      }
+
+      frame.classList.remove('hidden');
+      syncThemeToSingleIframe(frame);
+    }
+
+    function syncThemeToSingleIframe(frame) {
+      if (!frame || !frame.contentWindow) return;
+      try {
+        frame.contentWindow.postMessage({ type: 'qworkflow-theme', theme: state.theme }, '*');
+      } catch (e) { /* ignore cross-origin postMessage errors */ }
+    }
+
+    function syncThemeToToolIframes() {
+      const host = document.getElementById('toolFrameHost');
+      if (!host) return;
+      host.querySelectorAll('.tool-iframe').forEach(syncThemeToSingleIframe);
+    }
+
+    function reloadActiveTool() {
+      const meta = TOOL_NAV_META[state.currentView];
+      if (!meta) return;
+      const frame = document.querySelector(`#toolFrameHost .tool-iframe[data-tool-id="${state.currentView}"]`);
+      if (frame) {
+        frame.src = encodeURI('./' + meta.file);
+        showToast(`${meta.label} 화면을 새로고침했습니다.`);
+      }
+    }
+
+    function openActiveToolInNewTab() {
+      const meta = TOOL_NAV_META[state.currentView];
+      if (!meta) return;
+      window.open(encodeURI('./' + meta.file), '_blank');
     }
 
     function renderKPI() {
@@ -3259,6 +3553,33 @@
         `;
       }).join('');
 
+      const toolNavList = document.getElementById('toolNavList');
+      if (toolNavList) {
+        toolNavList.innerHTML = state.toolNavOrder.map(id => {
+          const meta = TOOL_NAV_META[id];
+          if (!meta) return '';
+          const active = state.currentView === id ? 'active' : '';
+          return `
+            <button draggable="true"
+              ondragstart="handleNavDragStart(event, 'tool', '${id}')"
+              ondragend="handleDragEnd(event)"
+              ondragover="handleNavDragOver(event, 'tool', '${id}')"
+              ondragleave="handleNavDragLeave(event)"
+              ondrop="handleNavDrop(event, 'tool', '${id}')"
+              onclick="setView('${id}')"
+              data-view="${id}"
+              class="nav-item ${active}"
+              title="${meta.label} (${meta.file})">
+              <span class="nav-item-left">
+                ${meta.icon}
+                <span class="nav-item-label">${meta.label}</span>
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      renderSidebarSectionOrder();
       document.querySelectorAll('.nav-item[data-view]').forEach(el => {
         el.classList.toggle('active', el.getAttribute('data-view') === state.currentView);
       });
@@ -4264,6 +4585,8 @@
           state = parsed;
           state.basicNavOrder = normalizeNavOrder(state.basicNavOrder, DEFAULT_BASIC_NAV_ORDER);
           state.recordNavOrder = normalizeNavOrder(state.recordNavOrder, DEFAULT_RECORD_NAV_ORDER);
+          state.toolNavOrder = normalizeNavOrder(state.toolNavOrder, DEFAULT_TOOL_NAV_ORDER);
+          state.sidebarSectionOrder = normalizeNavOrder(state.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER);
           saveState();
           applyTheme();
           applySidebarCollapsedState();
@@ -4394,7 +4717,9 @@
           journals: (remoteData.journals && typeof remoteData.journals === 'object') ? remoteData.journals : {},
           memos: Array.isArray(remoteData.memos) ? remoteData.memos : [],
           basicNavOrder: normalizeNavOrder(remoteData.basicNavOrder, DEFAULT_BASIC_NAV_ORDER),
-          recordNavOrder: normalizeNavOrder(remoteData.recordNavOrder, DEFAULT_RECORD_NAV_ORDER)
+          recordNavOrder: normalizeNavOrder(remoteData.recordNavOrder, DEFAULT_RECORD_NAV_ORDER),
+          toolNavOrder: normalizeNavOrder(remoteData.toolNavOrder, DEFAULT_TOOL_NAV_ORDER),
+          sidebarSectionOrder: normalizeNavOrder(remoteData.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER)
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         applyTheme();
