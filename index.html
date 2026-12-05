@@ -2181,7 +2181,7 @@
 
     const DEFAULT_BASIC_NAV_ORDER = ['all', 'today', 'upcoming', 'overdue', 'important', 'completed'];
     const DEFAULT_RECORD_NAV_ORDER = ['weekly', 'monthly', 'journal', 'performance', 'memo'];
-    const DEFAULT_TOOL_NAV_ORDER = ['tool_bom', 'tool_bom_forecast', 'tool_cell_inbound', 'tool_cell_mixing', 'tool_prod_order'];
+    const DEFAULT_TOOL_NAV_ORDER = ['tool_bom', 'tool_cell_inbound', 'tool_cell_mixing', 'tool_prod_order'];
     const DEFAULT_SIDEBAR_SECTION_ORDER = ['basic', 'record', 'tool', 'folder'];
 
     const BASIC_NAV_META = {
@@ -2252,11 +2252,6 @@
         label: 'BOM 관리 시스템',
         file: 'bom.html',
         icon: `<svg class="icon-svg" style="color:#38BDF8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>`
-      },
-      tool_bom_forecast: {
-        label: 'BOM 자재소진 예측',
-        file: 'bom-forecast.html',
-        icon: `<svg class="icon-svg" style="color:#34D399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`
       },
       tool_cell_inbound: {
         label: 'Cell 입고 관리',
@@ -2469,6 +2464,7 @@
           state.recordNavOrder = normalizeNavOrder(state.recordNavOrder, DEFAULT_RECORD_NAV_ORDER);
           state.toolNavOrder = normalizeNavOrder(state.toolNavOrder, DEFAULT_TOOL_NAV_ORDER);
           state.sidebarSectionOrder = normalizeNavOrder(state.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER);
+          if (state.currentView === 'tool_bom_forecast') state.currentView = 'inbox';
         } else {
           state = createInitialData();
           saveState();
@@ -4587,6 +4583,7 @@
           state.recordNavOrder = normalizeNavOrder(state.recordNavOrder, DEFAULT_RECORD_NAV_ORDER);
           state.toolNavOrder = normalizeNavOrder(state.toolNavOrder, DEFAULT_TOOL_NAV_ORDER);
           state.sidebarSectionOrder = normalizeNavOrder(state.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER);
+          if (state.currentView === 'tool_bom_forecast') state.currentView = 'inbox';
           saveState();
           applyTheme();
           applySidebarCollapsedState();
