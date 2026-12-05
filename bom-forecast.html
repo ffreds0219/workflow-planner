@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOM 관리 시스템</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
+
+  :root,
+  [data-theme="light"] {
+    --navy: #F3F6FA;
+    --navy-2: #FFFFFF;
+    --panel: #F8FAFC;
+    --line: #E2E8F0;
+    --sun: #2563EB;
+    --sun-dim: #1D4ED8;
+    --teal: #2563EB;
+    --ink: #0F172A;
+    --ink-dim: #475569;
+    --danger: #EF4444;
+    --primary-ink: #FFFFFF;
+  }
+  [data-theme="dark"] {
+    --navy: #0B111E;
+    --navy-2: #151E2E;
+    --panel: #192436;
+    --line: #233047;
+    --sun: #38BDF8;
+    --sun-dim: #0EA5E9;
+    --teal: #38BDF8;
+    --ink: #F1F5F9;
+    --ink-dim: #CBD5E1;
+    --danger: #F87171;
+    --primary-ink: #0B111E;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--navy);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans KR', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1680px; margin: 0 auto; padding: 32px 26px 60px; }
+
+  /* Hero */
+  .hero { display:flex; align-items:center; gap:22px; padding-bottom:24px; border-bottom:1px solid var(--line); margin-bottom:24px; }
+  .hero svg { flex-shrink:0; }
+  .hero h1 { font-size:24px; font-weight:700; margin:0 0 6px; letter-spacing:-0.01em; }
+  .hero p { margin:0; color:var(--ink-dim); font-size:13.5px; line-height:1.6; max-width:560px; }
+
+  /* Dashboard cards */
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+  @media (max-width:900px){ .kpis{ grid-template-columns:repeat(2,1fr);} }
+  .kpi { background:var(--navy-2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .kpi .label { font-size:12px; color:var(--ink-dim); margin-bottom:8px; }
+  .kpi .num { font-family:'IBM Plex Mono', monospace; font-size:24px; font-weight:600; letter-spacing:-0.02em; color:var(--sun); }
+
+  /* Toolbar */
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px; }
+  .btn {
+    font-family:'IBM Plex Sans KR', sans-serif;
+    font-size:13.5px; font-weight:500; padding:10px 16px; border-radius:7px;
+    border:1px solid var(--line); background:var(--navy-2); color:var(--ink);
+    cursor:pointer; transition:background .15s ease, border-color .15s ease;
+  }
+  .btn:hover { background:var(--panel); border-color:var(--teal); }
+  .btn.primary { background:var(--sun); color:var(--primary-ink, #FFFFFF); border-color:var(--sun); font-weight:600; }
+  .btn.primary:hover { filter:brightness(1.06); }
+  .btn.ghost { background:transparent; }
+  .btn.danger { border-color: var(--danger); color: var(--danger); background:transparent; }
+  .btn.danger:hover { background: rgba(242,112,91,0.1); }
+  .btn.small { padding:6px 10px; font-size:12px; }
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .btn:disabled:hover { background:var(--navy-2); border-color:var(--line); }
+
+  /* Panels */
+  .panel { background:var(--navy-2); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:20px; }
+  .panel h2 { font-size:13px; font-weight:600; color:var(--ink-dim); margin:0 0 16px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+
+  /* Search grid */
+  .search-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:14px; }
+  @media (max-width:760px){ .search-grid{ grid-template-columns:1fr 1fr; } }
+  .field label { display:block; font-size:12.5px; color:var(--ink-dim); margin-bottom:6px; }
+  input[type="text"], input[type="number"], select {
+    width:100%; background:var(--navy); border:1px solid var(--line); color:var(--ink);
+    font-family:'IBM Plex Sans KR', sans-serif; font-size:13.5px; padding:9px 10px; border-radius:6px;
+  }
+  input:focus, select:focus { outline:2px solid var(--teal); outline-offset:1px; }
+  .search-actions { display:flex; gap:10px; }
+
+  /* Table */
+  .table-scroll { max-height:calc(100vh - 260px); overflow-y:auto; overflow-x:hidden; border:1px solid var(--line); border-radius:8px; }
+  #detailPanel .table-scroll { max-height:none; overflow-y:visible; }
+  table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px; }
+  thead th {
+    position:sticky; top:0; background:var(--panel); color:var(--ink-dim);
+    text-align:left; padding:10px 12px; font-weight:600; font-size:12px; border-bottom:1px solid var(--line);
+    white-space:normal; word-break:keep-all; z-index:1;
+  }
+  tbody td { padding:9px 12px; border-bottom:1px solid var(--line); color:var(--ink); white-space:normal; word-break:break-word; overflow-wrap:break-word; }
+  tbody tr:hover { background:rgba(46,196,182,0.06); }
+  .model-link { color:var(--teal); cursor:pointer; font-weight:600; }
+  .model-link:hover { text-decoration:underline; }
+  .empty-row td { text-align:center; color:var(--ink-dim); padding:22px; }
+  .row-actions { display:flex; gap:5px; flex-wrap:nowrap; align-items:center; white-space:nowrap; }
+  .detail-table { min-width:960px; }
+  .detail-table th:last-child, .detail-table td:last-child { white-space:nowrap; min-width:168px; }
+  .detail-table td.row-actions { display:flex; flex-wrap:nowrap; align-items:center; white-space:nowrap; }
+  .color-mark-btn { width:25px; min-width:25px; height:25px; padding:0; border-radius:5px; border:1px solid rgba(255,255,255,.35); cursor:pointer; flex:0 0 25px; }
+  .color-mark-btn.red { background:#ef4444; }
+  .color-mark-btn.yellow { background:#facc15; }
+  .color-mark-btn.active { outline:2px solid #fff; outline-offset:2px; }
+  .detail-table td.row-actions .btn.small { padding:5px 8px; flex:0 0 auto; white-space:nowrap; }
+
+  .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11.5px; background:rgba(37,99,235,0.12); color:var(--sun); border:1px solid rgba(37,99,235,0.3); }
+  [data-theme="dark"] .badge { background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.35); }
+  .sortable { cursor:pointer; user-select:none; }
+  .sortable:hover { color:var(--ink); }
+  .sort-ind { margin-left:4px; font-size:10px; color:var(--sun); }
+  .table-scroll.table-scroll-x { overflow-x:auto; }
+  .result-table { table-layout:auto; min-width:560px; }
+  .result-table th:nth-child(1), .result-table td:nth-child(1) { white-space:nowrap; }
+  @media (max-width:600px) {
+    .result-table { min-width:620px; }
+  }
+  .detail-table { table-layout:auto; min-width:760px; }
+  .material-tools { display:grid; grid-template-columns: minmax(180px,2fr) minmax(150px,1fr) minmax(150px,1fr) auto; gap:10px; margin:0 0 12px; align-items:end; }
+  .material-tools .field { min-width:0; }
+  .material-tools .field label { display:block; font-size:12px; color:var(--ink-dim); margin-bottom:5px; }
+  .material-tools .check-field { display:flex; align-items:center; gap:7px; min-height:36px; color:var(--ink-dim); font-size:12.5px; white-space:nowrap; }
+  .material-highlight-red td { color:#ff4d4f !important; font-weight:600; }
+  .material-highlight-yellow td { color:#facc15 !important; font-weight:600; }
+  .preview-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0; }
+  .preview-stat { background:var(--navy); border:1px solid var(--line); border-radius:7px; padding:10px; }
+  .preview-stat strong { display:block; color:var(--sun); font-size:18px; }
+  .preview-stat span { color:var(--ink-dim); font-size:11px; }
+  .preview-table-wrap { max-height:280px; overflow:auto; border:1px solid var(--line); border-radius:7px; }
+  .preview-table { min-width:620px; }
+  .history-list { max-height:360px; overflow:auto; }
+  .history-item { padding:10px 0; border-bottom:1px solid var(--line); font-size:12.5px; line-height:1.6; }
+  @media(max-width:760px){ .material-tools{grid-template-columns:1fr 1fr;} .preview-summary{grid-template-columns:repeat(2,1fr);} }
+  .detail-table th:nth-child(2), .detail-table td:nth-child(2) { white-space:nowrap; }
+  @media (max-width:760px) {
+    .detail-table { min-width:820px; }
+  }
+
+  /* Detail panel */
+  #detailPanel { display:none; }
+  .detail-head { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 24px; margin-bottom:16px; }
+  @media (max-width:760px){ .detail-head{ grid-template-columns:1fr 1fr; } }
+  .detail-head .item .k { font-size:11.5px; color:var(--ink-dim); margin-bottom:4px; }
+  .detail-head .item .v { font-size:14px; font-weight:600; color:var(--ink); }
+  .detail-title-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .detail-title-row h2 { border:none; padding:0; margin:0; font-size:15px; color:var(--ink); }
+
+  /* Modal */
+  .overlay { display:none; position:fixed; inset:0; background:rgba(6,12,20,0.65); z-index:50; align-items:center; justify-content:center; padding:20px; }
+  .overlay.show { display:flex; }
+  .modal { background:var(--navy-2); border:1px solid var(--line); border-radius:12px; padding:24px; width:100%; max-width:480px; max-height:90vh; overflow:auto; }
+  .modal h3 { margin:0 0 18px; font-size:16px; color:var(--ink); }
+  .modal .field { margin-bottom:14px; }
+  .modal .field .req { color:var(--danger); }
+  .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+  .modal.confirm { max-width:380px; text-align:center; }
+  .modal.confirm p { color:var(--ink-dim); font-size:13.5px; line-height:1.6; }
+
+  /* Toast */
+  #toastHost { position:fixed; bottom:24px; right:24px; z-index:100; display:flex; flex-direction:column; gap:8px; }
+  .toast { background:var(--panel); border:1px solid var(--teal); color:var(--ink); padding:12px 16px; border-radius:8px; font-size:13.5px; box-shadow:0 6px 20px rgba(0,0,0,0.35); animation: fadein .15s ease; }
+  .toast.error { border-color: var(--danger); }
+  @keyframes fadein { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .hint { font-size:12px; color:var(--ink-dim); margin-top:-8px; margin-bottom:14px; }
+  .divider { height:1px; background:var(--line); margin:18px 0; }
+  .file-input-wrap { display:none; }
+
+  /* 검색 결과: 기존 영역 크기는 유지하고 항목이 많아지면 세로 스크롤 */
+  .search-results-wrap {
+    max-height: 520px;
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+  .search-results-wrap table {
+    margin-bottom: 0;
+  }
+
+
+  .detail-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+  }
+  .detail-info-grid .field-wide {
+    grid-column: 1 / -1;
+  }
+  @media (max-width: 700px) {
+    .detail-info-grid {
+      grid-template-columns: 1fr;
+    }
+    .detail-info-grid .field-wide {
+      grid-column: auto;
+    }
+  }
+
+
+  .detail-info-grid .field:has(#detailModelCode) { grid-column: 1; grid-row: 1; }
+  .detail-info-grid .field:has(#detailModelName) { grid-column: 2; grid-row: 1; }
+  .detail-info-grid .field:has(#detailBom) { grid-column: 1; grid-row: 2; }
+  .detail-info-grid .field:has(#detailModelInfo) { grid-column: 2; grid-row: 2; }
+
+
+  /* BOM 비교 화면 */
+  #bomComparePanel { display:none; }
+  .compare-select-grid { display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:end; margin-bottom:16px; }
+  .compare-summary { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:14px 0; }
+  .compare-stat { background:var(--navy); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .compare-stat strong { display:block; font-family:'IBM Plex Mono',monospace; font-size:21px; margin-bottom:4px; }
+  .compare-stat span { color:var(--ink-dim); font-size:11.5px; }
+  .compare-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }
+  .compare-tools input[type=text] { max-width:280px; }
+  .compare-table-wrap { overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .compare-table { min-width:1050px; table-layout:auto; }
+  .compare-table td, .compare-table th { vertical-align:top; }
+  .compare-status { display:inline-block; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .compare-status.added { color:#5bd69a; background:rgba(46,196,130,.12); }
+  .compare-status.removed { color:#ff7b72; background:rgba(242,112,91,.12); }
+  .compare-status.changed { color:#ffd166; background:rgba(242,183,5,.13); }
+  .compare-status.info { color:#a9a0ff; background:rgba(169,160,255,.12); }
+  .compare-status.same { color:var(--ink-dim); background:rgba(147,163,188,.10); }
+  .compare-raw details { min-width:125px; color:var(--ink-dim); font-size:11px; }
+  .compare-raw summary { cursor:pointer; color:var(--teal); }
+  .compare-raw ul { margin:5px 0 0; padding-left:16px; line-height:1.6; }
+  .compare-diff-row td { background:rgba(242,183,5,.035); }
+  .compare-sides { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  .compare-side { min-width:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .compare-side h3 { margin:0; padding:13px 14px; font-size:14px; background:var(--panel); border-bottom:1px solid var(--line); }
+  .compare-side h3 span { float:right; color:var(--ink-dim); font:500 12px 'IBM Plex Mono',monospace; }
+  .compare-model { padding:12px 14px; border-bottom:1px solid var(--line); display:grid; grid-template-columns:70px 1fr; gap:10px; font-size:13px; }
+  .compare-label { color:var(--ink-dim); }
+  .compare-material-head,.compare-material-row { display:grid; grid-template-columns:minmax(120px,.85fr) minmax(0,1.5fr); gap:12px; padding:9px 14px; font-size:12.5px; }
+  .compare-material-head { color:var(--ink-dim); background:rgba(0,0,0,.12); font-weight:600; }
+  .compare-material-row { border-top:1px solid rgba(44,69,104,.55); overflow-wrap:anywhere; }
+  .compare-material-row.diff-text,.compare-model .diff-text { color:#ffd84d; }
+  .compare-material-list { max-height:none; height:auto; overflow:visible; }
+  .compare-no-data { padding:16px 14px; color:var(--ink-dim); font-size:12px; }
+  @media(max-width:760px){ .compare-sides{grid-template-columns:1fr;} .compare-select-grid{grid-template-columns:1fr;} }
+  @media(max-width:760px){ .compare-select-grid{grid-template-columns:1fr;} .compare-summary{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+
+  /* 자재 소진 예측 */
+  input[type="datetime-local"] {
+    width:100%; background:var(--navy); color:var(--ink); border:1px solid var(--line);
+    font-family:'IBM Plex Sans KR',sans-serif; font-size:13.5px; padding:9px 10px;
+    border-radius:6px; color-scheme:light; accent-color:var(--teal);
+  }
+  [data-theme="dark"] input[type="datetime-local"] { color-scheme:dark; }
+  input[type="datetime-local"]:focus { outline:2px solid var(--teal); outline-offset:1px; }
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator { opacity:.85; cursor:pointer; }
+  [data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter:invert(.85); }
+  input[readonly] { opacity:.9; }
+  .depletion-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:14px; margin-bottom:14px; }
+  .depletion-result { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:16px; }
+  .depletion-stat { background:var(--navy); border:1px solid var(--line); border-radius:8px; padding:14px; min-width:0; }
+  .depletion-stat .label { color:var(--ink-dim); font-size:12px; margin-bottom:7px; }
+  .depletion-stat .value { color:var(--sun); font-size:19px; font-weight:700; overflow-wrap:anywhere; }
+  .depletion-note { color:var(--ink-dim); font-size:12px; line-height:1.6; margin-top:10px; }
+  #depletionPanel { display:none; }
+  @media(max-width:760px){ .depletion-grid{grid-template-columns:1fr 1fr;} .depletion-result{grid-template-columns:1fr;} }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+      <rect x="8" y="8" width="48" height="48" rx="4" fill="var(--panel)" stroke="var(--line)"/>
+      <line x1="8" y1="24" x2="56" y2="24" stroke="var(--line)"/>
+      <line x1="8" y1="40" x2="56" y2="40" stroke="var(--line)"/>
+      <line x1="24" y1="8" x2="24" y2="56" stroke="var(--line)"/>
+      <line x1="40" y1="8" x2="40" y2="56" stroke="var(--line)"/>
+      <circle cx="32" cy="32" r="6" fill="var(--sun)"/>
+    </svg>
+    <div>
+      <h1>BOM 관리 시스템</h1>
+      <p>모델별 BOM과 자재 정보를 등록·검색·수정할 수 있는 관리 화면입니다. 모델코드, BOM 번호, 자재코드로 빠르게 조회하세요.</p>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="kpis">
+    <div class="kpi"><div class="label">전체 모델 수</div><div class="num" id="kpi-models">0</div></div>
+    <div class="kpi"><div class="label">전체 BOM 수</div><div class="num" id="kpi-boms">0</div></div>
+    <div class="kpi"><div class="label">전체 자재 종류 수</div><div class="num" id="kpi-material-types">0</div></div>
+    <div class="kpi"><div class="label">전체 등록 자재 건수</div><div class="num" id="kpi-material-rows">0</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="btn primary" onclick="openModelModal()">모델 등록</button>
+    <button class="btn" onclick="openBomModal()">BOM 등록</button>
+    <button class="btn" onclick="openMaterialModal()">자재 등록</button>
+    <button class="btn danger" onclick="confirmDeleteAllModels()">전체 모델 삭제</button>
+    <button class="btn ghost" onclick="triggerImport()">데이터 가져오기</button>
+    <button class="btn ghost" onclick="exportData()">데이터 내보내기</button>
+    <button class="btn ghost" onclick="downloadBackup()">백업 다운로드</button>
+    <button class="btn ghost" onclick="openBackupModal()">백업 복원</button>
+    <button class="btn ghost" onclick="openImportHistory()">업로드 이력</button>
+    <button class="btn primary" onclick="openBomCompare()">BOM 비교</button>
+    <button class="btn primary" onclick="openDepletion()">자재 소진 예측</button>
+    <div class="file-input-wrap"><input type="file" id="importFile" accept=".xlsx,.xls,.csv" onchange="handleImportFile(event)"><input type="file" id="backupFile" accept=".json,application/json" onchange="handleBackupFile(event)"></div>
+  </div>
+
+  <!-- Search panel -->
+  <div class="panel">
+    <h2>모델 / BOM / 자재 검색</h2>
+    <div class="search-grid">
+      <div class="field"><label>모델코드</label><input type="text" class="search-input" id="q-modelCode" placeholder="예: MD08"></div>
+      <div class="field"><label>모델명</label><input type="text" class="search-input" id="q-modelName" placeholder="예: Q.TRON"></div>
+      <div class="field"><label>모델정보</label><input type="text" class="search-input" id="q-modelInfo" placeholder="예: 국내향"></div>
+      <div class="field"><label>BOM 번호</label><input type="text" class="search-input" id="q-bom" placeholder="예: 4822"></div>
+      <div class="field"><label>자재코드</label><input type="text" class="search-input" id="q-materialCode" placeholder="예: CE03"></div>
+      <div class="field"><label>자재명</label><input type="text" class="search-input" id="q-materialName" placeholder="예: Ribbon"></div>
+      <div class="field"><label>자재구분</label><input type="text" class="search-input" id="q-category" placeholder="예: CELL"></div>
+    </div>
+    <div class="search-actions">
+      <button class="btn primary" onclick="doSearch()">검색</button>
+      <button class="btn ghost" onclick="resetSearch()">초기화</button>
+    </div>
+  </div>
+
+  <!-- Result table -->
+  <div class="panel">
+    <h2>검색 결과 <span id="resultCount" class="badge">0건</span></h2>
+    <div class="table-scroll table-scroll-x">
+      <table class="result-table">
+        <colgroup>
+          <col style="width:18%"><col style="width:40%"><col style="width:24%"><col style="width:18%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="sortable" onclick="setSort('modelCode')">모델코드<span class="sort-ind" data-field="modelCode"></span></th>
+            <th class="sortable" onclick="setSort('modelName')">모델명<span class="sort-ind" data-field="modelName"></span></th>
+            <th class="sortable" onclick="setSort('modelInfo')">모델정보<span class="sort-ind" data-field="modelInfo"></span></th>
+            <th class="sortable" onclick="setSort('bom')">BOM<span class="sort-ind" data-field="bom"></span></th>
+          </tr>
+        </thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Detail panel -->
+  <div class="panel" id="detailPanel">
+    <div class="detail-title-row">
+      <h2>모델 상세 정보</h2>
+      <div class="row-actions">
+        <button class="btn small" onclick="openModelModal(currentModelId)">모델 수정</button>
+        <button class="btn small danger" onclick="confirmDeleteModel(currentModelId)">모델 삭제</button>
+        <button class="btn small ghost" onclick="closeDetail()">닫기</button>
+      </div>
+    </div>
+    <div class="detail-head" id="detailHead"></div>
+    <div class="divider"></div>
+    <div class="detail-title-row">
+      <h2 style="border:none;">자재 목록</h2>
+      <div class="row-actions"><button class="btn small primary" onclick="openMaterialModal(null, currentModelId)">+ 자재 추가</button><button class="btn small danger" id="deleteSelectedMaterialsBtn" onclick="confirmDeleteSelectedMaterials()" disabled>자재 삭제</button></div>
+    </div>
+    <div class="material-tools">
+      <div class="field"><label for="materialFilterText">자재코드 / 자재명 검색</label><input type="text" id="materialFilterText" placeholder="검색어 입력" oninput="renderDetailMaterials()"></div>
+      <div class="field"><label for="materialFilterCategory">자재구분 필터</label><select id="materialFilterCategory" onchange="renderDetailMaterials()"><option value="">전체 자재구분</option></select></div>
+      <div class="field"><label for="materialSort">정렬 기준</label><select id="materialSort" onchange="renderDetailMaterials()"><option value="original">기본 순서</option><option value="materialCode-asc">자재코드 오름차순</option><option value="materialCode-desc">자재코드 내림차순</option><option value="materialName-asc">자재명 오름차순</option><option value="materialName-desc">자재명 내림차순</option><option value="category-asc">자재구분 오름차순</option><option value="category-desc">자재구분 내림차순</option><option value="qty-asc">소요량 오름차순</option><option value="qty-desc">소요량 내림차순</option></select></div>
+      <label class="check-field"><input type="checkbox" id="highlightOnlyFilter" onchange="renderDetailMaterials()"> 강조 자재만 보기</label>
+    </div>
+    <div class="table-scroll table-scroll-x">
+      <table class="detail-table">
+        <colgroup>
+          <col style="width:4%"><col style="width:6%"><col style="width:14%"><col style="width:22%"><col style="width:7%">
+          <col style="width:9%"><col style="width:12%"><col style="width:13%"><col style="width:13%">
+        </colgroup>
+        <thead>
+          <tr><th><input type="checkbox" id="selectAllMaterials" onchange="toggleAllMaterials(this.checked)" title="전체 선택"></th><th>순번</th><th class="sortable" onclick="sortDetailMaterials('materialCode')">자재코드<span class="sort-ind" id="detailSortCodeInd"></span></th><th class="sortable" onclick="sortDetailMaterials('materialName')">자재명<span class="sort-ind" id="detailSortNameInd"></span></th><th>단위</th><th>소요량</th><th>자재구분</th><th>공급업체</th><th>관리</th></tr>
+        </thead>
+        <tbody id="detailMaterialBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BOM 비교 화면 -->
+  <div class="panel" id="bomComparePanel">
+    <div class="detail-title-row">
+      <h2 style="border:none;color:var(--ink);font-size:15px;">BOM 비교</h2>
+      <button class="btn small ghost" onclick="closeBomCompare()">비교 화면 닫기</button>
+    </div>
+    <div class="compare-select-grid">
+      <div class="field"><label for="compareBomA">기준 BOM</label><select id="compareBomA"><option value="">BOM 선택</option></select></div>
+      <div class="field"><label for="compareBomB">비교 BOM</label><select id="compareBomB"><option value="">BOM 선택</option></select></div>
+      <button class="btn primary" onclick="runBomComparison()">비교 실행</button>
+    </div>
+    <div id="compareMeta" class="hint" style="margin:0 0 10px;"></div>
+    <div class="compare-tools" id="compareTools" style="display:none;">
+      <input type="text" id="compareSearch" placeholder="모델명 / 자재코드 / 자재명 검색" oninput="renderBomComparison()">
+      <label class="check-field"><input type="checkbox" id="compareDiffOnly" onchange="renderBomComparison()"> 차이 항목만 보기</label>
+      <button class="btn small ghost" onclick="exportBomComparison()">비교 결과 엑셀 다운로드</button>
+    </div>
+    <div class="compare-sides" id="compareSides" style="display:none;">
+      <section class="compare-side"><h3>기준 BOM <span id="compareSideBomA"></span></h3><div class="compare-model"><span class="compare-label">모델명</span><div id="compareModelA"></div></div><div class="compare-material-head"><span class="sortable" onclick="sortCompareMaterials('a','code')">자재코드<span class="sort-ind" id="compareASortCodeInd"></span></span><span class="sortable" onclick="sortCompareMaterials('a','name')">자재명<span class="sort-ind" id="compareASortNameInd"></span></span></div><div id="compareMaterialsA" class="compare-material-list"></div></section>
+      <section class="compare-side"><h3>비교 BOM <span id="compareSideBomB"></span></h3><div class="compare-model"><span class="compare-label">모델명</span><div id="compareModelB"></div></div><div class="compare-material-head"><span class="sortable" onclick="sortCompareMaterials('b','code')">자재코드<span class="sort-ind" id="compareBSortCodeInd"></span></span><span class="sortable" onclick="sortCompareMaterials('b','name')">자재명<span class="sort-ind" id="compareBSortNameInd"></span></span></div><div id="compareMaterialsB" class="compare-material-list"></div></section>
+    </div>
+    <div id="compareEmpty" class="empty-row" style="display:none;text-align:center;color:var(--ink-dim);padding:22px;">비교할 BOM을 선택한 후 비교 실행을 눌러주세요.</div>
+  </div>
+
+  <!-- 자재 소진 예측 화면 -->
+  <div class="panel" id="depletionPanel">
+    <div class="detail-title-row">
+      <h2 style="border:none;color:var(--ink);font-size:15px;">자재 소진 예측</h2>
+      <button class="btn small ghost" onclick="closeDepletion()">화면 닫기</button>
+    </div>
+    <div class="depletion-grid">
+      <div class="field"><label for="depletionMaterialCode">자재코드 직접 입력</label><input type="text" id="depletionMaterialCode" placeholder="자재코드 입력" oninput="updateDepletionMaterialInfo()" autocomplete="off"></div>
+      <div class="field"><label for="depletionMaterialName">자재명 (자동 표시)</label><input type="text" id="depletionMaterialName" readonly placeholder="자재코드 입력 시 자동 표시"></div>
+      <div class="field"><label for="depletionStock">현재 잔량</label><input type="number" id="depletionStock" min="0" step="any" placeholder="현재 재고 잔량"></div>
+      <div class="field"><label for="depletionDateTime">현재 날짜 및 시간</label><input type="datetime-local" id="depletionDateTime"></div>
+      <div class="field"><label for="depletionDailyTarget">일 목표 수량 (제품 수량)</label><input type="number" id="depletionDailyTarget" min="0" step="any" placeholder="예: 10000"></div>
+      <div class="field"><label for="depletionMultiplier">사용배수</label><select id="depletionMultiplier"><option value="1">X1</option><option value="2">X2</option></select></div>
+      <div class="field"><label>BOM 소요량 (자동 조회)</label><input type="text" id="depletionBomQty" readonly placeholder="자재 선택 시 표시"></div>
+    </div>
+    <div class="field" id="depletionBomChoiceWrap" style="display:none;margin-bottom:12px;"><label for="depletionBomChoice">동일 자재코드의 BOM 선택 (소요량 확인)</label><select id="depletionBomChoice" onchange="updateDepletionMaterialInfo()"></select></div>
+    <div id="depletionMaterialInfo" class="hint" style="margin:0 0 12px;">자재코드를 입력하면 등록된 자재명과 BOM 소요량을 자동으로 조회합니다. 소요량은 1,000으로 나누어 계산합니다.</div>
+    <div class="search-actions">
+      <button class="btn primary" onclick="calculateDepletion()">소진 시점 계산</button>
+      <button class="btn ghost" onclick="resetDepletion()">입력 초기화</button>
+    </div>
+    <div id="depletionOutput" style="display:none;">
+      <div class="depletion-result">
+        <div class="depletion-stat"><div class="label">예상 소진 시점</div><div class="value" id="depletionAt">-</div></div>
+        <div class="depletion-stat"><div class="label">예상 소진까지</div><div class="value" id="depletionDuration">-</div></div>
+        <div class="depletion-stat"><div class="label">시간당 예상 사용량</div><div class="value" id="depletionHourlyUse">-</div></div>
+      </div>
+      <div id="depletionCalculationDetail" class="depletion-note"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 모델 등록/수정 모달 -->
+<div class="overlay" id="modelOverlay">
+  <div class="modal">
+    <h3 id="modelModalTitle">모델 등록</h3>
+    <div class="field"><label>모델코드 <span class="req">*</span></label><input type="text" id="m-modelCode"></div>
+    <div class="field"><label>모델명 <span class="req">*</span></label><input type="text" id="m-modelName"></div>
+    <div class="field"><label>모델정보</label><input type="text" id="m-modelInfo"></div>
+    <div class="field"><label>BOM 번호 <span class="req">*</span></label><input type="text" id="m-bom"></div>
+    <div class="field"><label>비고</label><input type="text" id="m-note"></div>
+    <div class="hint">모델코드 + BOM 번호 조합은 중복 등록할 수 없습니다. 엑셀 업로드 시에는 BOM 번호만으로 기존 데이터를 교체합니다.</div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('modelOverlay')">취소</button>
+      <button class="btn primary" onclick="saveModel()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOM 등록 모달 (기존 모델코드에 새 BOM 추가) -->
+<div class="overlay" id="bomOverlay">
+  <div class="modal">
+    <h3>BOM 등록 (기존 모델코드에 신규 BOM 추가)</h3>
+    <div class="field"><label>기존 모델코드 선택 <span class="req">*</span></label>
+      <select id="b-existingModel" onchange="prefillFromExistingModel()"><option value="">-- 선택 --</option></select>
+    </div>
+    <div class="field"><label>모델명</label><input type="text" id="b-modelName"></div>
+    <div class="field"><label>모델정보</label><input type="text" id="b-modelInfo"></div>
+    <div class="field"><label>신규 BOM 번호 <span class="req">*</span></label><input type="text" id="b-bom"></div>
+    <div class="field"><label>비고</label><input type="text" id="b-note"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('bomOverlay')">취소</button>
+      <button class="btn primary" onclick="saveBom()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 자재 등록/수정 모달 -->
+<div class="overlay" id="materialOverlay">
+  <div class="modal">
+    <h3 id="materialModalTitle">자재 등록</h3>
+    <div class="field"><label>등록 대상 모델 (모델코드 · BOM) <span class="req">*</span></label>
+      <select id="mt-modelId"></select>
+    </div>
+    <div class="field"><label>자재코드 <span class="req">*</span></label><input type="text" id="mt-materialCode"></div>
+    <div class="field"><label>자재명 <span class="req">*</span></label><input type="text" id="mt-materialName"></div>
+    <div class="field"><label>단위 <span class="req">*</span></label><input type="text" id="mt-unit"></div>
+    <div class="field"><label>소요량 <span class="req">*</span></label><input type="number" step="any" id="mt-qty"></div>
+    <div class="field"><label>자재구분</label><input type="text" id="mt-category"></div>
+    <div class="field"><label>공급업체</label><input type="text" id="mt-supplier"></div>
+    <div class="field"><label>비고</label><input type="text" id="mt-note"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('materialOverlay')">취소</button>
+      <button class="btn primary" onclick="saveMaterial()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 삭제 확인 모달 -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal confirm">
+    <h3 id="confirmTitle">정말 삭제하시겠습니까?</h3>
+    <p id="confirmMessage"></p>
+    <div class="field" id="confirmTypeWrap" style="display:none; text-align:left;">
+      <label>확인을 위해 모델코드 <b id="confirmTypeTarget" style="color:var(--danger);"></b> 를 입력하세요</label>
+      <input type="text" id="confirmTypeInput" oninput="checkConfirmTypeMatch()">
+    </div>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn ghost" onclick="closeModal('confirmOverlay')">취소</button>
+      <button class="btn danger" id="confirmActionBtn">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 엑셀 업로드 미리보기 -->
+<div class="overlay" id="importPreviewOverlay">
+  <div class="modal" style="max-width:900px;">
+    <h3>엑셀 업로드 미리보기</h3>
+    <p id="importPreviewMessage" style="color:var(--ink-dim);font-size:13px;line-height:1.6;margin:0;"></p>
+    <div class="preview-summary" id="importPreviewStats"></div>
+    <div class="preview-table-wrap"><table class="preview-table"><thead><tr><th>BOM 번호</th><th>모델코드</th><th>모델명</th><th>자재 행 수</th><th>처리 구분</th></tr></thead><tbody id="importPreviewBody"></tbody></table></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="cancelImportPreview()">취소</button><button class="btn primary" id="applyImportBtn" onclick="applyImport()">백업 후 업로드 실행</button></div>
+  </div>
+</div>
+
+<!-- 백업 복원 -->
+<div class="overlay" id="backupOverlay">
+  <div class="modal">
+    <h3>자동 백업 복원</h3>
+    <p style="color:var(--ink-dim);font-size:12.5px;line-height:1.6;">엑셀 업로드 직전에 자동 저장된 백업 목록입니다. 복원하면 현재 데이터가 선택한 백업 내용으로 교체됩니다.</p>
+    <div class="field"><label for="backupSelect">복원할 백업 선택</label><select id="backupSelect"></select></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="document.getElementById('backupFile').click()">백업 파일에서 복원</button><button class="btn ghost" onclick="closeModal('backupOverlay')">취소</button><button class="btn danger" onclick="restoreSelectedBackup()">선택 백업 복원</button></div>
+  </div>
+</div>
+
+<!-- 업로드 이력 -->
+<div class="overlay" id="historyOverlay">
+  <div class="modal" style="max-width:650px;">
+    <h3>데이터 업로드 이력</h3>
+    <div id="importHistoryList" class="history-list"></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal('historyOverlay')">닫기</button></div>
+  </div>
+</div>
+
+<div id="toastHost"></div>
+
+<script>
+/* ===================== 데이터 계층 ===================== */
+const STORAGE_KEY = 'bom_management_data_v1';
+const BACKUP_KEY = 'bom_management_backups_v1';
+const IMPORT_HISTORY_KEY = 'bom_import_history_v1';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) { try { return JSON.parse(raw); } catch(e) {} }
+  return seedData();
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
+function uid() { return 'id-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+function seedData() {
+  const models = [
+    { id:'m1', modelCode:'MD08G0203-008', modelName:'Q.TRON XL-G2.3/BFG/X/008 MCA', modelInfo:'MCA', bom:'4826', note:'' },
+    { id:'m2', modelCode:'MD06G1103-099', modelName:'DUO XL-G11S.3/BFG/ZHCC-E/099', modelInfo:'햇빛소득마을', bom:'4830', note:'' },
+    { id:'m3', modelCode:'MD08G0209-011', modelName:'Q.TRON XL-G2R.9/BFG/HJ/X/JTCC-I/011', modelInfo:'국내향 CFP 2등급', bom:'48222', note:'' },
+  ];
+  const materials = [
+    // m1
+    { id:uid(), modelId:'m1', materialCode:'CE03-0015', materialName:'T/M10R/GK/130/CN/CN/JT/CZJT-182M-16D1', unit:'PCS', qty:78, category:'CELL', supplier:'JIETAI', note:'' },
+    { id:uid(), modelId:'m1', materialCode:'12100327', materialName:'Cell Con/NM/0.23T/TS/CH', unit:'KG', qty:0.023, category:'Wire', supplier:'Tonyshare', note:'' },
+    { id:uid(), modelId:'m1', materialCode:'EV01-0042', materialName:'EVA Sheet 0.45T Clear', unit:'M2', qty:2.15, category:'Encapsulant', supplier:'Hangzhou First', note:'' },
+    { id:uid(), modelId:'m1', materialCode:'BS02-0110', materialName:'Backsheet TPT White 0.3T', unit:'M2', qty:2.1, category:'Backsheet', supplier:'Zhejiang Sunfilm', note:'' },
+    { id:uid(), modelId:'m1', materialCode:'GL01-0300', materialName:'Tempered Glass 3.2T AR-Coated', unit:'EA', qty:1, category:'Glass', supplier:'Flat Glass Group', note:'' },
+    { id:uid(), modelId:'m1', materialCode:'FR03-0500', materialName:'Aluminum Frame Anodized', unit:'SET', qty:1, category:'Frame', supplier:'Xingfeng Alu', note:'' },
+    { id:uid(), modelId:'m1', materialCode:'JB04-0200', materialName:'Junction Box IP68 3-Diode', unit:'EA', qty:1, category:'JBOX', supplier:'Tongling Sunny', note:'' },
+
+    // m2
+    { id:uid(), modelId:'m2', materialCode:'CE03-0021', materialName:'T/M12R/GK/144/CN/CN/JT/CZJT-166M-9D1', unit:'PCS', qty:144, category:'CELL', supplier:'JIETAI', note:'' },
+    { id:uid(), modelId:'m2', materialCode:'12100401', materialName:'Ribbon Wire/0.30T/TS/CH', unit:'KG', qty:0.031, category:'Wire', supplier:'Tonyshare', note:'' },
+    { id:uid(), modelId:'m2', materialCode:'EV01-0050', materialName:'EVA Sheet 0.50T Clear', unit:'M2', qty:2.35, category:'Encapsulant', supplier:'Hangzhou First', note:'' },
+    { id:uid(), modelId:'m2', materialCode:'BS02-0130', materialName:'Backsheet TPT Black 0.3T', unit:'M2', qty:2.3, category:'Backsheet', supplier:'Zhejiang Sunfilm', note:'' },
+    { id:uid(), modelId:'m2', materialCode:'GL01-0320', materialName:'Tempered Glass 2.0T Bifacial', unit:'EA', qty:2, category:'Glass', supplier:'Flat Glass Group', note:'양면형' },
+    { id:uid(), modelId:'m2', materialCode:'JB04-0210', materialName:'Junction Box IP68 4-Diode', unit:'EA', qty:1, category:'JBOX', supplier:'Tongling Sunny', note:'' },
+
+    // m3
+    { id:uid(), modelId:'m3', materialCode:'CE03-0033', materialName:'T/M10R/GK/132/CN/CN/JT/CZJT-182M-16D2', unit:'PCS', qty:132, category:'CELL', supplier:'JIETAI', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'12100327', materialName:'Cell Con/NM/0.23T/TS/CH', unit:'KG', qty:0.026, category:'Wire', supplier:'Tonyshare', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'EV01-0045', materialName:'EVA Sheet 0.45T Clear', unit:'M2', qty:2.2, category:'Encapsulant', supplier:'Hangzhou First', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'BS02-0110', materialName:'Backsheet TPT White 0.3T', unit:'M2', qty:2.15, category:'Backsheet', supplier:'Zhejiang Sunfilm', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'GL01-0300', materialName:'Tempered Glass 3.2T AR-Coated', unit:'EA', qty:1, category:'Glass', supplier:'Flat Glass Group', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'FR03-0500', materialName:'Aluminum Frame Anodized', unit:'SET', qty:1, category:'Frame', supplier:'Xingfeng Alu', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'JB04-0200', materialName:'Junction Box IP68 3-Diode', unit:'EA', qty:1, category:'JBOX', supplier:'Tongling Sunny', note:'' },
+    { id:uid(), modelId:'m3', materialCode:'SL05-0080', materialName:'Silicone Sealant Neutral', unit:'KG', qty:0.045, category:'Sealant', supplier:'Wacker', note:'' },
+  ];
+  return { models, materials };
+}
+
+let DATA = loadData();
+let currentModelId = null;
+let deleteAction = null;
+let sortField = 'bom';
+let sortDir = 'asc';
+let pendingImportRows = null;
+let pendingImportFileName = '';
+let lastBomComparison = null;
+if (!Array.isArray(DATA.highlightedMaterialCodes)) DATA.highlightedMaterialCodes = [];
+if (!DATA.highlightedMaterialColors || typeof DATA.highlightedMaterialColors !== 'object' || Array.isArray(DATA.highlightedMaterialColors)) DATA.highlightedMaterialColors = {};
+// 기존 빨간색 강조 데이터는 그대로 빨간색으로 유지
+DATA.highlightedMaterialCodes.forEach(code => { if (!DATA.highlightedMaterialColors[code]) DATA.highlightedMaterialColors[code] = 'red'; });
+if (!Array.isArray(DATA.models)) DATA.models = [];
+if (!Array.isArray(DATA.materials)) DATA.materials = [];
+
+function compareValues(a, b) {
+  const na = Number(a), nb = Number(b);
+  if (a !== '' && b !== '' && !isNaN(na) && !isNaN(nb)) return na - nb;
+  return String(a ?? '').localeCompare(String(b ?? ''), 'ko');
+}
+function sortModelsList(models) {
+  const dir = sortDir === 'asc' ? 1 : -1;
+  return [...models].sort((a, b) => compareValues(a[sortField], b[sortField]) * dir);
+}
+function setSort(field) {
+  if (sortField === field) { sortDir = sortDir === 'asc' ? 'desc' : 'asc'; }
+  else { sortField = field; sortDir = 'asc'; }
+  updateSortHeaders();
+  doSearch();
+}
+function updateSortHeaders() {
+  document.querySelectorAll('.sort-ind').forEach(el => {
+    el.textContent = el.dataset.field === sortField ? (sortDir === 'asc' ? '▲' : '▼') : '';
+  });
+}
+
+/* ===================== 유틸 ===================== */
+function toast(msg, isError) {
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' error' : '');
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+function esc(s) { return (s===undefined||s===null) ? '' : String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtQty(n) { const v = Number(n); if (isNaN(v)) return n; return v.toLocaleString('ko-KR', {maximumFractionDigits:4}); }
+
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+/* ===================== 대시보드 ===================== */
+function refreshDashboard() {
+  const models = DATA.models;
+  const materials = DATA.materials;
+  const bomSet = new Set(models.map(m => m.modelCode + '||' + m.bom));
+  const materialCodeSet = new Set(materials.map(mt => mt.materialCode));
+  document.getElementById('kpi-models').textContent = new Set(models.map(m=>m.modelCode)).size.toLocaleString('ko-KR');
+  document.getElementById('kpi-boms').textContent = bomSet.size.toLocaleString('ko-KR');
+  document.getElementById('kpi-material-types').textContent = materialCodeSet.size.toLocaleString('ko-KR');
+  document.getElementById('kpi-material-rows').textContent = materials.length.toLocaleString('ko-KR');
+}
+
+/* ===================== 검색 / 결과 테이블 ===================== */
+function getFilters() {
+  return {
+    modelCode: document.getElementById('q-modelCode').value.trim().toLowerCase(),
+    modelName: document.getElementById('q-modelName').value.trim().toLowerCase(),
+    modelInfo: document.getElementById('q-modelInfo').value.trim().toLowerCase(),
+    bom: document.getElementById('q-bom').value.trim().toLowerCase(),
+    materialCode: document.getElementById('q-materialCode').value.trim().toLowerCase(),
+    materialName: document.getElementById('q-materialName').value.trim().toLowerCase(),
+    category: document.getElementById('q-category').value.trim().toLowerCase(),
+  };
+}
+
+function buildJoinedRows() {
+  const rows = [];
+  DATA.models.forEach(model => {
+    const mats = DATA.materials.filter(mt => mt.modelId === model.id);
+    if (mats.length === 0) {
+      rows.push({ model, material: null });
+    } else {
+      mats.forEach(mt => rows.push({ model, material: mt }));
+    }
+  });
+  return rows;
+}
+
+function doSearch() {
+  const f = getFilters();
+  const rows = buildJoinedRows().filter(r => {
+    const m = r.model, mt = r.material;
+    if (f.modelCode && !m.modelCode.toLowerCase().includes(f.modelCode)) return false;
+    if (f.modelName && !m.modelName.toLowerCase().includes(f.modelName)) return false;
+    if (f.modelInfo && !(m.modelInfo||'').toLowerCase().includes(f.modelInfo)) return false;
+    if (f.bom && !String(m.bom).toLowerCase().includes(f.bom)) return false;
+    if (f.materialCode && !(mt && mt.materialCode.toLowerCase().includes(f.materialCode))) return false;
+    if (f.materialName && !(mt && mt.materialName.toLowerCase().includes(f.materialName))) return false;
+    if (f.category && !(mt && (mt.category||'').toLowerCase().includes(f.category))) return false;
+    return true;
+  });
+
+  // 동일 모델(코드+BOM)은 1개만 표시 - BOM이 다르면 모두 표시
+  const seen = new Set();
+  const uniqueModels = [];
+  rows.forEach(r => {
+    if (!seen.has(r.model.id)) { seen.add(r.model.id); uniqueModels.push(r.model); }
+  });
+  renderResults(sortModelsList(uniqueModels));
+}
+
+function resetSearch() {
+  ['q-modelCode','q-modelName','q-modelInfo','q-bom','q-materialCode','q-materialName','q-category'].forEach(id => document.getElementById(id).value = '');
+  closeDetail();
+  doSearch();
+}
+
+function renderResults(models) {
+  const body = document.getElementById('resultBody');
+  document.getElementById('resultCount').textContent = models.length.toLocaleString('ko-KR') + '건';
+  if (models.length === 0) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="4">조회된 데이터가 없습니다.</td></tr>';
+    return;
+  }
+  body.innerHTML = models.map(m => `<tr>
+      <td><span class="model-link" onclick="showDetail('${m.id}')">${esc(m.modelCode)}</span></td>
+      <td>${esc(m.modelName)}</td>
+      <td>${esc(m.modelInfo)}</td>
+      <td>${esc(m.bom)}</td>
+    </tr>`).join('');
+}
+
+/* ===================== 상세 화면 ===================== */
+function showDetail(modelId) {
+  currentModelId = modelId;
+  const model = DATA.models.find(m => m.id === modelId);
+  if (!model) return;
+  document.getElementById('detailPanel').style.display = 'block';
+  document.getElementById('detailHead').innerHTML = `
+    <div class="item"><div class="k">모델코드</div><div class="v">${esc(model.modelCode)}</div></div>
+    <div class="item"><div class="k">모델명</div><div class="v">${esc(model.modelName)}</div></div>
+    <div class="item"><div class="k">BOM</div><div class="v">${esc(model.bom)}</div></div>
+    <div class="item"><div class="k">모델정보</div><div class="v">${esc(model.modelInfo) || '-'}</div></div>
+  `;
+  renderDetailMaterials();
+  document.getElementById('detailPanel').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+function closeDetail() {
+  currentModelId = null;
+  document.getElementById('detailPanel').style.display = 'none';
+}
+let detailHeaderSort = {field:null, direction:'asc'};
+function sortDetailMaterials(field) {
+  if (detailHeaderSort.field === field) detailHeaderSort.direction = detailHeaderSort.direction === 'asc' ? 'desc' : 'asc';
+  else detailHeaderSort = {field, direction:'asc'};
+  const select = document.getElementById('materialSort');
+  if (select) select.value = `${field}-${detailHeaderSort.direction}`;
+  renderDetailMaterials();
+}
+function updateDetailHeaderSort() {
+  const code = document.getElementById('detailSortCodeInd');
+  const name = document.getElementById('detailSortNameInd');
+  if (code) code.textContent = detailHeaderSort.field === 'materialCode' ? (detailHeaderSort.direction === 'asc' ? ' ▲' : ' ▼') : '';
+  if (name) name.textContent = detailHeaderSort.field === 'materialName' ? (detailHeaderSort.direction === 'asc' ? ' ▲' : ' ▼') : '';
+}
+
+function renderDetailMaterials() {
+  const allMats = DATA.materials.filter(mt => mt.modelId === currentModelId);
+  const body = document.getElementById('detailMaterialBody');
+  const categorySelect = document.getElementById('materialFilterCategory');
+  const previousCategory = categorySelect.value;
+  const categories = [...new Set(allMats.map(mt => String(mt.category || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+  categorySelect.innerHTML = '<option value="">전체 자재구분</option>' + categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  categorySelect.value = categories.includes(previousCategory) ? previousCategory : '';
+
+  const query = (document.getElementById('materialFilterText').value || '').trim().toLowerCase();
+  const category = categorySelect.value;
+  const highlightedOnly = document.getElementById('highlightOnlyFilter').checked;
+  const sortValue = document.getElementById('materialSort').value;
+  if (sortValue !== 'original') { const parts = sortValue.split('-'); detailHeaderSort = {field:parts[0], direction:parts[1]}; } else { detailHeaderSort = {field:null, direction:'asc'}; }
+  updateDetailHeaderSort();
+  let mats = allMats.filter(mt => {
+    const matchesText = !query || String(mt.materialCode||'').toLowerCase().includes(query) || String(mt.materialName||'').toLowerCase().includes(query);
+    const matchesCategory = !category || String(mt.category||'') === category;
+    const matchesHighlight = !highlightedOnly || !!DATA.highlightedMaterialColors[String(mt.materialCode||'')];
+    return matchesText && matchesCategory && matchesHighlight;
+  });
+  if (sortValue !== 'original') {
+    const [field, direction] = sortValue.split('-');
+    mats.sort((a,b) => {
+      let result;
+      if (field === 'qty') result = Number(a.qty||0) - Number(b.qty||0);
+      else result = String(a[field]||'').localeCompare(String(b[field]||''), 'ko', {numeric:true, sensitivity:'base'});
+      return direction === 'desc' ? -result : result;
+    });
+  }
+  document.getElementById('selectAllMaterials').checked = false;
+  document.getElementById('selectAllMaterials').indeterminate = false;
+  if (allMats.length === 0) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="9">등록된 자재가 없습니다.</td></tr>';
+    updateMaterialDeleteButton();
+    return;
+  }
+  if (mats.length === 0) {
+    body.innerHTML = '<tr class="empty-row"><td colspan="9">조건에 맞는 자재가 없습니다.</td></tr>';
+    updateMaterialDeleteButton();
+    return;
+  }
+  body.innerHTML = mats.map((mt, i) => {
+    const highlightColor = DATA.highlightedMaterialColors[String(mt.materialCode||'')] || '';
+    return `<tr class="${highlightColor ? `material-highlight-${highlightColor}` : ''}">
+      <td><input type="checkbox" class="material-check" value="${esc(mt.id)}" onchange="updateMaterialDeleteButton()"></td>
+      <td>${i+1}</td>
+      <td>${esc(mt.materialCode)}</td>
+      <td>${esc(mt.materialName)}</td>
+      <td>${esc(mt.unit)}</td>
+      <td>${fmtQty(mt.qty)}</td>
+      <td>${esc(mt.category)}</td>
+      <td>${esc(mt.supplier)}</td>
+      <td class="row-actions">
+        <button type="button" class="color-mark-btn red ${highlightColor === 'red' ? 'active' : ''}" title="빨간 글자 강조" aria-label="빨간 글자 강조" onclick="setMaterialHighlight(${esc(JSON.stringify(String(mt.materialCode||'')))}, 'red')"></button>
+        <button type="button" class="color-mark-btn yellow ${highlightColor === 'yellow' ? 'active' : ''}" title="노란 글자 강조" aria-label="노란 글자 강조" onclick="setMaterialHighlight(${esc(JSON.stringify(String(mt.materialCode||'')))}, 'yellow')"></button>
+        <button class="btn small" onclick="openMaterialModal('${esc(mt.id)}')">수정</button>
+        <button class="btn small danger" onclick="confirmDeleteMaterial('${esc(mt.id)}')">삭제</button>
+      </td>
+    </tr>`;
+  }).join('');
+  updateMaterialDeleteButton();
+}
+
+function setMaterialHighlight(materialCode, color) {
+  const code = String(materialCode || '');
+  if (!code || !['red', 'yellow'].includes(color)) return;
+  const current = DATA.highlightedMaterialColors[code];
+  if (current === color) {
+    delete DATA.highlightedMaterialColors[code];
+    DATA.highlightedMaterialCodes = DATA.highlightedMaterialCodes.filter(item => item !== code);
+    toast('자재 강조 표시를 해제했습니다.');
+  } else {
+    DATA.highlightedMaterialColors[code] = color;
+    if (!DATA.highlightedMaterialCodes.includes(code)) DATA.highlightedMaterialCodes.push(code);
+    toast(color === 'red' ? '동일 자재코드 전체를 빨간 글자로 강조했습니다.' : '동일 자재코드 전체를 노란 글자로 강조했습니다.');
+  }
+  saveData();
+  renderDetailMaterials();
+}
+
+function toggleAllMaterials(checked) {
+  document.querySelectorAll('#detailMaterialBody .material-check').forEach(cb => { cb.checked = checked; });
+  updateMaterialDeleteButton();
+}
+function updateMaterialDeleteButton() {
+  const checks = [...document.querySelectorAll('#detailMaterialBody .material-check')];
+  const selected = checks.filter(cb => cb.checked).length;
+  const btn = document.getElementById('deleteSelectedMaterialsBtn');
+  if (btn) {
+    btn.disabled = selected === 0;
+    btn.textContent = selected ? `자재 삭제 (${selected})` : '자재 삭제';
+  }
+  const all = document.getElementById('selectAllMaterials');
+  if (all) {
+    all.checked = checks.length > 0 && selected === checks.length;
+    all.indeterminate = selected > 0 && selected < checks.length;
+  }
+}
+function confirmDeleteSelectedMaterials() {
+  const selectedIds = [...document.querySelectorAll('#detailMaterialBody .material-check:checked')].map(cb => cb.value);
+  if (!selectedIds.length) { toast('삭제할 자재를 선택해주세요.', true); return; }
+  const selectedMaterials = DATA.materials.filter(mt => selectedIds.includes(mt.id));
+  document.getElementById('confirmMessage').textContent = `선택한 자재 ${selectedMaterials.length}건을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`;
+  document.getElementById('confirmTypeWrap').style.display = 'none';
+  const btn = document.getElementById('confirmActionBtn');
+  btn.disabled = false;
+  btn.onclick = () => {
+    DATA.materials = DATA.materials.filter(mt => !selectedIds.includes(mt.id));
+    saveData();
+    closeModal('confirmOverlay');
+    refreshAll();
+    if (currentModelId) renderDetailMaterials();
+    toast(`선택한 자재 ${selectedMaterials.length}건이 삭제되었습니다.`);
+  };
+  openModal('confirmOverlay');
+}
+
+/* ===================== 모델 등록/수정 ===================== */
+function openModelModal(editId) {
+  document.getElementById('modelModalTitle').textContent = editId ? '모델 수정' : '모델 등록';
+  const model = editId ? DATA.models.find(m => m.id === editId) : null;
+  document.getElementById('m-modelCode').value = model ? model.modelCode : '';
+  document.getElementById('m-modelName').value = model ? model.modelName : '';
+  document.getElementById('m-modelInfo').value = model ? model.modelInfo : '';
+  document.getElementById('m-bom').value = model ? model.bom : '';
+  document.getElementById('m-note').value = model ? model.note : '';
+  document.getElementById('modelOverlay').dataset.editId = editId || '';
+  openModal('modelOverlay');
+}
+function saveModel() {
+  const editId = document.getElementById('modelOverlay').dataset.editId;
+  const modelCode = document.getElementById('m-modelCode').value.trim();
+  const modelName = document.getElementById('m-modelName').value.trim();
+  const modelInfo = document.getElementById('m-modelInfo').value.trim();
+  const bom = document.getElementById('m-bom').value.trim();
+  const note = document.getElementById('m-note').value.trim();
+
+  if (!modelCode || !bom || !modelName) { toast('모델코드, 모델명, BOM 번호는 필수 입력입니다.', true); return; }
+
+  const dup = DATA.models.find(m => m.modelCode === modelCode && String(m.bom) === bom && m.id !== editId);
+  if (dup) { toast('동일한 모델코드 + BOM 번호가 이미 존재합니다.', true); return; }
+
+  if (editId) {
+    const model = DATA.models.find(m => m.id === editId);
+    Object.assign(model, { modelCode, modelName, modelInfo, bom, note });
+    toast('모델 정보가 수정되었습니다.');
+  } else {
+    DATA.models.push({ id: uid(), modelCode, modelName, modelInfo, bom, note });
+    toast('모델이 등록되었습니다.');
+  }
+  saveData();
+  closeModal('modelOverlay');
+  refreshAll();
+  if (editId && currentModelId === editId) showDetail(editId);
+}
+
+/* ===================== BOM 등록 (기존 모델코드 + 신규 BOM) ===================== */
+function openBomModal() {
+  const sel = document.getElementById('b-existingModel');
+  const uniqueCodes = [...new Set(DATA.models.map(m => m.modelCode))];
+  sel.innerHTML = '<option value="">-- 선택 --</option>' + uniqueCodes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  document.getElementById('b-modelName').value = '';
+  document.getElementById('b-modelInfo').value = '';
+  document.getElementById('b-bom').value = '';
+  document.getElementById('b-note').value = '';
+  openModal('bomOverlay');
+}
+function prefillFromExistingModel() {
+  const code = document.getElementById('b-existingModel').value;
+  const ref = DATA.models.find(m => m.modelCode === code);
+  if (ref) {
+    document.getElementById('b-modelName').value = ref.modelName;
+    document.getElementById('b-modelInfo').value = ref.modelInfo;
+  }
+}
+function saveBom() {
+  const modelCode = document.getElementById('b-existingModel').value;
+  const modelName = document.getElementById('b-modelName').value.trim();
+  const modelInfo = document.getElementById('b-modelInfo').value.trim();
+  const bom = document.getElementById('b-bom').value.trim();
+  const note = document.getElementById('b-note').value.trim();
+
+  if (!modelCode || !bom || !modelName) { toast('모델코드, 모델명, BOM 번호는 필수 입력입니다.', true); return; }
+  const dup = DATA.models.find(m => m.modelCode === modelCode && String(m.bom) === bom);
+  if (dup) { toast('동일한 모델코드 + BOM 번호가 이미 존재합니다.', true); return; }
+
+  DATA.models.push({ id: uid(), modelCode, modelName, modelInfo, bom, note });
+  saveData();
+  toast('신규 BOM이 등록되었습니다.');
+  closeModal('bomOverlay');
+  refreshAll();
+}
+
+/* ===================== 자재 등록/수정 ===================== */
+function modelSelectOptions(selectedId) {
+  return DATA.models.map(m =>
+    `<option value="${m.id}" ${m.id===selectedId?'selected':''}>${esc(m.modelCode)} · BOM ${esc(m.bom)}</option>`
+  ).join('');
+}
+function openMaterialModal(editId, presetModelId) {
+  const material = editId ? DATA.materials.find(mt => mt.id === editId) : null;
+  document.getElementById('materialModalTitle').textContent = editId ? '자재 수정' : '자재 등록';
+  const modelSel = document.getElementById('mt-modelId');
+  const targetModelId = material ? material.modelId : (presetModelId || currentModelId || '');
+  modelSel.innerHTML = modelSelectOptions(targetModelId);
+  document.getElementById('mt-materialCode').value = material ? material.materialCode : '';
+  document.getElementById('mt-materialName').value = material ? material.materialName : '';
+  document.getElementById('mt-unit').value = material ? material.unit : '';
+  document.getElementById('mt-qty').value = material ? material.qty : '';
+  document.getElementById('mt-category').value = material ? material.category : '';
+  document.getElementById('mt-supplier').value = material ? material.supplier : '';
+  document.getElementById('mt-note').value = material ? material.note : '';
+  document.getElementById('materialOverlay').dataset.editId = editId || '';
+  openModal('materialOverlay');
+}
+function saveMaterial() {
+  const editId = document.getElementById('materialOverlay').dataset.editId;
+  const modelId = document.getElementById('mt-modelId').value;
+  const materialCode = document.getElementById('mt-materialCode').value.trim();
+  const materialName = document.getElementById('mt-materialName').value.trim();
+  const unit = document.getElementById('mt-unit').value.trim();
+  const qtyRaw = document.getElementById('mt-qty').value;
+  const category = document.getElementById('mt-category').value.trim();
+  const supplier = document.getElementById('mt-supplier').value.trim();
+  const note = document.getElementById('mt-note').value.trim();
+
+  if (!modelId) { toast('등록 대상 모델을 선택해주세요.', true); return; }
+  if (!materialCode || !materialName || !unit || qtyRaw === '') { toast('자재코드, 자재명, 단위, 소요량은 필수 입력입니다.', true); return; }
+  const qty = Number(qtyRaw);
+  if (isNaN(qty)) { toast('소요량은 숫자만 입력 가능합니다.', true); return; }
+
+  if (editId) {
+    const mt = DATA.materials.find(x => x.id === editId);
+    Object.assign(mt, { modelId, materialCode, materialName, unit, qty, category, supplier, note });
+    toast('자재 정보가 수정되었습니다.');
+  } else {
+    DATA.materials.push({ id: uid(), modelId, materialCode, materialName, unit, qty, category, supplier, note });
+    toast('자재가 등록되었습니다.');
+  }
+  saveData();
+  closeModal('materialOverlay');
+  refreshAll();
+  if (currentModelId === modelId) renderDetailMaterials();
+}
+
+/* ===================== 삭제 ===================== */
+function checkConfirmTypeMatch() {
+  const target = document.getElementById('confirmTypeTarget').textContent;
+  const input = document.getElementById('confirmTypeInput').value.trim();
+  document.getElementById('confirmActionBtn').disabled = (input !== target);
+}
+function confirmDeleteModel(modelId) {
+  const model = DATA.models.find(m => m.id === modelId);
+  if (!model) return;
+  const matCount = DATA.materials.filter(mt => mt.modelId === modelId).length;
+  document.getElementById('confirmMessage').textContent =
+    `모델 [${model.modelCode} · BOM ${model.bom}]을(를) 삭제하면 연결된 자재 ${matCount}건도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.`;
+  document.getElementById('confirmTypeWrap').style.display = 'block';
+  document.getElementById('confirmTypeTarget').textContent = model.modelCode;
+  document.getElementById('confirmTypeInput').value = '';
+  const btn = document.getElementById('confirmActionBtn');
+  btn.disabled = true;
+  btn.onclick = () => {
+    if (document.getElementById('confirmTypeInput').value.trim() !== model.modelCode) return;
+    DATA.models = DATA.models.filter(m => m.id !== modelId);
+    DATA.materials = DATA.materials.filter(mt => mt.modelId !== modelId);
+    saveData();
+    toast('모델과 연결된 자재가 삭제되었습니다.');
+    closeModal('confirmOverlay');
+    closeDetail();
+    refreshAll();
+  };
+  openModal('confirmOverlay');
+}
+function confirmDeleteAllModels() {
+  const modelCount = DATA.models.length;
+  const materialCount = DATA.materials.length;
+
+  if (modelCount === 0) {
+    toast('삭제할 모델이 없습니다.', true);
+    return;
+  }
+
+  document.getElementById('confirmMessage').textContent =
+    `전체 모델 ${modelCount}건과 연결된 자재 ${materialCount}건을 모두 삭제합니다. 이 작업은 되돌릴 수 없습니다. 계속하려면 아래 확인 문구를 정확히 입력하세요.`;
+
+  document.getElementById('confirmTypeWrap').style.display = 'block';
+  document.getElementById('confirmTypeTarget').textContent = '전체삭제';
+  document.getElementById('confirmTypeInput').value = '';
+
+  const btn = document.getElementById('confirmActionBtn');
+  btn.disabled = true;
+  btn.onclick = () => {
+    if (document.getElementById('confirmTypeInput').value.trim() !== '전체삭제') return;
+
+    DATA.models = [];
+    DATA.materials = [];
+    saveData();
+
+    closeModal('confirmOverlay');
+    closeDetail();
+    refreshAll();
+    toast('전체 모델과 연결된 자재가 모두 삭제되었습니다.');
+  };
+
+  openModal('confirmOverlay');
+}
+
+function confirmDeleteMaterial(materialId) {
+  const mt = DATA.materials.find(x => x.id === materialId);
+  if (!mt) return;
+  document.getElementById('confirmMessage').textContent = `자재 [${mt.materialCode} · ${mt.materialName}]를 삭제하시겠습니까?`;
+  document.getElementById('confirmTypeWrap').style.display = 'none';
+  const btn = document.getElementById('confirmActionBtn');
+  btn.disabled = false;
+  btn.onclick = () => {
+    DATA.materials = DATA.materials.filter(x => x.id !== materialId);
+    saveData();
+    toast('자재가 삭제되었습니다.');
+    closeModal('confirmOverlay');
+    refreshAll();
+    if (currentModelId) renderDetailMaterials();
+  };
+  openModal('confirmOverlay');
+}
+
+/* ===================== 가져오기 / 내보내기 ===================== */
+function triggerImport() { document.getElementById('importFile').click(); }
+
+function handleImportFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(e.target.result, { type:'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval:'' });
+      const validRows = [];
+      let skipped = 0;
+      rows.forEach((row, index) => {
+        const modelCode = String(row['모델코드'] ?? '').trim();
+        const bom = String(row['BOM'] ?? '').trim();
+        if (!modelCode || !bom) { skipped++; return; }
+        validRows.push({
+          sourceRow:index+2, modelCode, bom,
+          modelName:String(row['모델명'] ?? '').trim(),
+          modelInfo:String(row['모델정보'] ?? '').trim(),
+          modelNote:String(row['비고'] ?? '').trim(),
+          materialCode:String(row['자재코드'] ?? '').trim(),
+          materialName:String(row['자재명'] ?? '').trim(),
+          unit:String(row['단위'] ?? '').trim(),
+          qty: row['소요량'] === '' || row['소요량'] == null ? 0 : Number(row['소요량']),
+          category:String(row['자재구분'] ?? '').trim(),
+          supplier:String(row['공급업체'] ?? '').trim(),
+          materialNote:String(row['비고'] ?? '').trim()
+        });
+      });
+      if (!validRows.length) throw new Error('유효한 모델코드와 BOM 번호가 없습니다.');
+      const invalidQty = validRows.filter(r => r.materialCode && r.materialName && !Number.isFinite(r.qty));
+      if (invalidQty.length) throw new Error(`소요량 숫자 오류가 ${invalidQty.length}행 있습니다. 엑셀 값을 확인해주세요.`);
+      pendingImportRows = validRows;
+      pendingImportFileName = file.name;
+      showImportPreview(validRows, skipped);
+    } catch (err) {
+      toast(err.message || '파일을 읽는 중 오류가 발생했습니다. 형식을 확인해주세요.', true);
+      pendingImportRows = null;
+    }
+    evt.target.value = '';
+  };
+  reader.onerror = () => { toast('파일을 읽을 수 없습니다.', true); evt.target.value=''; };
+  reader.readAsArrayBuffer(file);
+}
+
+function showImportPreview(rows, skipped) {
+  const bomGroups = new Map();
+  rows.forEach(r => {
+    if (!bomGroups.has(r.bom)) bomGroups.set(r.bom, new Map());
+    const models = bomGroups.get(r.bom);
+    const key = r.modelCode + '||' + r.bom;
+    if (!models.has(key)) models.set(key, { modelCode:r.modelCode, modelName:r.modelName, materialRows:0 });
+    if (r.materialCode && r.materialName) models.get(key).materialRows++;
+  });
+  const boms = [...bomGroups.keys()];
+  const replaced = boms.filter(bom => DATA.models.some(m => String(m.bom) === bom)).length;
+  const newBoms = boms.length - replaced;
+  const modelCount = [...bomGroups.values()].reduce((n, map)=>n+map.size,0);
+  const materialCount = rows.filter(r=>r.materialCode && r.materialName).length;
+  document.getElementById('importPreviewMessage').textContent = `파일: ${pendingImportFileName} / BOM 번호만 기준으로 기존 데이터를 교체합니다. 동일 BOM 번호가 기존 여러 모델에 있으면 연결된 모델과 자재를 모두 교체합니다. 동일 BOM 안의 중복 자재코드 행은 각각 등록합니다. 필수값 누락 행 ${skipped}건은 제외됩니다.`;
+  document.getElementById('importPreviewStats').innerHTML = `
+    <div class="preview-stat"><strong>${boms.length}</strong><span>업로드 BOM 번호</span></div>
+    <div class="preview-stat"><strong>${replaced}</strong><span>기존 BOM 교체</span></div>
+    <div class="preview-stat"><strong>${newBoms}</strong><span>신규 BOM</span></div>
+    <div class="preview-stat"><strong>${materialCount}</strong><span>등록될 자재 행</span></div>`;
+  document.getElementById('importPreviewBody').innerHTML = [...bomGroups.entries()].map(([bom, models]) => {
+    const exists = DATA.models.some(m=>String(m.bom)===bom);
+    return [...models.values()].map(m=>`<tr><td>${esc(bom)}</td><td>${esc(m.modelCode)}</td><td>${esc(m.modelName)}</td><td>${m.materialRows}</td><td><span class="badge">${exists?'기존 BOM 교체':'신규 등록'}</span></td></tr>`).join('');
+  }).join('');
+  document.getElementById('applyImportBtn').disabled = false;
+  openModal('importPreviewOverlay');
+}
+
+function cancelImportPreview() {
+  pendingImportRows = null;
+  pendingImportFileName = '';
+  closeModal('importPreviewOverlay');
+}
+
+function getLocalBackups() {
+  try { return JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]'); } catch(e) { return []; }
+}
+function createAutomaticBackup(reason) {
+  const backups = getLocalBackups();
+  backups.unshift({ id:uid(), createdAt:new Date().toISOString(), reason, data:JSON.parse(JSON.stringify(DATA)) });
+  localStorage.setItem(BACKUP_KEY, JSON.stringify(backups.slice(0,3)));
+}
+function applyImport() {
+  if (!pendingImportRows || !pendingImportRows.length) return;
+  let originalData = null;
+  const btn = document.getElementById('applyImportBtn');
+  btn.disabled = true;
+  try {
+    const rows = pendingImportRows;
+    originalData = JSON.parse(JSON.stringify(DATA));
+    const incomingBoms = new Set(rows.map(r=>r.bom));
+    const replacedBomCount = [...incomingBoms].filter(bom=>DATA.models.some(m=>String(m.bom)===bom)).length;
+    createAutomaticBackup('엑셀 업로드 전 자동 백업');
+
+    // BOM 번호만 기준으로 기존 모델 및 연결 자재를 모두 제거
+    const removedModelIds = new Set(DATA.models.filter(m=>incomingBoms.has(String(m.bom))).map(m=>m.id));
+    DATA.models = DATA.models.filter(m=>!incomingBoms.has(String(m.bom)));
+    DATA.materials = DATA.materials.filter(mt=>!removedModelIds.has(mt.modelId));
+
+    // 업로드 파일의 모델코드+BOM 조합은 모델 1건으로 구성하고 자재 행은 중복 포함 원본 그대로 추가
+    const modelMap = new Map();
+    let addedMaterials = 0;
+    rows.forEach(r => {
+      const key = r.modelCode + '||' + r.bom;
+      let model = modelMap.get(key);
+      if (!model) {
+        model = { id:uid(), modelCode:r.modelCode, modelName:r.modelName, modelInfo:r.modelInfo, bom:r.bom, note:r.modelNote };
+        modelMap.set(key, model);
+        DATA.models.push(model);
+      } else {
+        if (!model.modelName && r.modelName) model.modelName = r.modelName;
+        if (!model.modelInfo && r.modelInfo) model.modelInfo = r.modelInfo;
+        if (!model.note && r.modelNote) model.note = r.modelNote;
+      }
+      if (r.materialCode && r.materialName) {
+        DATA.materials.push({ id:uid(), modelId:model.id, materialCode:r.materialCode, materialName:r.materialName, unit:r.unit, qty:r.qty, category:r.category, supplier:r.supplier, note:r.materialNote });
+        addedMaterials++;
+      }
+    });
+    saveData();
+    let history = []; try { history = JSON.parse(localStorage.getItem(IMPORT_HISTORY_KEY) || '[]'); } catch(e) { history = []; }
+    history.unshift({ date:new Date().toISOString(), fileName:pendingImportFileName, bomCount:incomingBoms.size, replacedCount:replacedBomCount, modelCount:modelMap.size, materialCount:addedMaterials });
+    localStorage.setItem(IMPORT_HISTORY_KEY, JSON.stringify(history.slice(0,30)));
+    const summary = `업로드 완료: BOM ${incomingBoms.size}개 처리, 모델 ${modelMap.size}건 등록, 자재 ${addedMaterials}행 등록`;
+    pendingImportRows = null; pendingImportFileName = '';
+    closeModal('importPreviewOverlay');
+    refreshAll();
+    if (currentModelId && !DATA.models.some(m=>m.id===currentModelId)) closeDetail();
+    else if (currentModelId) showDetail(currentModelId);
+    toast(summary);
+  } catch(err) {
+    if (originalData) { DATA = originalData; try { saveData(); } catch(saveErr) {} }
+    toast('업로드 중 오류가 발생했습니다: ' + err.message, true);
+    btn.disabled = false;
+  }
+}
+
+function downloadBackup() {
+  const payload = { exportedAt:new Date().toISOString(), data:DATA };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=`BOM_백업_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('현재 BOM 데이터 백업 파일을 다운로드했습니다.');
+}
+function openBackupModal() {
+  const backups = getLocalBackups();
+  const sel = document.getElementById('backupSelect');
+  sel.innerHTML = backups.length ? backups.map((b,i)=>`<option value="${esc(b.id)}">${new Date(b.createdAt).toLocaleString('ko-KR')} · ${esc(b.reason)}</option>`).join('') : '<option value="">저장된 자동 백업이 없습니다.</option>';
+  openModal('backupOverlay');
+}
+function restoreSelectedBackup() {
+  const id = document.getElementById('backupSelect').value;
+  const backup = getLocalBackups().find(b=>b.id===id);
+  if (!backup || !backup.data) { toast('복원할 백업이 없습니다.', true); return; }
+  if (!confirm('현재 데이터를 선택한 백업 데이터로 교체하시겠습니까?')) return;
+  DATA = JSON.parse(JSON.stringify(backup.data));
+  if (!Array.isArray(DATA.highlightedMaterialCodes)) DATA.highlightedMaterialCodes=[];
+  saveData(); closeModal('backupOverlay'); closeDetail(); refreshAll();
+  toast('선택한 백업 데이터로 복원했습니다.');
+}
+function handleBackupFile(evt) {
+  const file = evt.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const restored = parsed.data || parsed;
+      if (!Array.isArray(restored.models) || !Array.isArray(restored.materials)) throw new Error('백업 파일 형식이 올바르지 않습니다.');
+      createAutomaticBackup('외부 백업 복원 전 자동 백업');
+      DATA = restored; if (!Array.isArray(DATA.highlightedMaterialCodes)) DATA.highlightedMaterialCodes=[];
+      saveData(); closeDetail(); refreshAll(); toast('백업 파일을 복원했습니다.');
+    } catch(err) { toast(err.message || '백업 파일을 읽을 수 없습니다.', true); }
+    evt.target.value='';
+  };
+  reader.readAsText(file, 'utf-8');
+}
+function openImportHistory() {
+  let history=[]; try { history=JSON.parse(localStorage.getItem(IMPORT_HISTORY_KEY)||'[]'); } catch(e) {}
+  document.getElementById('importHistoryList').innerHTML = history.length ? history.map(h=>`<div class="history-item"><b>${esc(h.fileName||'파일명 없음')}</b><br>${new Date(h.date).toLocaleString('ko-KR')}<br>BOM ${h.bomCount}개 (기존 교체 ${h.replacedCount||0}개) · 모델 ${h.modelCount}건 · 자재 ${h.materialCount}행</div>`).join('') : '<p style="color:var(--ink-dim);font-size:13px;">업로드 이력이 없습니다.</p>';
+  openModal('historyOverlay');
+}
+
+function exportData() {
+  const rows = buildJoinedRows().map(r => ({
+    '모델코드': r.model.modelCode,
+    '모델명': r.model.modelName,
+    '모델정보': r.model.modelInfo,
+    'BOM': r.model.bom,
+    '자재코드': r.material ? r.material.materialCode : '',
+    '자재명': r.material ? r.material.materialName : '',
+    '단위': r.material ? r.material.unit : '',
+    '소요량': r.material ? r.material.qty : '',
+    '자재구분': r.material ? r.material.category : '',
+    '공급업체': r.material ? r.material.supplier : '',
+    '비고': r.material ? r.material.note : r.model.note,
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'BOM');
+  XLSX.writeFile(wb, `BOM_내보내기_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('엑셀 파일로 내보냈습니다.');
+}
+
+/* ===================== BOM 비교 ===================== */
+function getBomGroups() {
+  const groups = new Map();
+  DATA.models.forEach(model => {
+    const bom = String(model.bom ?? '').trim();
+    if (!bom) return;
+    if (!groups.has(bom)) groups.set(bom, { bom, models: [], materials: [] });
+    groups.get(bom).models.push(model);
+  });
+  groups.forEach(group => {
+    const modelIds = new Set(group.models.map(m => m.id));
+    group.materials = DATA.materials.filter(mt => modelIds.has(mt.modelId));
+  });
+  return [...groups.values()].sort((a,b) => a.bom.localeCompare(b.bom, 'ko', {numeric:true}));
+}
+
+function openBomCompare() {
+  const groups = getBomGroups();
+  // 기존 방식으로 BOM 번호와 해당 모델명을 함께 표시합니다.
+  const options = '<option value="">BOM 선택</option>' + groups.map(g => {
+    const modelNames = [...new Set(g.models.map(m => String(m.modelName || '').trim()).filter(Boolean))];
+    const label = modelNames.length ? `${g.bom} · ${modelNames.join(' / ')}` : g.bom;
+    return `<option value="${esc(g.bom)}">${esc(label)}</option>`;
+  }).join('');
+  document.getElementById('compareBomA').innerHTML = options;
+  document.getElementById('compareBomB').innerHTML = options;
+  document.getElementById('compareBomA').value = '';
+  document.getElementById('compareBomB').value = '';
+  document.getElementById('compareSearch').value = '';
+  document.getElementById('compareDiffOnly').checked = false;
+  lastBomComparison = null;
+  document.getElementById('compareTools').style.display = 'none';
+  document.getElementById('compareSides').style.display = 'none';
+  document.getElementById('compareMeta').textContent = `비교 가능한 BOM ${groups.length}개`;
+  document.getElementById('compareEmpty').style.display = groups.length ? 'none' : 'block';
+  document.getElementById('bomComparePanel').style.display = 'block';
+  document.getElementById('bomComparePanel').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function closeBomCompare() {
+  document.getElementById('bomComparePanel').style.display = 'none';
+}
+
+function getBomCompareData(bom) {
+  const group = getBomGroups().find(g => g.bom === String(bom));
+  const models = group ? [...new Set(group.models.map(m => String(m.modelName || '').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')) : [];
+  // 자재코드가 중복되어도 원본 행을 합치거나 제거하지 않고 모두 보존합니다.
+  const materials = new Map();
+  if (group) group.materials.forEach((mt, index) => {
+    const code = String(mt.materialCode || '').trim();
+    const key = code || `__NO_CODE__${mt.id || index}`;
+    if (!materials.has(key)) materials.set(key, []);
+    materials.get(key).push({key, code:code || '(자재코드 없음)', name:String(mt.materialName || '').trim()});
+  });
+  return {bom:String(bom), models, materials};
+}
+
+function runBomComparison() {
+  const bomA = document.getElementById('compareBomA').value;
+  const bomB = document.getElementById('compareBomB').value;
+  if (!bomA || !bomB) { toast('기준 BOM과 비교 BOM을 모두 선택해 주세요.', true); return; }
+  if (bomA === bomB) { toast('서로 다른 BOM 번호를 선택해 주세요.', true); return; }
+  const A = getBomCompareData(bomA), B = getBomCompareData(bomB);
+  const keys = new Set([...A.materials.keys(), ...B.materials.keys()]);
+  const rows = [];
+  keys.forEach(key => {
+    const aItems = A.materials.get(key) || [];
+    const bItems = B.materials.get(key) || [];
+    const diff = !A.materials.has(key) || !B.materials.has(key);
+    const count = Math.max(aItems.length, bItems.length);
+    for (let i = 0; i < count; i++) {
+      rows.push({key, a:aItems[i] || null, b:bItems[i] || null, diff});
+    }
+  });
+  rows.sort((x,y)=>String((x.a||x.b).code).localeCompare(String((y.a||y.b).code),'ko',{numeric:true}));
+  const modelMismatch = JSON.stringify(A.models) !== JSON.stringify(B.models);
+  lastBomComparison = {bomA,bomB,A,B,rows,modelMismatch};
+  compareHeaderSort = {a:{field:'code', direction:'asc'}, b:{field:'code', direction:'asc'}};
+  document.getElementById('compareMeta').textContent = `기준 BOM ${bomA} ↔ 비교 BOM ${bomB} · 모델명 및 자재 존재 여부 비교`;
+  document.getElementById('compareTools').style.display = 'flex';
+  document.getElementById('compareSides').style.display = 'grid';
+  document.getElementById('compareEmpty').style.display = 'none';
+  document.getElementById('compareSideBomA').textContent = bomA;
+  document.getElementById('compareSideBomB').textContent = bomB;
+  renderBomComparison();
+}
+
+let compareHeaderSort = {
+  a:{field:'code', direction:'asc'},
+  b:{field:'code', direction:'asc'}
+};
+function sortCompareMaterials(side, field) {
+  const state = compareHeaderSort[side];
+  if (state.field === field) state.direction = state.direction === 'asc' ? 'desc' : 'asc';
+  else { state.field = field; state.direction = 'asc'; }
+  renderBomComparison();
+}
+function updateCompareSortIndicators() {
+  ['a','b'].forEach(side => {
+    ['code','name'].forEach(field => {
+      const id = `compare${side.toUpperCase()}Sort${field === 'code' ? 'Code' : 'Name'}Ind`;
+      const el = document.getElementById(id);
+      if (!el) return;
+      const state = compareHeaderSort[side];
+      el.textContent = state.field === field ? (state.direction === 'asc' ? ' ▲' : ' ▼') : '';
+    });
+  });
+}
+
+function renderBomComparison() {
+  if (!lastBomComparison) return;
+  const query = (document.getElementById('compareSearch').value || '').trim().toLowerCase();
+  const diffOnly = document.getElementById('compareDiffOnly').checked;
+  const {A,B,rows,modelMismatch} = lastBomComparison;
+  const modelTextA = A.models.join(' / ') || '모델명 없음';
+  const modelTextB = B.models.join(' / ') || '모델명 없음';
+  document.getElementById('compareModelA').innerHTML = `<span class="${modelMismatch?'diff-text':''}">${esc(modelTextA)}</span>`;
+  document.getElementById('compareModelB').innerHTML = `<span class="${modelMismatch?'diff-text':''}">${esc(modelTextB)}</span>`;
+  const filtered = rows.filter(r => {
+    const item = r.a || r.b;
+    const matches = !query || item.code.toLowerCase().includes(query) || item.name.toLowerCase().includes(query) || A.models.join(' ').toLowerCase().includes(query) || B.models.join(' ').toLowerCase().includes(query);
+    return matches && (!diffOnly || r.diff);
+  });
+  const renderSide = side => {
+    const state = compareHeaderSort[side];
+    const sideRows = filtered.filter(r => r[side]).sort((x,y) => {
+      const a = String(x[side][state.field] || '').toLocaleLowerCase();
+      const b = String(y[side][state.field] || '').toLocaleLowerCase();
+      const result = a.localeCompare(b, 'ko', {numeric:true, sensitivity:'base'});
+      return state.direction === 'desc' ? -result : result;
+    });
+    const items = sideRows.map(r => {
+      const item = r[side];
+      return `<div class="compare-material-row ${r.diff?'diff-text':''}"><span>${esc(item.code)}</span><span>${esc(item.name || '-')}</span></div>`;
+    }).join('');
+    return items || '<div class="compare-no-data">표시할 자재가 없습니다.</div>';
+  };
+  document.getElementById('compareMaterialsA').innerHTML = renderSide('a');
+  document.getElementById('compareMaterialsB').innerHTML = renderSide('b');
+  updateCompareSortIndicators();
+}
+
+function exportBomComparison() {
+  if (!lastBomComparison) { toast('먼저 BOM 비교를 실행해 주세요.', true); return; }
+  if (typeof XLSX === 'undefined') { toast('엑셀 기능을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', true); return; }
+  const {A,B,rows,modelMismatch} = lastBomComparison;
+  const output = rows.map(r => ({
+    '기준 BOM':A.bom, '기준 모델명':A.models.join(' / '), '기준 자재코드':r.a?.code || '', '기준 자재명':r.a?.name || '',
+    '비교 BOM':B.bom, '비교 모델명':B.models.join(' / '), '비교 자재코드':r.b?.code || '', '비교 자재명':r.b?.name || '',
+    '자재 차이':r.diff?'한쪽에만 존재':'양쪽 존재', '모델명 차이':modelMismatch?'다름':'동일'
+  }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(output), 'BOM비교');
+  XLSX.writeFile(wb, `BOM비교_${A.bom}_${B.bom}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('BOM 비교 결과를 엑셀로 저장했습니다.');
+}
+
+/* ===================== 자재 소진 예측 ===================== */
+function localDateTimeValue(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+function openDepletion() {
+  const panel = document.getElementById('depletionPanel');
+  panel.style.display = 'block';
+  const dateInput = document.getElementById('depletionDateTime');
+  if (!dateInput.value) dateInput.value = localDateTimeValue(new Date());
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function closeDepletion() {
+  document.getElementById('depletionPanel').style.display = 'none';
+}
+function findDepletionMaterials() {
+  const code = document.getElementById('depletionMaterialCode').value.trim().toLowerCase();
+  if (!code) return [];
+  return DATA.materials.filter(m => String(m.materialCode || '').trim().toLowerCase() === code);
+}
+function getSelectedDepletionMaterial(matches) {
+  if (!matches.length) return null;
+  const choice = document.getElementById('depletionBomChoice').value;
+  return matches.find(m => String(m.id) === choice) || matches[0];
+}
+function updateDepletionMaterialInfo() {
+  const matches = findDepletionMaterials();
+  const nameInput = document.getElementById('depletionMaterialName');
+  const choiceWrap = document.getElementById('depletionBomChoiceWrap');
+  const choice = document.getElementById('depletionBomChoice');
+  const previousChoice = choice.value;
+  if (!matches.length) {
+    nameInput.value = '';
+    choiceWrap.style.display = 'none';
+    choice.innerHTML = '';
+    document.getElementById('depletionBomQty').value = '';
+    document.getElementById('depletionMaterialInfo').textContent = document.getElementById('depletionMaterialCode').value.trim()
+      ? '등록된 자재코드가 없습니다. 자재코드를 확인해 주세요.'
+      : '자재코드를 입력하면 등록된 자재명과 BOM 소요량을 자동으로 조회합니다. 소요량은 1,000으로 나누어 계산합니다.';
+    document.getElementById('depletionOutput').style.display = 'none';
+    return;
+  }
+  const names = [...new Set(matches.map(m => String(m.materialName || '').trim()).filter(Boolean))];
+  nameInput.value = names.join(' / ') || '-';
+  if (matches.length > 1) {
+    choiceWrap.style.display = 'block';
+    choice.innerHTML = matches.map(m => {
+      const model = DATA.models.find(x => x.id === m.modelId);
+      return `<option value="${esc(m.id)}">${esc(`${model ? model.modelName : '모델 정보 없음'} · BOM ${model ? model.bom : '-'} · 소요량 ${fmtQty(Number(m.qty)/1000)}`)}</option>`;
+    }).join('');
+    if (matches.some(m => String(m.id) === previousChoice)) choice.value = previousChoice;
+  } else {
+    choiceWrap.style.display = 'none';
+    choice.innerHTML = '';
+  }
+  const material = getSelectedDepletionMaterial(matches);
+  const model = material ? DATA.models.find(x => x.id === material.modelId) : null;
+  document.getElementById('depletionBomQty').value = material ? fmtQty(Number(material.qty) / 1000) : '';
+  document.getElementById('depletionMaterialInfo').textContent = material
+    ? `조회 완료: ${material.materialCode} / ${material.materialName || '-'} · 모델: ${model ? model.modelName : '모델 정보 없음'} · BOM: ${model ? model.bom : '-'} · 계산용 소요량: ${fmtQty(Number(material.qty)/1000)}${matches.length > 1 ? ` · 동일 코드 ${matches.length}건 중 선택` : ''}`
+    : '등록된 자재코드가 없습니다.';
+  document.getElementById('depletionOutput').style.display = 'none';
+}
+function calculateDepletion() {
+  const matches = findDepletionMaterials();
+  const material = getSelectedDepletionMaterial(matches);
+  const stock = Number(document.getElementById('depletionStock').value);
+  const dailyTarget = Number(document.getElementById('depletionDailyTarget').value);
+  const multiplier = Number(document.getElementById('depletionMultiplier').value);
+  const dateValue = document.getElementById('depletionDateTime').value;
+  const start = dateValue ? new Date(dateValue) : null;
+  if (!material) { toast('등록된 자재코드를 입력해 주세요.', true); return; }
+  if (document.getElementById('depletionStock').value === '' || !Number.isFinite(stock) || stock < 0) { toast('현재 잔량을 0 이상으로 입력해 주세요.', true); return; }
+  if (!dateValue || !start || Number.isNaN(start.getTime())) { toast('현재 날짜와 시간을 입력해 주세요.', true); return; }
+  if (document.getElementById('depletionDailyTarget').value === '' || !Number.isFinite(dailyTarget) || dailyTarget <= 0) { toast('일 목표 수량을 0보다 크게 입력해 주세요.', true); return; }
+  const bomQtyInput = Number(material.qty);
+  if (!Number.isFinite(bomQtyInput) || bomQtyInput < 0) { toast('선택한 BOM 소요량이 올바르지 않습니다.', true); return; }
+  const actualQtyPerProduct = bomQtyInput / 1000;
+  const dailyConsumption = actualQtyPerProduct * multiplier * dailyTarget;
+  if (dailyConsumption <= 0) { toast('계산용 일일 자재 사용량이 0입니다. BOM 소요량을 확인해 주세요.', true); return; }
+  const remainingDays = stock / dailyConsumption;
+  const remainingHours = remainingDays * 24;
+  const depletionDate = new Date(start.getTime() + remainingHours * 60 * 60 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  const formatted = `${depletionDate.getFullYear()}/${pad(depletionDate.getMonth()+1)}/${pad(depletionDate.getDate())} ${pad(depletionDate.getHours())}:${pad(depletionDate.getMinutes())}`;
+  const totalMinutes = Math.max(0, Math.round(remainingHours * 60));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const duration = `${days}일 ${hours}시간 ${minutes}분`;
+  const hourlyUse = dailyConsumption / 24;
+  document.getElementById('depletionAt').textContent = formatted;
+  document.getElementById('depletionDuration').textContent = duration;
+  document.getElementById('depletionHourlyUse').textContent = fmtQty(hourlyUse);
+  document.getElementById('depletionCalculationDetail').textContent = `계산 기준: 제품 1개당 BOM 소요량 ${fmtQty(actualQtyPerProduct)} · 일일 사용량 ${fmtQty(actualQtyPerProduct)} × ${multiplier} × ${fmtQty(dailyTarget)} = ${fmtQty(dailyConsumption)} · 하루 24시간 연속 생산 기준`;
+  document.getElementById('depletionOutput').style.display = 'block';
+}
+function resetDepletion() {
+  ['depletionMaterialCode','depletionMaterialName','depletionStock','depletionDailyTarget','depletionBomQty'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('depletionBomChoiceWrap').style.display = 'none';
+  document.getElementById('depletionBomChoice').innerHTML = '';
+  document.getElementById('depletionMaterialInfo').textContent = '자재코드를 입력하면 등록된 자재명과 BOM 소요량을 자동으로 조회합니다. 소요량은 1,000으로 나누어 계산합니다.';
+  document.getElementById('depletionMultiplier').value = '1';
+  document.getElementById('depletionDateTime').value = localDateTimeValue(new Date());
+  updateDepletionMaterialInfo();
+}
+
+/* ===================== 새로고침 ===================== */
+function refreshAll() {
+  refreshDashboard();
+  doSearch();
+  if (document.getElementById('depletionPanel').style.display === 'block') updateDepletionMaterialInfo();
+}
+
+/* 검색창 엔터키 → 검색 실행 */
+document.querySelectorAll('.search-input').forEach(el => {
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+});
+
+/* 초기 렌더 */
+updateSortHeaders();
+refreshAll();
+
+window.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'qworkflow-theme') {
+    document.documentElement.setAttribute('data-theme', event.data.theme === 'dark' ? 'dark' : 'light');
+  }
+});
+</script>
+</body>
+</html>

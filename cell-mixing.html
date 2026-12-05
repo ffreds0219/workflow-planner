@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cell 효율 Mixing 최적화 프로그램</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            bg: 'var(--brand-bg)',
+                            card: 'var(--brand-card)',
+                            border: 'var(--brand-border)',
+                            accent: 'var(--brand-accent)',
+                            accentHover: 'var(--brand-accent-hover)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- 선형계획법(LP) 솔버 라이브러리: 전역 변수 window.solver 로 노출됨 -->
+    <script src="https://cdn.jsdelivr.net/npm/javascript-lp-solver@0.4.24/prod/solver.js"></script>
+    <style>
+        :root,
+        [data-theme="light"] {
+            --brand-bg: #F3F6FA;
+            --brand-card: #FFFFFF;
+            --brand-header: #F8FAFC;
+            --brand-border: #E2E8F0;
+            --brand-accent: #2563EB;
+            --brand-accent-hover: #1D4ED8;
+            --brand-accent-ink: #FFFFFF;
+            --ink-primary: #0F172A;
+            --ink-secondary: #475569;
+            --ink-muted: #64748B;
+            --btn-sec-bg: #FFFFFF;
+            --btn-sec-border: #CBD5E1;
+            --btn-sec-hover: #F1F5F9;
+            --row-hover: #F1F5F9;
+            --kbd-bg: #E2E8F0;
+            --kbd-ink: #1D4ED8;
+            --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --brand-bg: #0B111E;
+            --brand-card: #151E2E;
+            --brand-header: #192436;
+            --brand-border: #233047;
+            --brand-accent: #38BDF8;
+            --brand-accent-hover: #0EA5E9;
+            --brand-accent-ink: #0B111E;
+            --ink-primary: #F1F5F9;
+            --ink-secondary: #CBD5E1;
+            --ink-muted: #94A3B8;
+            --btn-sec-bg: #151E2E;
+            --btn-sec-border: #2D3B55;
+            --btn-sec-hover: #1E293B;
+            --row-hover: #1B273B;
+            --kbd-bg: #1E293B;
+            --kbd-ink: #38BDF8;
+            --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+        }
+
+        body {
+            background-color: var(--brand-bg) !important;
+            color: var(--ink-primary) !important;
+        }
+        .bg-brand-bg { background-color: var(--brand-bg) !important; }
+        .bg-brand-card { background-color: var(--brand-card) !important; }
+        .border-brand-border { border-color: var(--brand-border) !important; }
+        .divide-brand-border > :not([hidden]) ~ :not([hidden]) { border-color: var(--brand-border) !important; }
+        .text-brand-accent { color: var(--brand-accent) !important; }
+        .border-brand-accent { border-color: var(--brand-accent) !important; }
+        .focus\:border-brand-accent:focus { border-color: var(--brand-accent) !important; }
+        .bg-brand-accent {
+            background-color: var(--brand-accent) !important;
+            color: var(--brand-accent-ink) !important;
+        }
+        .hover\:bg-brand-accentHover:hover { background-color: var(--brand-accent-hover) !important; }
+
+        .text-white, .text-slate-100 { color: var(--ink-primary) !important; }
+        .text-slate-200, .text-slate-300 { color: var(--ink-secondary) !important; }
+        .text-slate-400, .text-slate-500 { color: var(--ink-muted) !important; }
+        .bg-slate-900 { background-color: var(--brand-header) !important; }
+        .bg-slate-700 {
+            background-color: var(--btn-sec-bg) !important;
+            border: 1px solid var(--btn-sec-border) !important;
+            color: var(--ink-primary) !important;
+        }
+        .hover\:bg-slate-600:hover { background-color: var(--btn-sec-hover) !important; }
+        .hover\:bg-slate-800\/50:hover { background-color: var(--row-hover) !important; }
+        .shadow-lg { box-shadow: var(--shadow-card) !important; }
+        kbd.bg-slate-700 {
+            background-color: var(--kbd-bg) !important;
+            color: var(--kbd-ink) !important;
+            border-color: var(--brand-border) !important;
+        }
+        .bg-brand-accent.text-slate-900 { color: var(--brand-accent-ink) !important; }
+        [data-theme="light"] input,
+        [data-theme="light"] select { color-scheme: light; }
+        [data-theme="dark"] input,
+        [data-theme="dark"] select { color-scheme: dark; }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--brand-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--brand-border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+        .table-focus:focus { outline: 2px solid var(--brand-accent); outline-offset: -2px; }
+    </style>
+</head>
+<body class="bg-brand-bg text-slate-100 min-h-screen p-4 md:p-8 font-sans antialiased">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- 헤더 -->
+        <header class="flex justify-between items-center pb-4 border-b border-brand-border">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Cell 효율 Mixing 최적화 시스템</h1>
+                <p class="text-sm text-slate-400 mt-1">결과 표 클릭 후 Ctrl+C 선택 시 전체 복사 가능</p>
+            </div>
+        </header>
+
+        <!-- 1. 상단 요약 현황 카드 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-brand-card border border-brand-border rounded-xl p-5 shadow-lg">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">입력 항목 수</div>
+                <div id="cardInputCount" class="text-3xl font-extrabold text-brand-accent mt-2">0 <span class="text-base font-normal text-slate-400">개</span></div>
+            </div>
+            <div class="bg-brand-card border border-brand-border rounded-xl p-5 shadow-lg">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">총 보유 셀 수</div>
+                <div id="cardTotalQty" class="text-3xl font-extrabold text-brand-accent mt-2">0 <span class="text-base font-normal text-slate-400">개</span></div>
+            </div>
+            <div class="bg-brand-card border border-brand-border rounded-xl p-5 shadow-lg">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">투입 가능 셀 수</div>
+                <div id="cardProdQty" class="text-3xl font-extrabold text-brand-accent mt-2">0 <span class="text-base font-normal text-slate-400">개</span></div>
+            </div>
+            <div class="bg-brand-card border border-brand-border rounded-xl p-5 shadow-lg">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">잔량 셀 수</div>
+                <div id="cardRemainQty" class="text-3xl font-extrabold text-brand-accent mt-2">0 <span class="text-base font-normal text-slate-400">개</span></div>
+            </div>
+        </section>
+
+        <!-- 2. 파라미터 설정 및 컨트롤 패널 -->
+        <section class="bg-brand-card border border-brand-border rounded-xl p-6 shadow-lg">
+            <h2 class="text-lg font-bold text-white mb-4 border-l-4 border-brand-accent pl-3">목표 효율 및 연산 설정</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">목표 Min 혼합 효율 (%)</label>
+                    <input type="number" id="minEff" step="0.01" value="23.7" class="w-full bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-accent" oninput="saveConfig()">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">목표 Max 혼합 효율 (%)</label>
+                    <input type="number" id="maxEff" step="0.01" value="23.8" class="w-full bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-accent" oninput="saveConfig()">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">단일 투입 기준 효율 (%)</label>
+                    <input type="number" id="singleEff" step="0.01" value="23.7" class="w-full bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-accent" oninput="saveConfig()">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">모듈당 셀 수량 (개)</label>
+                    <input type="number" id="cellsPerModule" value="78" class="w-full bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-accent" oninput="saveConfig()">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">혼합 비율 옵션</label>
+                    <select id="ratioOption" class="w-full bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-accent" onchange="saveConfig()">
+                        <option value="low_base">저효율(1:N)</option>
+                        <option value="high_base">고효율(1:N)</option>
+                        <option value="all" selected>전체 허용</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">매칭 옵션</label>
+                    <select id="matchOption" class="w-full bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-white focus:outline-none focus:border-brand-accent" onchange="saveConfig()">
+                        <option value="low_first" selected>저효율 소진 우선</option>
+                        <option value="high_first">고효율 소진 우선</option>
+                        <option value="max_stock">재고소진 우선 (Max 제한 없음)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 데이터 입력 섹션 -->
+        <section class="bg-brand-card border border-brand-border rounded-xl p-6 shadow-lg">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white border-l-4 border-brand-accent pl-3">보유 Cell 데이터 입력</h2>
+                    <p class="text-xs text-slate-400 mt-1">엑셀에서 셀을 복사한 뒤 표 아무 곳이나 클릭하고 Ctrl+V를 누르세요.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="addRow()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg border border-slate-600 font-medium">행 추가</button>
+                    <button onclick="deleteSelectedRows()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg border border-slate-600 font-medium">선택 삭제</button>
+                    <button onclick="resetData()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs rounded-lg border border-slate-600 font-medium">초기화</button>
+                    <button onclick="runOptimization()" class="px-5 py-1.5 bg-brand-accent hover:bg-brand-accentHover text-slate-900 text-sm font-bold rounded-lg shadow-md transition-colors">▶ 최적화 실행</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-brand-border rounded-lg" id="tableContainer" tabindex="0">
+                <table class="w-full text-sm text-left text-slate-300">
+                    <thead class="text-xs text-slate-400 uppercase bg-slate-900 border-b border-brand-border sticky top-0">
+                        <tr>
+                            <th scope="col" class="p-3 w-10 text-center"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)"></th>
+                            <th scope="col" class="p-3">효율 (%)</th>
+                            <th scope="col" class="p-3">보유량 (개)</th>
+                            <th scope="col" class="p-3 w-20 text-center">작업</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inputTableBody" class="divide-y divide-brand-border bg-brand-card">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. 최적화 매칭 결과 섹션 -->
+        <section class="bg-brand-card border border-brand-border rounded-xl p-6 shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white border-l-4 border-brand-accent pl-3">최적화 매칭 결과</h2>
+                    <p class="text-xs text-slate-400 mt-1">표 클릭 후 <kbd class="px-1 py-0.5 bg-slate-700 rounded text-amber-300">Ctrl+C</kbd> 입력 시 전체 매칭 결과가 복사됩니다.</p>
+                </div>
+                <button onclick="downloadCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    엑셀 다운로드 (CSV)
+                </button>
+            </div>
+
+            <div class="overflow-x-auto border border-brand-border rounded-lg table-focus min-h-[250px]" id="resultTableContainer" tabindex="0">
+                <table class="w-full text-sm text-left text-slate-300" id="resultTable">
+                    <thead class="text-xs text-slate-400 font-semibold bg-slate-900 border-b border-brand-border sticky top-0">
+                        <tr>
+                            <th scope="col" class="p-3.5">구분/유형</th>
+                            <th scope="col" class="p-3.5">고효율 (%)</th>
+                            <th scope="col" class="p-3.5">고효율 수량</th>
+                            <th scope="col" class="p-3.5">저효율 (%)</th>
+                            <th scope="col" class="p-3.5">저효율 수량</th>
+                            <th scope="col" class="p-3.5">혼합 비율 (고:저)</th>
+                            <th scope="col" class="p-3.5 text-brand-accent">혼합 효율 (%)</th>
+                            <th scope="col" class="p-3.5">총 투입수</th>
+                            <th scope="col" class="p-3.5">모듈수</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultTableBody" class="divide-y divide-brand-border bg-brand-card">
+                        <tr>
+                            <td colspan="9" class="p-6 text-center text-slate-500">데이터 입력 후 [▶ 최적화 실행] 버튼을 클릭하세요.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 5. 잔량 Cell 현황 섹션 -->
+        <section class="bg-brand-card border border-brand-border rounded-xl p-6 shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white border-l-4 border-brand-accent pl-3 flex items-center gap-2">
+                        잔량 Cell 현황 (효율별)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">표 클릭 후 <kbd class="px-1 py-0.5 bg-slate-700 rounded text-amber-300">Ctrl+C</kbd> 입력 시 전체 잔량 현황이 복사됩니다.</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border border-brand-border rounded-lg table-focus" id="remainTableContainer" tabindex="0">
+                <table class="w-full text-sm text-left text-slate-300" id="remainTable">
+                    <thead class="text-xs text-slate-400 font-semibold bg-slate-900 border-b border-brand-border sticky top-0">
+                        <tr>
+                            <th scope="col" class="p-3">효율 (%)</th>
+                            <th scope="col" class="p-3">초기 수량 (개)</th>
+                            <th scope="col" class="p-3">사용 수량 (개)</th>
+                            <th scope="col" class="p-3 text-brand-accent">잔여 수량 (개)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="remainTableBody" class="divide-y divide-brand-border bg-brand-card">
+                        <tr>
+                            <td colspan="4" class="p-4 text-center text-slate-500">최적화 실행 시 잔량 현황이 표시됩니다.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 이동된 요약 정보 바 -->
+            <div class="mt-4 pt-3 border-t border-brand-border/60 text-sm font-semibold text-slate-200 tracking-wide flex items-center">
+                <span>총 보유 셀 수: <span id="summaryTotal" class="text-white">0</span>개</span>
+                <span class="mx-3 text-slate-500 font-normal">|</span>
+                <span>투입 가능 셀 수: <span id="summaryProd" class="text-white">0</span>개</span>
+                <span class="mx-3 text-slate-500 font-normal">|</span>
+                <span>잔량 셀 수: <span id="summaryRemain" class="text-white">0</span>개</span>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- 스크립트 로직 -->
+    <script>
+        let resultDataStore = [];
+        let remainStocksStore = [];
+
+        const defaultSampleData = [
+            { eff: 23.20, qty: 10000 },
+            { eff: 23.30, qty: 10000 },
+            { eff: 23.40, qty: 10000 },
+            { eff: 23.50, qty: 10000 },
+            { eff: 23.60, qty: 10000 },
+            { eff: 23.70, qty: 100000 },
+            { eff: 23.80, qty: 100000 },
+            { eff: 23.90, qty: 100000 },
+            { eff: 24.00, qty: 100000 }
+        ];
+
+        window.onload = () => {
+            loadConfig();
+            loadInputData();
+            setupPasteEvent();
+            setupCopyEvents();
+        };
+
+        // 데이터 및 설정 저장/복원 로직
+        function saveConfig() {
+            const config = {
+                minEff: document.getElementById('minEff').value,
+                maxEff: document.getElementById('maxEff').value,
+                singleEff: document.getElementById('singleEff').value,
+                cellsPerModule: document.getElementById('cellsPerModule').value,
+                ratioOption: document.getElementById('ratioOption').value,
+                matchOption: document.getElementById('matchOption').value
+            };
+            localStorage.setItem('cellMixing_config', JSON.stringify(config));
+        }
+
+        function loadConfig() {
+            const saved = localStorage.getItem('cellMixing_config');
+            if (saved) {
+                try {
+                    const config = JSON.parse(saved);
+                    if (config.minEff !== undefined) document.getElementById('minEff').value = config.minEff;
+                    if (config.maxEff !== undefined) document.getElementById('maxEff').value = config.maxEff;
+                    if (config.singleEff !== undefined) document.getElementById('singleEff').value = config.singleEff;
+                    if (config.cellsPerModule !== undefined) document.getElementById('cellsPerModule').value = config.cellsPerModule;
+                    if (config.ratioOption !== undefined) document.getElementById('ratioOption').value = config.ratioOption;
+                    if (config.matchOption !== undefined) document.getElementById('matchOption').value = config.matchOption;
+                } catch(e) {}
+            }
+        }
+
+        function saveInputData() {
+            const rows = document.querySelectorAll('#inputTableBody tr');
+            const data = [];
+            rows.forEach(row => {
+                const effVal = row.querySelector('.eff-input').value;
+                const qtyVal = row.querySelector('.qty-input').value;
+                if (effVal !== '' || qtyVal !== '') {
+                    data.push({ eff: effVal, qty: qtyVal });
+                }
+            });
+            localStorage.setItem('cellMixing_inputs', JSON.stringify(data));
+        }
+
+        function loadInputData() {
+            const saved = localStorage.getItem('cellMixing_inputs');
+            document.getElementById('inputTableBody').innerHTML = '';
+            
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if (Array.isArray(data) && data.length > 0) {
+                        data.forEach(d => addRow(d.eff, d.qty, false));
+                        updateSummaryCards();
+                        return;
+                    }
+                } catch(e) {}
+            }
+            
+            // 저장된 데이터가 없는 경우 기본 샘플 로드
+            defaultSampleData.forEach(d => addRow(d.eff, d.qty, false));
+            updateSummaryCards();
+        }
+
+        function addRow(eff = '', qty = '', autoSave = true) {
+            const tbody = document.getElementById('inputTableBody');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-800/50 transition-colors';
+            tr.innerHTML = `
+                <td class="p-3 text-center"><input type="checkbox" class="row-checkbox"></td>
+                <td class="p-2"><input type="number" step="0.01" value="${eff}" placeholder="예: 23.5" class="eff-input w-full bg-brand-bg border border-brand-border rounded px-2 py-1 text-white focus:outline-none focus:border-brand-accent" oninput="updateSummaryCards()"></td>
+                <td class="p-2"><input type="number" value="${qty}" placeholder="예: 10000" class="qty-input w-full bg-brand-bg border border-brand-border rounded px-2 py-1 text-white focus:outline-none focus:border-brand-accent" oninput="updateSummaryCards()"></td>
+                <td class="p-3 text-center"><button onclick="this.closest('tr').remove(); updateSummaryCards();" class="text-rose-400 hover:text-rose-300 text-xs">삭제</button></td>
+            `;
+            tbody.appendChild(tr);
+            if (autoSave) updateSummaryCards();
+        }
+
+        function deleteSelectedRows() {
+            const checkboxes = document.querySelectorAll('.row-checkbox:checked');
+            checkboxes.forEach(cb => cb.closest('tr').remove());
+            document.getElementById('selectAll').checked = false;
+            updateSummaryCards();
+        }
+
+        function toggleSelectAll(master) {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            checkboxes.forEach(cb => cb.checked = master.checked);
+        }
+
+        function resetData() {
+            if (confirm('입력된 모든 셀 데이터와 연산 결과가 초기화됩니다. 계속하시겠습니까?')) {
+                document.getElementById('inputTableBody').innerHTML = '';
+                document.getElementById('resultTableBody').innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500">데이터 입력 후 [▶ 최적화 실행] 버튼을 클릭하세요.</td></tr>`;
+                document.getElementById('remainTableBody').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-500">최적화 실행 시 잔량 현황이 표시됩니다.</td></tr>`;
+                resultDataStore = [];
+                remainStocksStore = [];
+                localStorage.removeItem('cellMixing_inputs');
+                updateSummaryCards();
+            }
+        }
+
+        function getInputs() {
+            const rows = document.querySelectorAll('#inputTableBody tr');
+            const list = [];
+            rows.forEach(row => {
+                const eff = parseFloat(row.querySelector('.eff-input').value);
+                const qty = parseInt(row.querySelector('.qty-input').value, 10);
+                if (!isNaN(eff) && !isNaN(qty) && qty > 0) {
+                    list.push({ eff, qty });
+                }
+            });
+            return list;
+        }
+
+        function updateSummaryCards() {
+            saveInputData();
+            const inputs = getInputs();
+            const totalQty = Math.floor(inputs.reduce((acc, cur) => acc + cur.qty, 0));
+            
+            document.getElementById('cardInputCount').innerHTML = `${inputs.length} <span class="text-base font-normal text-slate-400">개</span>`;
+            document.getElementById('cardTotalQty').innerHTML = `${totalQty.toLocaleString()} <span class="text-base font-normal text-slate-400">개</span>`;
+            
+            let prodQty = 0;
+            if (resultDataStore.length > 0) {
+                prodQty = Math.floor(resultDataStore.reduce((acc, cur) => acc + cur.totalQty, 0));
+            }
+            const remainQty = Math.floor(totalQty - prodQty);
+
+            if (resultDataStore.length === 0) {
+                document.getElementById('cardProdQty').innerHTML = `0 <span class="text-base font-normal text-slate-400">개</span>`;
+                document.getElementById('cardRemainQty').innerHTML = `${totalQty.toLocaleString()} <span class="text-base font-normal text-slate-400">개</span>`;
+            }
+
+            document.getElementById('summaryTotal').innerText = totalQty.toLocaleString();
+            document.getElementById('summaryProd').innerText = prodQty.toLocaleString();
+            document.getElementById('summaryRemain').innerText = remainQty.toLocaleString();
+        }
+
+        function setupPasteEvent() {
+            const container = document.getElementById('tableContainer');
+            container.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const pasteData = (e.clipboardData || window.clipboardData).getData('text');
+                if (!pasteData) return;
+
+                const lines = pasteData.trim().split(/\r\n|\n|\r/);
+                lines.forEach(line => {
+                    const cols = line.split('\t');
+                    if (cols.length >= 2) {
+                        const eff = parseFloat(cols[0].replace(/[^0-9.]/g, ''));
+                        const qty = parseInt(cols[1].replace(/[^0-9]/g, ''), 10);
+                        if (!isNaN(eff) && !isNaN(qty)) {
+                            addRow(eff, qty, false);
+                        }
+                    }
+                });
+                updateSummaryCards();
+            });
+        }
+
+        function setupCopyEvents() {
+            const bindTableCopy = (containerId, tableId) => {
+                const container = document.getElementById(containerId);
+                container.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+                        const table = document.getElementById(tableId);
+                        if (!table) return;
+
+                        let textData = '';
+                        const rows = table.querySelectorAll('tr');
+                        
+                        rows.forEach(row => {
+                            const cells = row.querySelectorAll('th, td');
+                            const rowText = Array.from(cells).map(cell => cell.innerText.trim()).join('\t');
+                            if (rowText.length > 0) {
+                                textData += rowText + '\n';
+                            }
+                        });
+
+                        if (textData.trim()) {
+                            e.preventDefault();
+                            navigator.clipboard.writeText(textData.trim()).then(() => {
+                                alert('표 전체 내용이 클립보드에 복사되었습니다. (엑셀에 붙여넣기 가능)');
+                            });
+                        }
+                    }
+                });
+            };
+
+            bindTableCopy('resultTableContainer', 'resultTable');
+            bindTableCopy('remainTableContainer', 'remainTable');
+        }
+
+        function runOptimization() {
+            const inputs = getInputs();
+            if (inputs.length === 0) {
+                alert('효율 및 수량 데이터를 입력해 주세요.');
+                return;
+            }
+            if (typeof solver === 'undefined') {
+                alert('LP 솔버 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+                return;
+            }
+
+            const minEff = parseFloat(document.getElementById('minEff').value);
+            const maxEff = parseFloat(document.getElementById('maxEff').value);
+            const singleEff = parseFloat(document.getElementById('singleEff').value);
+            const cellsPerMod = parseInt(document.getElementById('cellsPerModule').value, 10) || 78;
+            const ratioOption = document.getElementById('ratioOption').value;
+            const matchOption = document.getElementById('matchOption').value;
+
+            const stockMap = {};
+            inputs.forEach(item => {
+                stockMap[item.eff] = (stockMap[item.eff] || 0) + item.qty;
+            });
+
+            let stocks = Object.keys(stockMap).map(e => ({ eff: parseFloat(e), initialQty: stockMap[e], qty: stockMap[e] }));
+            const results = [];
+
+            // 1단계: 지정한 '단일 투입 기준 효율'과 정확히 일치하는 셀 단독 투입
+            stocks.forEach(item => {
+                if (Math.abs(item.eff - singleEff) < 0.0001 && item.qty > 0) {
+                    const usedQty = Math.floor(item.qty);
+                    results.push({
+                        type: '단독 투입',
+                        highEffStr: item.eff.toFixed(2) + '%',
+                        highQty: usedQty,
+                        lowEffStr: '-',
+                        lowQty: 0,
+                        ratioStr: '단독',
+                        mixEff: item.eff,
+                        totalQty: usedQty,
+                        modules: Math.floor(usedQty / cellsPerMod)
+                    });
+                    item.qty = 0;
+                }
+            });
+
+            // 비율 리스트 구성 (고:저)
+            let baseRatios = [];
+            if (ratioOption === 'high_base') {
+                baseRatios = [
+                    { rHigh: 1, rLow: 1, label: '1:1' },
+                    { rHigh: 1, rLow: 2, label: '1:2' },
+                    { rHigh: 1, rLow: 3, label: '1:3' },
+                    { rHigh: 1, rLow: 4, label: '1:4' },
+                    { rHigh: 1, rLow: 5, label: '1:5' }
+                ];
+            } else if (ratioOption === 'low_base') {
+                baseRatios = [
+                    { rHigh: 1, rLow: 1, label: '1:1' },
+                    { rHigh: 2, rLow: 1, label: '2:1' },
+                    { rHigh: 3, rLow: 1, label: '3:1' },
+                    { rHigh: 4, rLow: 1, label: '4:1' },
+                    { rHigh: 5, rLow: 1, label: '5:1' }
+                ];
+            } else {
+                baseRatios = [
+                    { rHigh: 1, rLow: 1, label: '1:1' },
+                    { rHigh: 2, rLow: 1, label: '2:1' },
+                    { rHigh: 3, rLow: 1, label: '3:1' },
+                    { rHigh: 4, rLow: 1, label: '4:1' },
+                    { rHigh: 5, rLow: 1, label: '5:1' },
+                    { rHigh: 1, rLow: 2, label: '1:2' },
+                    { rHigh: 1, rLow: 3, label: '1:3' },
+                    { rHigh: 1, rLow: 4, label: '1:4' },
+                    { rHigh: 1, rLow: 5, label: '1:5' }
+                ];
+            }
+
+            // ============================================================
+            // 2단계: 선형계획법(LP) 기반 전역 최적 혼합
+            // 기존 그리디(순차 매칭) 방식 대신, 가능한 모든 (효율쌍 × 비율)
+            // 조합을 변수로 하는 LP 모델을 세워 "총 투입 가능 수량 최대화"를
+            // 한 번에 계산합니다. → 순서에 따라 결과가 달라지던 문제 해소,
+            // 항상 이론상 최대 투입량(전역 최적해)을 보장합니다.
+            // (javascript-lp-solver, Dantzig 심플렉스 기반)
+            // ============================================================
+            let remainStocks = stocks.filter(s => s.qty > 0);
+
+            if (remainStocks.length >= 2) {
+                const effs = remainStocks.map(s => s.eff);
+                const globalMaxEff = Math.max(...effs);
+                const globalMinEff = Math.min(...effs);
+                // 그리디 버전의 '저효율/고효율 소진 우선' 옵션을 재현하기 위한
+                // 미세 가중치. 주 목적(총 투입량 최대화)의 결과를 절대
+                // 역전시키지 않을 만큼 작은 값(EPS)만 부여해 동점 상황에서만
+                // 우선순위가 반영되도록 함.
+                const EPS = 1e-6;
+
+                const variables = {};
+                const constraints = {};
+                remainStocks.forEach((s, idx) => {
+                    s._id = idx;
+                    constraints['c' + idx] = { max: s.qty }; // 각 효율별 보유량 = 공급 제약
+                });
+
+                for (let i = 0; i < remainStocks.length; i++) {
+                    for (let j = i + 1; j < remainStocks.length; j++) {
+                        const a = remainStocks[i], b = remainStocks[j];
+                        if (a.eff === b.eff) continue;
+                        const low = a.eff < b.eff ? a : b;
+                        const high = a.eff < b.eff ? b : a;
+
+                        baseRatios.forEach((r, k) => {
+                            const mixEff = ((high.eff * r.rHigh) + (low.eff * r.rLow)) / (r.rHigh + r.rLow);
+                            const feasible = (matchOption === 'max_stock')
+                                ? (mixEff >= minEff - 0.0001)
+                                : (mixEff >= minEff - 0.0001 && mixEff <= maxEff + 0.0001);
+                            if (!feasible) return;
+
+                            let prio = 0;
+                            if (matchOption === 'low_first') {
+                                prio = (globalMaxEff - low.eff) * r.rLow + (globalMaxEff - high.eff) * r.rHigh;
+                            } else if (matchOption === 'high_first') {
+                                prio = (high.eff - globalMinEff) * r.rHigh + (low.eff - globalMinEff) * r.rLow;
+                            }
+
+                            // 변수 v{i}_{j}_{k} = 해당 효율쌍(i,j)을 비율 k로 섞는
+                            // "배치(batch)" 개수. 실제 투입량 = 배치 × 비율
+                            const varName = 'v' + i + '_' + j + '_' + k;
+                            const v = { obj: (r.rHigh + r.rLow) + EPS * prio };
+                            v['c' + low._id] = r.rLow;
+                            v['c' + high._id] = r.rHigh;
+                            variables[varName] = v;
+                        });
+                    }
+                }
+
+                if (Object.keys(variables).length > 0) {
+                    const model = {
+                        optimize: 'obj',
+                        opType: 'max',
+                        constraints: constraints,
+                        variables: variables
+                    };
+                    const solution = solver.Solve(model);
+
+                    Object.keys(variables).forEach(varName => {
+                        const batches = Math.floor((solution[varName] || 0) + 1e-6);
+                        if (batches <= 0) return;
+                        const parts = varName.substring(1).split('_');
+                        const i = parseInt(parts[0], 10), j = parseInt(parts[1], 10), k = parseInt(parts[2], 10);
+                        const a = remainStocks[i], b = remainStocks[j], r = baseRatios[k];
+                        const low = a.eff < b.eff ? a : b;
+                        const high = a.eff < b.eff ? b : a;
+
+                        const usedLow = batches * r.rLow;
+                        const usedHigh = batches * r.rHigh;
+                        if (usedLow > low.qty || usedHigh > high.qty) return; // 안전장치(중복 소진 방지)
+                        const totalUsed = usedLow + usedHigh;
+                        const actualMixEff = ((low.eff * usedLow) + (high.eff * usedHigh)) / totalUsed;
+
+                        results.push({
+                            type: `혼합 (${r.label})`,
+                            highEffStr: high.eff.toFixed(2) + '%',
+                            highQty: usedHigh,
+                            lowEffStr: low.eff.toFixed(2) + '%',
+                            lowQty: usedLow,
+                            ratioStr: r.label,
+                            mixEff: actualMixEff,
+                            totalQty: totalUsed,
+                            modules: Math.floor(totalUsed / cellsPerMod)
+                        });
+
+                        low.qty -= usedLow;
+                        high.qty -= usedHigh;
+                    });
+                }
+            }
+
+            resultDataStore = results;
+            remainStocksStore = stocks.sort((a, b) => a.eff - b.eff);
+            renderResults();
+        }
+
+        function renderResults() {
+            const tbody = document.getElementById('resultTableBody');
+            tbody.innerHTML = '';
+
+            if (resultDataStore.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500">조건을 만족하는 최적 배합을 찾지 못했거나 입력 수량이 부족합니다.</td></tr>`;
+                renderRemainTable();
+                updateSummaryCards();
+                return;
+            }
+
+            let totalProdQty = 0;
+
+            resultDataStore.forEach(res => {
+                totalProdQty += res.totalQty;
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-800/50 transition-colors border-b border-brand-border';
+                tr.innerHTML = `
+                    <td class="p-3.5 font-bold text-white">${res.type}</td>
+                    <td class="p-3.5 text-slate-200">${res.highEffStr}</td>
+                    <td class="p-3.5 text-slate-200">${res.highQty.toLocaleString()}</td>
+                    <td class="p-3.5 text-slate-200">${res.lowEffStr}</td>
+                    <td class="p-3.5 text-slate-200">${res.lowQty > 0 ? res.lowQty.toLocaleString() : '-'}</td>
+                    <td class="p-3.5 text-slate-300">${res.ratioStr}</td>
+                    <td class="p-3.5 font-bold text-brand-accent">${res.mixEff.toFixed(2)}%</td>
+                    <td class="p-3.5 font-bold text-white">${res.totalQty.toLocaleString()}</td>
+                    <td class="p-3.5 font-bold text-white">${res.modules.toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const inputs = getInputs();
+            const grandTotal = Math.floor(inputs.reduce((acc, cur) => acc + cur.qty, 0));
+            const remain = grandTotal - Math.floor(totalProdQty);
+
+            document.getElementById('cardProdQty').innerHTML = `${Math.floor(totalProdQty).toLocaleString()} <span class="text-base font-normal text-slate-400">개</span>`;
+            document.getElementById('cardRemainQty').innerHTML = `${remain.toLocaleString()} <span class="text-base font-normal text-slate-400">개</span>`;
+
+            renderRemainTable();
+            updateSummaryCards();
+        }
+
+        function renderRemainTable() {
+            const tbody = document.getElementById('remainTableBody');
+            tbody.innerHTML = '';
+
+            if (remainStocksStore.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-slate-500">잔량 데이터가 없습니다.</td></tr>`;
+                return;
+            }
+
+            remainStocksStore.forEach(s => {
+                const used = Math.floor(s.initialQty - s.qty);
+                const remainQty = Math.floor(s.qty);
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-800/50 transition-colors border-b border-brand-border';
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-white">${s.eff.toFixed(2)}%</td>
+                    <td class="p-3 text-slate-300">${s.initialQty.toLocaleString()}</td>
+                    <td class="p-3 text-slate-300">${used.toLocaleString()}</td>
+                    <td class="p-3 font-bold text-brand-accent">${remainQty.toLocaleString()}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function downloadCSV() {
+            if (resultDataStore.length === 0) {
+                alert('다운로드할 결과 데이터가 없습니다.');
+                return;
+            }
+
+            let csv = '\uFEFF';
+            csv += '[최적화 매칭 결과]\n';
+            csv += '구분/유형,고효율(%),고효율 수량,저효율(%),저효율 수량,혼합 비율(고:저),혼합 효율(%),총 투입수,모듈수\n';
+
+            resultDataStore.forEach(r => {
+                csv += `"${r.type}","${r.highEffStr}","${r.highQty}","${r.lowEffStr}","${r.lowQty > 0 ? r.lowQty : '-'}","${r.ratioStr}",${r.mixEff.toFixed(2)},${r.totalQty},${r.modules}\n`;
+            });
+
+            csv += '\n[잔량 Cell 현황]\n';
+            csv += '효율(%),초기 수량,사용 수량,잔여 수량\n';
+            remainStocksStore.forEach(s => {
+                const remainQty = Math.floor(s.qty);
+                const usedQty = Math.floor(s.initialQty - remainQty);
+                csv += `${s.eff.toFixed(2)},${s.initialQty},${usedQty},${remainQty}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', `Cell_Mixing_Result_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'qworkflow-theme') {
+                document.documentElement.setAttribute('data-theme', event.data.theme === 'dark' ? 'dark' : 'light');
+            }
+        });
+    </script>
+</body>
+</html>
