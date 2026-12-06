@@ -1,0 +1,4490 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>테스트 플랜 회의록 작성기</title>
+  <style>
+    /* 밝음 화면 색상 기준 */
+    :root {
+      --app-bg: #F3F6FA;
+      --card-bg: #FFFFFF;
+      --subtle-bg: #F8FAFC;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border-color: #E2E8F0;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-text: #FFFFFF;
+      --ok-bg: #D1FAE5;
+      --ok-text: #10B981;
+      --warn-bg: #FEF3C7;
+      --warn-text: #F59E0B;
+      --err-bg: #FEE2E2;
+      --err-text: #EF4444;
+    }
+
+    /* 어두움 화면 색상 기준 */
+    body.dark-mode {
+      --app-bg: #0B111E;
+      --card-bg: #151E2E;
+      --subtle-bg: #192436;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --border-color: #233047;
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --accent: #38BDF8;
+      --accent-hover: #0EA5E9;
+      --accent-text: #0B111E;
+      --ok-bg: rgba(52, 211, 153, 0.15);
+      --ok-text: #34D399;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --warn-text: #FBBF24;
+      --err-bg: rgba(248, 113, 113, 0.15);
+      --err-text: #F87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--app-bg);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 상단 바 */
+    .topbar {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 빈칸 치환 스위치 */
+    .mask-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--subtle-bg);
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .mask-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--border-color);
+      position: relative;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.18s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    .mask-switch input:checked + .switch-track {
+      background: var(--accent);
+    }
+
+    .mask-switch input:checked + .switch-track .switch-thumb {
+      transform: translateX(16px);
+    }
+
+    /* 버튼 및 입력 공통 */
+    .btn {
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--subtle-bg);
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--err-text);
+      background: var(--err-bg);
+      border-color: transparent;
+    }
+
+    .btn-danger:hover {
+      border-color: var(--err-text);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text-main);
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 8px 10px;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--card-bg);
+    }
+
+    .xlsx-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheet-select-wrap {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sheet-select-wrap.show {
+      display: inline-flex;
+    }
+
+    .sheet-select-wrap label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .sheet-select-wrap select {
+      width: auto;
+      min-width: 150px;
+      padding: 6px 9px;
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    /* 카드 */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+      padding: 14px 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-header.is-collapsed {
+      margin-bottom: 0;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 접이식 영역 */
+    details.panel-details > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    details.panel-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .summary-hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .paste-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 2단 작업 영역 */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* 왼쪽 안건 목록 */
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 700px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .agenda-item {
+      width: 100%;
+      text-align: left;
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .agenda-item:hover {
+      border-color: var(--accent);
+    }
+
+    .agenda-item.active {
+      background: var(--card-bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+    }
+
+    .agenda-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .agenda-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .agenda-name {
+      font-size: 13px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    /* 상태 표시 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge-line {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+
+    /* 오른쪽 편집 영역 */
+    .editor-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .auto-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .line-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .line-skip-check {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 16px;
+      height: 16px;
+      margin: 0 2px;
+    }
+
+    .line-row.is-skipped input[type="text"] {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .week-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--subtle-bg);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .week-field input[type="text"] {
+      width: 84px;
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: var(--card-bg);
+    }
+
+    .line-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .section-divider {
+      height: 1px;
+      background: var(--border-color);
+      margin: 14px 0;
+    }
+
+    .preview-box {
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 12px 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.65;
+      min-height: 132px;
+    }
+
+    /* 19개 목록 값 표 */
+    .raw-fields-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .raw-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .raw-field.wide {
+      grid-column: span 3;
+    }
+
+    .raw-field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* 하단 전체 회의내용 미리보기 */
+    .minutes-sheet {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      overflow: hidden;
+      background: var(--subtle-bg);
+    }
+
+    .minutes-sheet-meta-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px minmax(120px, 220px);
+      align-items: stretch;
+    }
+
+    .minutes-sheet-sublabel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text-main);
+      background: var(--card-bg);
+      border-left: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      padding: 8px 10px;
+    }
+
+    .minutes-sheet-value {
+      padding: 8px 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.55;
+      display: flex;
+      align-items: center;
+    }
+
+    .minutes-sheet-value.is-title {
+      font-weight: 800;
+    }
+
+    .minutes-sheet-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text-main);
+      background: var(--card-bg);
+      border-right: 1px solid var(--border-color);
+      padding: 12px;
+    }
+
+    .minutes-sheet-body {
+      padding: 14px 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.65;
+      min-height: 220px;
+      outline: none;
+    }
+
+    .minutes-sheet-body:focus {
+      background: var(--card-bg);
+    }
+
+    .minutes-sheet-row-divider {
+      grid-column: 1 / -1;
+      height: 1px;
+      background: var(--border-color);
+    }
+
+    .minutes-sheet-followup {
+      min-height: 84px;
+    }
+
+    /* 녹음 분석 검토 영역 */
+    .import-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .import-sections[hidden] {
+      display: none;
+    }
+
+    .meeting-meta-panel {
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      background: var(--subtle-bg);
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .meeting-meta-panel[hidden],
+    .minutes-sheet[hidden] {
+      display: none;
+    }
+
+    .meeting-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .meeting-date-inputs {
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .meeting-title-readonly {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .attendee-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .attendee-group {
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      background: var(--card-bg);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .attendee-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .attendee-team-name {
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .attendee-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .attendee-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--subtle-bg);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .attendee-chip button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .attendee-chip button:hover {
+      color: var(--err-text);
+    }
+
+    .attendee-inline-add {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .attendee-inline-add input[type="text"] {
+      background: var(--subtle-bg);
+      padding: 6px 9px;
+    }
+
+    .import-subbox {
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      background: var(--subtle-bg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .import-subbox-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .import-subbox textarea {
+      background: var(--card-bg);
+      max-height: 220px;
+    }
+
+    .audio-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .audio-proposal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .audio-proposal {
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--subtle-bg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .audio-proposal-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .audio-proposal-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .audio-proposal-check input {
+      accent-color: var(--accent);
+    }
+
+    .audio-diff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .transcript-box {
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    /* 전체 내용 미리보기 탭 */
+    .preview-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--subtle-bg);
+      margin-bottom: 10px;
+    }
+
+    .preview-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preview-tab.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* API 키 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1200;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 알림 띠 */
+    .notice-bar {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: var(--card-shadow);
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 1000;
+    }
+
+    .notice-bar.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .agenda-list {
+        max-height: 300px;
+      }
+
+      .raw-fields-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .raw-field.wide {
+        grid-column: span 2;
+      }
+
+      .meeting-meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 10px 10px 24px;
+      }
+
+      .line-row {
+        grid-template-columns: 1fr auto auto;
+        gap: 6px;
+      }
+
+      .line-row .line-label {
+        grid-column: 1 / -1;
+      }
+
+      .minutes-sheet {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+
+      .minutes-sheet-meta-split {
+        grid-template-columns: 1fr;
+      }
+
+      .minutes-sheet-sublabel {
+        justify-content: flex-start;
+        border-left: none;
+        border-right: none;
+        border-top: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .minutes-sheet-label {
+        justify-content: flex-start;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .raw-fields-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .raw-field.wide {
+        grid-column: span 1;
+      }
+
+      .meeting-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <div class="app-shell">
+    <!-- 상단 바 -->
+    <header class="topbar">
+      <div class="brand-block">
+        <h1 class="brand-title">테스트 플랜 회의록 작성기</h1>
+        <p class="brand-sub">엑셀 첨부 → 1~5째 줄 자동 정리 → 6째 줄부터 회의 메모 추가 → 전체 확인·엑셀 저장</p>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="week-field" for="weekCodeInput">
+          <span>주차</span>
+          <input type="text" id="weekCodeInput" placeholder="CW50">
+        </label>
+
+        <label class="mask-switch" title="담당자, 자재 번호, 수량, 계획일시, 실행일시, 출하일을 빈칸 표기로 바꿉니다.">
+          <input type="checkbox" id="maskToggle">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span>빈칸 치환</span>
+        </label>
+
+        <button type="button" class="btn" id="openApiKeyModalBtn">API 키: 미설정</button>
+        <input type="file" id="restoreBackupInput" accept=".json,application/json" hidden="">
+        <button type="button" class="btn" id="backupJsonBtn">백업</button>
+        <button type="button" class="btn" id="restoreJsonBtn">복원</button>
+        <button type="button" class="btn" id="themeToggleBtn">라이트 모드</button>
+      </div>
+    </header>
+
+    <!-- 엑셀 첨부 영역 -->
+    <section class="card">
+      <div class="card-header" id="importCardHeader">
+        <div>
+          <h2 class="card-title">테스트 플랜 엑셀 첨부</h2>
+          <p class="card-desc">입력 양식(.xlsx)을 첨부해 안건 목록을 불러옵니다.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="exportTemplateBtn">입력 양식(.xlsx) 내보내기</button>
+          <button type="button" class="btn" id="toggleImportCardBtn" aria-expanded="true">접기</button>
+        </div>
+      </div>
+      <div id="importCardBody" class="import-sections">
+        <div class="import-subbox">
+          <div class="import-subbox-label">1. 엑셀 불러오기</div>
+          <div class="paste-actions">
+            <div class="xlsx-toolbar">
+              <input type="file" id="xlsxFileInput" accept=".xlsx" hidden="">
+              <button type="button" class="btn btn-primary" id="attachXlsxBtn">엑셀 파일 첨부(.xlsx)</button>
+              <div class="sheet-select-wrap" id="sheetSelectWrap">
+                <label for="sheetSelect">시트 선택</label>
+                <select id="sheetSelect"></select>
+              </div>
+              <span class="card-desc" id="xlsxFileName">첨부된 파일 없음</span>
+            </div>
+            <div class="btn-row">
+              <span class="card-desc" id="parseSummary">아직 불러온 안건이 없습니다.</span>
+              <button type="button" class="btn" id="clearAllBtn">초기화</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="import-subbox">
+          <div class="import-subbox-label">2. 녹음 전사 (API)</div>
+          <div class="xlsx-toolbar">
+            <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden="">
+            <button type="button" class="btn btn-primary" id="attachAudioBtn">녹음 파일 첨부</button>
+            <button type="button" class="btn" id="analyzeAudioBtn" disabled="">전사 및 반영안 생성</button>
+            <span class="card-desc" id="audioFileName">첨부된 녹음 없음 (.m4a, .mp3, .wav)</span>
+          </div>
+        </div>
+
+        <div class="import-subbox">
+          <label class="import-subbox-label" for="pastedTranscriptInput">3. 전사 텍스트 붙여넣기 (로컬 · 번호 '1. ...' + 하위 ' - ...')</label>
+          <textarea id="pastedTranscriptInput" rows="4" placeholder="회의록 양식으로 정리된 전사 텍스트를 붙여넣으세요."></textarea>
+          <div class="paste-actions">
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="analyzePastedBtn" disabled="">붙여넣은 텍스트 반영안 생성</button>
+              <button type="button" class="btn" id="clearPastedBtn" disabled="">초기화</button>
+            </div>
+            <span class="card-desc" id="audioStatus">안건 전체 문맥을 보고 1~5째 줄 수정·메모·신규 안건을 제안합니다.</span>
+          </div>
+        </div>
+
+        <div id="audioReviewArea" hidden="">
+          <div class="section-divider" style="margin:4px 0 10px;"></div>
+          <div class="paste-actions" style="margin-bottom:8px;">
+            <span class="card-desc" id="audioReviewSummary">검토 후 필요한 항목만 반영하세요.</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-primary" id="applyAudioProposalsBtn">선택 항목 반영</button>
+              <button type="button" class="btn btn-sm" id="dismissAudioProposalsBtn">제안 접기</button>
+            </div>
+          </div>
+          <div id="audioReviewBody">
+            <div class="audio-proposal-list" id="audioProposalList"></div>
+            <details class="panel-details" style="margin-top:8px;">
+              <summary>
+                <span>전사 원문 보기</span>
+                <span class="summary-hint">음성에서 추출한 회의 내용</span>
+              </summary>
+              <div class="transcript-box" id="audioTranscriptBox" style="margin-top:8px;"></div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2단 작업 영역 -->
+    <main class="workspace">
+      <!-- 왼쪽: 안건 목록 -->
+      <aside class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">안건 목록 (<span id="agendaCount">0</span>)</h2>
+            <p class="card-desc">항목을 눌러 회의 내용을 적으세요.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-primary" id="addAgendaBtn">안건 추가</button>
+            <button type="button" class="btn btn-sm btn-danger" id="deleteAgendaBtn">삭제</button>
+          </div>
+        </div>
+
+        <div class="agenda-list" id="agendaList"></div>
+      </aside>
+
+      <!-- 오른쪽: 편집 및 미리보기 -->
+      <section class="editor-stack">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="editorTitle">안건 내용 작성</h2>
+              <p class="card-desc">1~5째 줄은 목록에서 자동 생성되며 필요할 때 바로 고칠 수 있습니다.</p>
+            </div>
+            <button type="button" class="btn btn-sm" id="reapplyAutoBtn">원본 기준 재적용</button>
+          </div>
+
+          <div class="auto-lines">
+            <div class="line-row" id="lineRow1">
+              <label class="line-label" for="autoLine1">1째 줄 · 요약</label>
+              <input type="text" id="autoLine1" placeholder=" 1. 12/7 홍길동 J3 테스트명 120매">
+              <input type="checkbox" class="line-skip-check" id="skipLine1" title="체크 시 이 줄 미적용" aria-label="1째 줄 미적용">
+              <button type="button" class="btn btn-sm" id="applySkipAll1">전체 적용</button>
+            </div>
+            <div class="line-row" id="lineRow2">
+              <label class="line-label" for="autoLine2">2째 줄 · 목적</label>
+              <input type="text" id="autoLine2" placeholder=" - Test 목적">
+              <input type="checkbox" class="line-skip-check" id="skipLine2" title="체크 시 이 줄 미적용" aria-label="2째 줄 미적용">
+              <button type="button" class="btn btn-sm" id="applySkipAll2">전체 적용</button>
+            </div>
+            <div class="line-row" id="lineRow3">
+              <label class="line-label" for="autoLine3">3째 줄 · 내용</label>
+              <input type="text" id="autoLine3" placeholder=" - 내용">
+              <input type="checkbox" class="line-skip-check" id="skipLine3" title="체크 시 이 줄 미적용" aria-label="3째 줄 미적용">
+              <button type="button" class="btn btn-sm" id="applySkipAll3">전체 적용</button>
+            </div>
+            <div class="line-row" id="lineRow4">
+              <label class="line-label" for="autoLine4">4째 줄 · 변경점</label>
+              <input type="text" id="autoLine4" placeholder=" - 변경점">
+              <input type="checkbox" class="line-skip-check" id="skipLine4" title="체크 시 이 줄 미적용" aria-label="4째 줄 미적용">
+              <button type="button" class="btn btn-sm" id="applySkipAll4">전체 적용</button>
+            </div>
+            <div class="line-row" id="lineRow5">
+              <label class="line-label" for="autoLine5">5째 줄 · 자재 준비</label>
+              <input type="text" id="autoLine5" placeholder=" - 자재 준비 여부">
+              <input type="checkbox" class="line-skip-check" id="skipLine5" title="체크 시 이 줄 미적용" aria-label="5째 줄 미적용">
+              <button type="button" class="btn btn-sm" id="applySkipAll5">전체 적용</button>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <div class="raw-field">
+            <label for="manualNotes">6째 줄 이후 직접 입력 (줄바꿈마다 앞에 " - " 자동 부착)</label>
+            <textarea id="manualNotes" rows="5" placeholder="회의 중 논의된 내용, 결정 사항, 후속 조치를 한 줄씩 입력하세요."></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">최종 문단 미리보기</h2>
+              <p class="card-desc">비어 있는 줄은 건너뛰고 깔끔하게 합쳐집니다.</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm" id="copySelectedBtn">선택 안건 복사</button>
+              <button type="button" class="btn btn-sm btn-primary" id="copyAllBtn">전체 안건 복사</button>
+            </div>
+          </div>
+
+          <div class="preview-box" id="selectedPreview">선택된 안건이 없습니다.</div>
+        </div>
+
+        <div class="card">
+          <details class="panel-details" id="rawFieldsPanel">
+            <summary>
+              <span>선택 안건 목록 값 확인·수정 (19개 열)</span>
+              <span class="summary-hint">고친 뒤 "원본 기준 재적용"을 누르면 1~5째 줄에 반영됩니다.</span>
+            </summary>
+            <div class="raw-fields-grid" id="rawFieldsGrid"></div>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단: 전체 내용 미리보기 -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">전체 내용 미리보기</h2>
+          <p class="card-desc">내 작성본·전사 작성본·통합 작성본을 탭별로 보고 복사·내보내기 합니다.</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="refreshMinutesBtn">새로고침</button>
+          <button type="button" class="btn btn-sm btn-primary" id="toggleAgendaGapBtn" aria-pressed="true">안건 사이 줄 띄우기: 켜짐</button>
+          <button type="button" class="btn btn-sm" id="copyFullMinutesBtn">복사</button>
+          <button type="button" class="btn btn-sm" id="exportFullMinutesXlsxBtn">엑셀(.xlsx) 내보내기</button>
+          <button type="button" class="btn btn-sm btn-primary" id="exportMeetingMinutesXlsxBtn">회의록 양식(.xlsx) 내보내기</button>
+        </div>
+      </div>
+
+      <div class="preview-tabs" role="tablist" aria-label="전체 내용 미리보기 탭">
+        <button type="button" class="preview-tab active" id="tabManualBtn" role="tab" aria-selected="true">내 작성본</button>
+        <button type="button" class="preview-tab" id="tabTranscriptBtn" role="tab" aria-selected="false">전사 작성본</button>
+        <button type="button" class="preview-tab" id="tabMergedBtn" role="tab" aria-selected="false">통합 작성본</button>
+        <button type="button" class="preview-tab" id="tabMetaBtn" role="tab" aria-selected="false">기본정보 입력</button>
+      </div>
+
+      <div class="meeting-meta-panel" id="meetingMetaPanel" hidden="">
+        <div class="meeting-meta-grid">
+          <div class="raw-field">
+            <label for="meetingDateInput">일시</label>
+            <div class="meeting-date-inputs">
+              <input type="date" id="meetingDatePicker" aria-label="일시 날짜 선택">
+              <input type="text" id="meetingDateInput" placeholder="2026년 12월 2일(수) 15:00~16:00">
+            </div>
+          </div>
+          <div class="raw-field">
+            <label for="meetingAuthorInput">작성자</label>
+            <input type="text" id="meetingAuthorInput" placeholder="임현수 프로">
+          </div>
+          <div class="raw-field">
+            <label for="meetingLocationInput">장소</label>
+            <input type="text" id="meetingLocationInput" placeholder="진천 2동 2층 JC2212(소회의실)">
+          </div>
+        </div>
+
+        <div class="raw-field">
+          <label>제목 (상단 주차의 CW만 변경)</label>
+          <div class="meeting-title-readonly" id="meetingTitleDisplay">CW00 테스트 플랜 회의</div>
+        </div>
+
+        <div class="raw-field">
+          <div class="paste-actions">
+            <label>참석자 (팀명 이름 · 내 작성본 담당자 자동 반영)</label>
+            <button type="button" class="btn btn-sm" id="syncAttendeesBtn">내 작성본 반영</button>
+          </div>
+          <div class="attendee-inline-add">
+            <input type="text" id="newAttendeeTeamInput" placeholder="새 팀명 입력">
+            <button type="button" class="btn btn-sm btn-primary" id="addAttendeeTeamBtn">팀 추가</button>
+          </div>
+          <div class="attendee-groups" id="attendeeGroups"></div>
+        </div>
+      </div>
+
+      <div class="minutes-sheet" id="minutesSheet">
+        <div class="minutes-sheet-label">일시</div>
+        <div class="minutes-sheet-meta-split">
+          <div class="minutes-sheet-value" id="previewMetaDate"></div>
+          <div class="minutes-sheet-sublabel">작성자</div>
+          <div class="minutes-sheet-value" id="previewMetaAuthor"></div>
+        </div>
+        <div class="minutes-sheet-row-divider"></div>
+        <div class="minutes-sheet-label">장소</div>
+        <div class="minutes-sheet-value" id="previewMetaLocation"></div>
+        <div class="minutes-sheet-row-divider"></div>
+        <div class="minutes-sheet-label">참석자</div>
+        <div class="minutes-sheet-value" id="previewMetaAttendees"></div>
+        <div class="minutes-sheet-row-divider"></div>
+        <div class="minutes-sheet-label">제목</div>
+        <div class="minutes-sheet-value is-title" id="previewMetaTitle"></div>
+        <div class="minutes-sheet-row-divider"></div>
+        <div class="minutes-sheet-label">회의내용</div>
+        <div class="minutes-sheet-body" id="fullMinutesPreview" contenteditable="true" spellcheck="false"></div>
+        <div class="minutes-sheet-row-divider"></div>
+        <div class="minutes-sheet-label">향후 일정 / Follow-up</div>
+        <div class="minutes-sheet-body minutes-sheet-followup" id="followUpPreview" contenteditable="true" spellcheck="false"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Gemini API 키 설정 모달 -->
+  <div class="modal-backdrop" id="apiKeyModal" hidden="" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle">
+    <div class="modal-card">
+      <div class="card-header" style="margin-bottom:0;">
+        <h2 class="card-title" id="apiKeyModalTitle">Gemini API 키 설정</h2>
+        <button type="button" class="btn btn-sm" id="closeApiKeyModalBtn">닫기</button>
+      </div>
+      <p class="card-desc">이 브라우저에 저장되어 다음에도 그대로 쓰입니다. JSON 백업에는 포함되지 않습니다.</p>
+      <input type="password" id="geminiApiKeyInput" placeholder="AIza..." autocomplete="off">
+      <div class="paste-actions">
+        <button type="button" class="btn btn-sm btn-danger" id="clearApiKeyBtn">키 삭제</button>
+        <button type="button" class="btn btn-sm btn-primary" id="saveApiKeyBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice-bar" id="noticeBar" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const THEME_STORAGE_KEY = "test_plan_minutes_theme_v1";
+      const DATA_STORAGE_KEY = "test_plan_minutes_state_v1";
+      const API_KEY_STORAGE_KEY = "test_plan_minutes_gemini_key_v1";
+
+      // 19개 목록 열 정의
+      const LIST_COLUMNS = [
+        "No",
+        "주차",
+        "담당자",
+        "계획일시",
+        "실행일시",
+        "테스트명",
+        "라인",
+        "수량",
+        "유실시간",
+        "내용",
+        "BOM 여부",
+        "Material code",
+        "제품 처리",
+        "출하일",
+        "구분적재",
+        "TEST 오너",
+        "Test 목적",
+        "변경점",
+        "자재 준비 여부"
+      ];
+
+      const WIDE_COLUMNS = new Set(["테스트명", "내용", "Test 목적", "변경점", "자재 준비 여부"]);
+      const SOURCE_23_PICK_INDEXES = [0, 1, 2, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+
+      const INPUT_TEMPLATE_COL_TO_FIELD = {
+        0: "No",
+        1: "주차",
+        2: "담당자",
+        6: "계획일시",
+        7: "실행일시",
+        8: "테스트명",
+        9: "라인",
+        10: "수량",
+        11: "유실시간",
+        13: "내용",
+        14: "BOM 여부",
+        15: "Material code",
+        16: "제품 처리",
+        17: "출하일",
+        18: "구분적재",
+        19: "TEST 오너",
+        20: "Test 목적",
+        21: "변경점",
+        22: "자재 준비 여부"
+      };
+
+      const INPUT_TEMPLATE_HEADER_ROWS = [
+        [
+          "모듈개발팀 및 모듈공정팀 주간 Test 계획 (진천)",
+          "", "", "", "", "", "", "", "", "", "", "", "",
+          "", "", "", "", "", "", "", "", "", ""
+        ],
+        [
+          "No", "주차", "업무 담당자", "", "장비팀 협조", "",
+          "유실계획 반영 일시", "요청일시", "프로젝트 명", "사용 라인", "제작 모듈 수량",
+          "생산 Loss", "", "", "BOM 여부", "Material code",
+          "Test 후 제품 처리", "", "별도 적재 구분 여부", "TEST 오너 필요 여부",
+          "Test 목적", "변경점", "자재 준비 여부 (없을 시 일정 기입 바람)"
+        ],
+        [
+          "", "", "정", "부", "필요 여부", "담당자",
+          "", "", "", "LINE", "",
+          "시간(시간)", "모듈 유실 수량(개)", "내용", "", "",
+          "제품 처리 안", "출하일", "", "",
+          "", "", ""
+        ]
+      ];
+
+      const INPUT_TEMPLATE_MERGES = [
+        "A1:W1",
+        "A2:A3", "B2:B3", "C2:D2", "E2:F2",
+        "G2:G3", "H2:H3", "I2:I3", "K2:K3",
+        "L2:N2", "O2:O3", "P2:P3", "Q2:R2",
+        "S2:S3", "T2:T3", "U2:U3", "V2:V3", "W2:W3"
+      ];
+
+      function mapRowWithHeaderMap(cells, headerColMap) {
+        if (headerColMap && headerColMap.size >= 8) {
+          const fields = createEmptyFields();
+          headerColMap.forEach((colName, relIdx) => {
+            fields[colName] = cells[relIdx] !== undefined ? String(cells[relIdx]).trim() : "";
+          });
+          return fields;
+        }
+        if (Array.isArray(cells) && cells.length >= 23) {
+          const fields = createEmptyFields();
+          Object.entries(INPUT_TEMPLATE_COL_TO_FIELD).forEach(([idxText, colName]) => {
+            const idx = Number(idxText);
+            fields[colName] = cells[idx] !== undefined ? String(cells[idx]).trim() : "";
+          });
+          return fields;
+        }
+        return mapRowToFields(cells);
+      }
+
+      // 빈칸·하이픈·N/A 같은 무의미한 값 판별
+      function isMeaninglessValue(value) {
+        const cleaned = String(value ?? "").trim();
+        return !cleaned || cleaned === "-" || cleaned === "N/A";
+      }
+
+      // 기본 팀별 참석자 명단
+      function createDefaultAttendeeGroups() {
+        return [
+          { team: "모듈생산팀", members: ["임현수"] },
+          { team: "모듈품질팀", members: ["신동민"] },
+          { team: "모듈소재개발팀", members: ["김아영", "이다령", "최수정", "전재숙"] },
+          { team: "모듈공정팀", members: [] }
+        ];
+      }
+
+      function normalizeAttendeeGroups(rawGroups) {
+        if (!Array.isArray(rawGroups)) return createDefaultAttendeeGroups();
+        const cleaned = rawGroups
+          .map((group) => ({
+            team: String((group && group.team) || "").trim(),
+            members: Array.isArray(group && group.members)
+              ? Array.from(new Set(group.members.map((m) => String(m || "").trim()).filter(Boolean)))
+              : []
+          }))
+          .filter((group) => group.team);
+        return cleaned.length ? cleaned : createDefaultAttendeeGroups();
+      }
+
+      const DEFAULT_MEETING_AUTHOR = "임현수 프로";
+      const DEFAULT_MEETING_LOCATION = "진천 2동 2층 JC2212(소회의실)";
+      const DEFAULT_MEETING_TIME = "15:00~16:00";
+      const KOREAN_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+      // Date 객체를 "YYYY년 M월 D일(요일) HH:MM~HH:MM" 형식으로 변환
+      function formatKoreanMeetingDate(dateObj, timeRange) {
+        const dt = dateObj instanceof Date && !Number.isNaN(dateObj.getTime()) ? dateObj : new Date();
+        const y = dt.getFullYear();
+        const m = dt.getMonth() + 1;
+        const d = dt.getDate();
+        const w = KOREAN_WEEKDAYS[dt.getDay()];
+        const range = String(timeRange || DEFAULT_MEETING_TIME).trim() || DEFAULT_MEETING_TIME;
+        return `${y}년 ${m}월 ${d}일(${w}) ${range}`;
+      }
+
+      // YYYY-MM-DD 문자열을 로컬 Date로 변환
+      function isoToLocalDate(isoText) {
+        const match = String(isoText || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) return null;
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      }
+
+      // 표기된 일시 문자열에서 달력용 YYYY-MM-DD 추출
+      function extractIsoDateFromMeetingText(text) {
+        const raw = String(text || "").trim();
+        const kr = raw.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+        if (kr) {
+          return `${kr[1]}-${String(Number(kr[2])).padStart(2, "0")}-${String(Number(kr[3])).padStart(2, "0")}`;
+        }
+        const iso = raw.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (iso) {
+          return `${iso[1]}-${String(Number(iso[2])).padStart(2, "0")}-${String(Number(iso[3])).padStart(2, "0")}`;
+        }
+        return "";
+      }
+
+      // 기존 일시에 시간 구간이 있으면 유지하고 없으면 15:00~16:00 사용
+      function extractTimeRangeFromMeetingText(text) {
+        const match = String(text || "").match(/(\d{1,2}:\d{2}\s*~\s*\d{1,2}:\d{2})/);
+        return match ? match[1].replace(/\s+/g, "") : DEFAULT_MEETING_TIME;
+      }
+
+      function createDefaultMeetingMeta() {
+        return {
+          date: formatKoreanMeetingDate(new Date(), DEFAULT_MEETING_TIME),
+          author: DEFAULT_MEETING_AUTHOR,
+          location: DEFAULT_MEETING_LOCATION,
+          attendeeGroups: createDefaultAttendeeGroups()
+        };
+      }
+
+      function normalizeMeetingMeta(rawMeta) {
+        const base = createDefaultMeetingMeta();
+        if (!rawMeta || typeof rawMeta !== "object") return base;
+        const date = typeof rawMeta.date === "string" && rawMeta.date.trim() ? rawMeta.date : base.date;
+        const author = typeof rawMeta.author === "string" && rawMeta.author.trim() ? rawMeta.author : base.author;
+        const location = typeof rawMeta.location === "string" && rawMeta.location.trim() ? rawMeta.location : base.location;
+        return {
+          date,
+          author,
+          location,
+          attendeeGroups: normalizeAttendeeGroups(rawMeta.attendeeGroups)
+        };
+      }
+
+      // 기본 상태 및 DOM 참조
+      const state = {
+        weekCode: "",
+        maskEnabled: false,
+        blankLineBetweenAgendas: true,
+        importCardCollapsed: false,
+        items: [],
+        selectedId: null,
+        activeMinutesTab: "manual",
+        lastContentTab: "manual",
+        transcriptMinutes: "",
+        transcriptMinutesRaw: "",
+        mergedMinutes: "",
+        followUp: "",
+        manualFollowUp: "",
+        meetingMeta: createDefaultMeetingMeta()
+      };
+
+      let loadedWorkbook = null;
+      let selectedAudioFile = null;
+      let pendingAudioProposals = [];
+
+      const el = {
+        weekCodeInput: document.getElementById("weekCodeInput"),
+        maskToggle: document.getElementById("maskToggle"),
+        openApiKeyModalBtn: document.getElementById("openApiKeyModalBtn"),
+        apiKeyModal: document.getElementById("apiKeyModal"),
+        closeApiKeyModalBtn: document.getElementById("closeApiKeyModalBtn"),
+        saveApiKeyBtn: document.getElementById("saveApiKeyBtn"),
+        clearApiKeyBtn: document.getElementById("clearApiKeyBtn"),
+        restoreBackupInput: document.getElementById("restoreBackupInput"),
+        backupJsonBtn: document.getElementById("backupJsonBtn"),
+        restoreJsonBtn: document.getElementById("restoreJsonBtn"),
+        themeToggleBtn: document.getElementById("themeToggleBtn"),
+        importCardHeader: document.getElementById("importCardHeader"),
+        toggleImportCardBtn: document.getElementById("toggleImportCardBtn"),
+        importCardBody: document.getElementById("importCardBody"),
+        exportTemplateBtn: document.getElementById("exportTemplateBtn"),
+        xlsxFileInput: document.getElementById("xlsxFileInput"),
+        attachXlsxBtn: document.getElementById("attachXlsxBtn"),
+        sheetSelectWrap: document.getElementById("sheetSelectWrap"),
+        sheetSelect: document.getElementById("sheetSelect"),
+        xlsxFileName: document.getElementById("xlsxFileName"),
+        parseSummary: document.getElementById("parseSummary"),
+        clearAllBtn: document.getElementById("clearAllBtn"),
+        audioFileInput: document.getElementById("audioFileInput"),
+        geminiApiKeyInput: document.getElementById("geminiApiKeyInput"),
+        pastedTranscriptInput: document.getElementById("pastedTranscriptInput"),
+        analyzePastedBtn: document.getElementById("analyzePastedBtn"),
+        clearPastedBtn: document.getElementById("clearPastedBtn"),
+        attachAudioBtn: document.getElementById("attachAudioBtn"),
+        analyzeAudioBtn: document.getElementById("analyzeAudioBtn"),
+        audioFileName: document.getElementById("audioFileName"),
+        audioStatus: document.getElementById("audioStatus"),
+        audioReviewArea: document.getElementById("audioReviewArea"),
+        audioReviewBody: document.getElementById("audioReviewBody"),
+        audioReviewSummary: document.getElementById("audioReviewSummary"),
+        applyAudioProposalsBtn: document.getElementById("applyAudioProposalsBtn"),
+        dismissAudioProposalsBtn: document.getElementById("dismissAudioProposalsBtn"),
+        audioProposalList: document.getElementById("audioProposalList"),
+        audioTranscriptBox: document.getElementById("audioTranscriptBox"),
+        agendaCount: document.getElementById("agendaCount"),
+        addAgendaBtn: document.getElementById("addAgendaBtn"),
+        deleteAgendaBtn: document.getElementById("deleteAgendaBtn"),
+        agendaList: document.getElementById("agendaList"),
+        editorTitle: document.getElementById("editorTitle"),
+        reapplyAutoBtn: document.getElementById("reapplyAutoBtn"),
+        lineRow1: document.getElementById("lineRow1"),
+        lineRow2: document.getElementById("lineRow2"),
+        lineRow3: document.getElementById("lineRow3"),
+        lineRow4: document.getElementById("lineRow4"),
+        lineRow5: document.getElementById("lineRow5"),
+        skipLine1: document.getElementById("skipLine1"),
+        skipLine2: document.getElementById("skipLine2"),
+        skipLine3: document.getElementById("skipLine3"),
+        skipLine4: document.getElementById("skipLine4"),
+        skipLine5: document.getElementById("skipLine5"),
+        applySkipAll1: document.getElementById("applySkipAll1"),
+        applySkipAll2: document.getElementById("applySkipAll2"),
+        applySkipAll3: document.getElementById("applySkipAll3"),
+        applySkipAll4: document.getElementById("applySkipAll4"),
+        applySkipAll5: document.getElementById("applySkipAll5"),
+        autoLine1: document.getElementById("autoLine1"),
+        autoLine2: document.getElementById("autoLine2"),
+        autoLine3: document.getElementById("autoLine3"),
+        autoLine4: document.getElementById("autoLine4"),
+        autoLine5: document.getElementById("autoLine5"),
+        manualNotes: document.getElementById("manualNotes"),
+        copySelectedBtn: document.getElementById("copySelectedBtn"),
+        copyAllBtn: document.getElementById("copyAllBtn"),
+        selectedPreview: document.getElementById("selectedPreview"),
+        rawFieldsGrid: document.getElementById("rawFieldsGrid"),
+        refreshMinutesBtn: document.getElementById("refreshMinutesBtn"),
+        tabManualBtn: document.getElementById("tabManualBtn"),
+        tabTranscriptBtn: document.getElementById("tabTranscriptBtn"),
+        tabMergedBtn: document.getElementById("tabMergedBtn"),
+        tabMetaBtn: document.getElementById("tabMetaBtn"),
+        meetingMetaPanel: document.getElementById("meetingMetaPanel"),
+        minutesSheet: document.getElementById("minutesSheet"),
+        toggleAgendaGapBtn: document.getElementById("toggleAgendaGapBtn"),
+        copyFullMinutesBtn: document.getElementById("copyFullMinutesBtn"),
+        exportFullMinutesXlsxBtn: document.getElementById("exportFullMinutesXlsxBtn"),
+        exportMeetingMinutesXlsxBtn: document.getElementById("exportMeetingMinutesXlsxBtn"),
+        meetingDatePicker: document.getElementById("meetingDatePicker"),
+        meetingDateInput: document.getElementById("meetingDateInput"),
+        meetingAuthorInput: document.getElementById("meetingAuthorInput"),
+        meetingLocationInput: document.getElementById("meetingLocationInput"),
+        meetingTitleDisplay: document.getElementById("meetingTitleDisplay"),
+        syncAttendeesBtn: document.getElementById("syncAttendeesBtn"),
+        newAttendeeTeamInput: document.getElementById("newAttendeeTeamInput"),
+        addAttendeeTeamBtn: document.getElementById("addAttendeeTeamBtn"),
+        attendeeGroups: document.getElementById("attendeeGroups"),
+        previewMetaDate: document.getElementById("previewMetaDate"),
+        previewMetaAuthor: document.getElementById("previewMetaAuthor"),
+        previewMetaLocation: document.getElementById("previewMetaLocation"),
+        previewMetaAttendees: document.getElementById("previewMetaAttendees"),
+        previewMetaTitle: document.getElementById("previewMetaTitle"),
+        fullMinutesPreview: document.getElementById("fullMinutesPreview"),
+        followUpPreview: document.getElementById("followUpPreview"),
+        noticeBar: document.getElementById("noticeBar")
+      };
+
+      let noticeTimer = null;
+      function showNotice(message) {
+        el.noticeBar.textContent = message;
+        el.noticeBar.classList.add("show");
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => {
+          el.noticeBar.classList.remove("show");
+        }, 2200);
+      }
+
+      function applyTheme(theme, persist) {
+        const isDark = theme !== "light";
+        document.body.classList.toggle("dark-mode", isDark);
+        el.themeToggleBtn.textContent = isDark ? "라이트 모드" : "다크 모드";
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+          } catch (err) {
+            console.warn(err);
+          }
+        }
+      }
+
+      function initTheme() {
+        let saved = "dark";
+        try {
+          const raw = localStorage.getItem(THEME_STORAGE_KEY);
+          if (raw === "light" || raw === "dark") saved = raw;
+        } catch (err) {
+          console.warn(err);
+        }
+        applyTheme(saved, false);
+      }
+
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "qworkflow-theme") {
+          applyTheme(event.data.theme === "dark" ? "dark" : "light", true);
+        }
+      });
+
+      function createEmptyFields() {
+        const obj = {};
+        LIST_COLUMNS.forEach((col) => {
+          obj[col] = "";
+        });
+        return obj;
+      }
+
+      function mapRowToFields(cells) {
+        const fields = createEmptyFields();
+        if (!Array.isArray(cells)) return fields;
+        if (cells.length >= 23) {
+          SOURCE_23_PICK_INDEXES.forEach((srcIdx, listIdx) => {
+            const col = LIST_COLUMNS[listIdx];
+            fields[col] = cells[srcIdx] !== undefined ? String(cells[srcIdx]).trim() : "";
+          });
+          return fields;
+        }
+        LIST_COLUMNS.forEach((col, idx) => {
+          fields[col] = cells[idx] !== undefined ? String(cells[idx]).trim() : "";
+        });
+        return fields;
+      }
+
+      function normalizeSkippedAutoLines(arr) {
+        const out = [false, false, false, false, false];
+        if (!Array.isArray(arr)) return out;
+        for (let i = 0; i < 5; i += 1) {
+          out[i] = Boolean(arr[i]);
+        }
+        return out;
+      }
+
+      function formatShortDate(raw) {
+        const text = String(raw ?? "").trim();
+        if (!text || text === "-") return "";
+        const slash = text.match(/^(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?$/);
+        if (slash) return `${Number(slash[1])}/${Number(slash[2])}`;
+        const dash = text.match(/^\d{4}-(\d{1,2})-(\d{1,2})$/);
+        if (dash) return `${Number(dash[1])}/${Number(dash[2])}`;
+        return text;
+      }
+
+      function maskValue(col, val) {
+        const text = String(val ?? "").trim();
+        if (!state.maskEnabled || isMeaninglessValue(text)) return text;
+        const map = {
+          "담당자": "[담당자]",
+          "Material code": "[자재번호]",
+          "수량": "[수량]",
+          "계획일시": "[계획일시]",
+          "실행일시": "[실행일시]",
+          "출하일": "[출하일]"
+        };
+        return map[col] || text;
+      }
+
+      function getExportFields(fields) {
+        const out = createEmptyFields();
+        LIST_COLUMNS.forEach((col) => {
+          out[col] = maskValue(col, fields[col]);
+        });
+        return out;
+      }
+
+      function buildAutoLines(fields, index) {
+        const no = !isMeaninglessValue(fields["No"]) ? String(fields["No"]).trim() : String(index + 1);
+        const dateText = state.maskEnabled
+          ? (isMeaninglessValue(fields["실행일시"]) ? "" : "[실행일시]")
+          : formatShortDate(fields["실행일시"]);
+        const owner = maskValue("담당자", fields["담당자"]);
+        const line = String(fields["라인"] ?? "").trim();
+        const name = String(fields["테스트명"] ?? "").trim();
+        const qtyRaw = String(fields["수량"] ?? "").trim();
+        const qtyPart = isMeaninglessValue(qtyRaw)
+          ? ""
+          : (state.maskEnabled ? "[수량]" : `${qtyRaw}매`);
+
+        // 안건 첫 줄 앞에 공백 1칸을 두어 제목 줄과 구분
+        const firstLine = ` ${no}. ${[dateText, owner, line, name, qtyPart].filter(Boolean).join(" ")}`.trimEnd();
+        const purpose = isMeaninglessValue(fields["Test 목적"]) ? "" : ` - ${String(fields["Test 목적"]).trim()}`;
+        const bodyOneLine = String(fields["내용"] ?? "").replace(/\r?\n+/g, " ").replace(/\s{2,}/g, " ").trim();
+        const content = isMeaninglessValue(bodyOneLine) ? "" : ` - ${bodyOneLine}`;
+        const change = isMeaninglessValue(fields["변경점"]) ? "" : ` - ${String(fields["변경점"]).trim()}`;
+        const matReady = isMeaninglessValue(fields["자재 준비 여부"]) ? "" : ` - ${String(fields["자재 준비 여부"]).trim()}`;
+        return [firstLine, purpose, content, change, matReady];
+      }
+      function createAgendaItem(fields, index, isCustom, fromTranscript) {
+        const cleanFields = createEmptyFields();
+        LIST_COLUMNS.forEach((col) => {
+          cleanFields[col] = fields && fields[col] !== undefined ? String(fields[col]).trim() : "";
+        });
+        return {
+          id: `ag_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          isCustom: Boolean(isCustom),
+          fromTranscript: Boolean(fromTranscript),
+          fields: cleanFields,
+          autoLines: buildAutoLines(cleanFields, index),
+          skippedAutoLines: [false, false, false, false, false],
+          manualNotes: "",
+          transcriptNotes: ""
+        };
+      }
+
+      function formatManualLines(text) {
+        return String(text ?? "")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => (line.startsWith("-") ? ` ${line}` : ` - ${line}`));
+      }
+
+      // 번호로 시작하는 안건 첫 줄의 선행 공백 1칸을 유지
+      function ensureAgendaLeadingSpace(line) {
+        const clean = String(line ?? "").trimEnd();
+        if (!clean.trim()) return "";
+        if (/^\d+\.\s/.test(clean)) return ` ${clean}`;
+        return clean;
+      }
+
+      function buildSummaryParagraph(item, options) {
+        if (!item) return "";
+        const includeTranscriptNotes = Boolean(options && options.includeTranscriptNotes);
+        const skipped = normalizeSkippedAutoLines(item.skippedAutoLines);
+        const lines = [];
+        for (let i = 0; i < 5; i += 1) {
+          if (skipped[i]) continue;
+          const raw = String((item.autoLines && item.autoLines[i]) || "");
+          const val = i === 0 ? ensureAgendaLeadingSpace(raw) : raw.trimEnd();
+          if (val.trim()) lines.push(val);
+        }
+        formatManualLines(item.manualNotes).forEach((line) => lines.push(line));
+        if (includeTranscriptNotes) {
+          formatManualLines(item.transcriptNotes).forEach((line) => lines.push(line));
+        }
+        return lines.join("\n");
+      }
+
+      function getSelectedItem() {
+        return state.items.find((item) => item.id === state.selectedId) || null;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+
+      function normalizeActiveMinutesTab(tab) {
+        return ["manual", "transcript", "merged", "meta"].includes(tab) ? tab : "manual";
+      }
+
+      function normalizeContentTab(tab) {
+        return ["manual", "transcript", "merged"].includes(tab) ? tab : "manual";
+      }
+
+      function hydrateItems(rawItems) {
+        if (!Array.isArray(rawItems)) return [];
+        return rawItems.map((item, idx) => ({
+          id: item.id || `ag_${Date.now()}_${idx}`,
+          isCustom: Boolean(item.isCustom),
+          fromTranscript: Boolean(item.fromTranscript),
+          fields: Object.assign(createEmptyFields(), item.fields || {}),
+          autoLines: Array.isArray(item.autoLines) && item.autoLines.length === 5
+            ? item.autoLines.map((v) => String(v ?? ""))
+            : buildAutoLines(item.fields || {}, idx),
+          skippedAutoLines: normalizeSkippedAutoLines(item.skippedAutoLines),
+          manualNotes: typeof item.manualNotes === "string" ? item.manualNotes : "",
+          transcriptNotes: typeof item.transcriptNotes === "string" ? item.transcriptNotes : ""
+        }));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(DATA_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return;
+          state.weekCode = typeof parsed.weekCode === "string" ? parsed.weekCode : "";
+          state.maskEnabled = Boolean(parsed.maskEnabled);
+          state.blankLineBetweenAgendas = typeof parsed.blankLineBetweenAgendas === "boolean"
+            ? parsed.blankLineBetweenAgendas
+            : true;
+          state.importCardCollapsed = Boolean(parsed.importCardCollapsed);
+          state.activeMinutesTab = normalizeActiveMinutesTab(parsed.activeMinutesTab);
+          state.lastContentTab = state.activeMinutesTab === "meta"
+            ? normalizeContentTab(parsed.lastContentTab)
+            : state.activeMinutesTab;
+          state.transcriptMinutes = typeof parsed.transcriptMinutes === "string" ? parsed.transcriptMinutes : "";
+          state.transcriptMinutesRaw = typeof parsed.transcriptMinutesRaw === "string"
+            ? parsed.transcriptMinutesRaw
+            : state.transcriptMinutes;
+          state.mergedMinutes = typeof parsed.mergedMinutes === "string" ? parsed.mergedMinutes : "";
+          state.followUp = typeof parsed.followUp === "string" ? parsed.followUp : "";
+          state.manualFollowUp = typeof parsed.manualFollowUp === "string" ? parsed.manualFollowUp : "";
+          state.meetingMeta = normalizeMeetingMeta(parsed.meetingMeta);
+          state.items = hydrateItems(parsed.items);
+          state.selectedId = parsed.selectedId || (state.items[0] ? state.items[0].id : null);
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+
+      function applyImportCardCollapsed(collapsed) {
+        const isCollapsed = Boolean(collapsed);
+        el.importCardBody.hidden = isCollapsed;
+        el.importCardHeader.classList.toggle("is-collapsed", isCollapsed);
+        el.toggleImportCardBtn.textContent = isCollapsed ? "펼치기" : "접기";
+        el.toggleImportCardBtn.setAttribute("aria-expanded", String(!isCollapsed));
+      }
+
+      function resolveMeetingTitle() {
+        return `${resolveWeekLabel()} 테스트 플랜 회의`;
+      }
+
+      // 내 작성본 안건 담당자 중 어느 팀에도 없는 이름을 미분류 팀 하위에 추가
+      function syncAttendeesFromManualItems() {
+        if (!state.meetingMeta) state.meetingMeta = createDefaultMeetingMeta();
+        const groups = state.meetingMeta.attendeeGroups;
+        const existingNames = new Set();
+        groups.forEach((group) => {
+          group.members.forEach((name) => {
+            const clean = String(name || "").trim();
+            if (clean) existingNames.add(clean);
+          });
+        });
+
+        let added = 0;
+        state.items
+          .filter((item) => !item.fromTranscript)
+          .forEach((item) => {
+            const rawOwner = String((item.fields && item.fields["담당자"]) || "").trim();
+            if (isMeaninglessValue(rawOwner) || rawOwner === "[담당자]") return;
+            rawOwner
+              .split(/[,/·]+/)
+              .map((part) => part.replace(/\s*(프로|책임|선임|수석|팀장)\s*$/, "").trim())
+              .filter((name) => !isMeaninglessValue(name) && name !== "[담당자]")
+              .forEach((name) => {
+                if (existingNames.has(name)) return;
+                let fallbackGroup = groups.find((g) => g.team === "미분류");
+                if (!fallbackGroup) {
+                  fallbackGroup = { team: "미분류", members: [] };
+                  groups.push(fallbackGroup);
+                }
+                fallbackGroup.members.push(name);
+                existingNames.add(name);
+                added += 1;
+              });
+          });
+        return added;
+      }
+
+      function formatAttendeesText() {
+        const groups = (state.meetingMeta && state.meetingMeta.attendeeGroups) || [];
+        return groups
+          .map((group) => {
+            const team = String(group.team || "").trim();
+            if (!team) return "";
+            const members = (group.members || []).map((m) => String(m || "").trim()).filter(Boolean);
+            return members.length ? `- ${team} : ${members.join(", ")}` : `- ${team} :`;
+          })
+          .filter(Boolean)
+          .join("\n");
+      }
+
+      function renderMeetingMetaPanel() {
+        if (!state.meetingMeta) state.meetingMeta = createDefaultMeetingMeta();
+        if (el.meetingDateInput && el.meetingDateInput.value !== state.meetingMeta.date) {
+          el.meetingDateInput.value = state.meetingMeta.date;
+        }
+        if (el.meetingDatePicker) {
+          const isoDate = extractIsoDateFromMeetingText(state.meetingMeta.date);
+          if (el.meetingDatePicker.value !== isoDate) {
+            el.meetingDatePicker.value = isoDate;
+          }
+        }
+        if (el.meetingAuthorInput && el.meetingAuthorInput.value !== state.meetingMeta.author) {
+          el.meetingAuthorInput.value = state.meetingMeta.author;
+        }
+        if (el.meetingLocationInput && el.meetingLocationInput.value !== state.meetingMeta.location) {
+          el.meetingLocationInput.value = state.meetingMeta.location;
+        }
+        if (el.meetingTitleDisplay) {
+          el.meetingTitleDisplay.textContent = resolveMeetingTitle();
+        }
+        if (!el.attendeeGroups) return;
+
+        el.attendeeGroups.innerHTML = "";
+        state.meetingMeta.attendeeGroups.forEach((group, groupIdx) => {
+          const box = document.createElement("div");
+          box.className = "attendee-group";
+
+          const head = document.createElement("div");
+          head.className = "attendee-group-head";
+
+          const teamTitle = document.createElement("span");
+          teamTitle.className = "attendee-team-name";
+          teamTitle.textContent = group.team;
+
+          const removeTeamBtn = document.createElement("button");
+          removeTeamBtn.type = "button";
+          removeTeamBtn.className = "btn btn-sm btn-danger";
+          removeTeamBtn.textContent = "팀 삭제";
+          removeTeamBtn.addEventListener("click", () => {
+            state.meetingMeta.attendeeGroups.splice(groupIdx, 1);
+            saveState();
+            renderMeetingMetaPanel();
+          });
+
+          head.appendChild(teamTitle);
+          head.appendChild(removeTeamBtn);
+          box.appendChild(head);
+
+          if (group.members.length) {
+            const chips = document.createElement("div");
+            chips.className = "attendee-chips";
+            group.members.forEach((memberName, memberIdx) => {
+              const chip = document.createElement("span");
+              chip.className = "attendee-chip";
+              const nameSpan = document.createElement("span");
+              nameSpan.textContent = `${group.team} ${memberName}`;
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.textContent = "×";
+              delBtn.setAttribute("aria-label", `${memberName} 삭제`);
+              delBtn.addEventListener("click", () => {
+                group.members.splice(memberIdx, 1);
+                saveState();
+                renderMeetingMetaPanel();
+              });
+              chip.appendChild(nameSpan);
+              chip.appendChild(delBtn);
+              chips.appendChild(chip);
+            });
+            box.appendChild(chips);
+          }
+
+          const addRow = document.createElement("div");
+          addRow.className = "attendee-inline-add";
+          const memberInput = document.createElement("input");
+          memberInput.type = "text";
+          memberInput.placeholder = `${group.team} 이름 추가`;
+          const addMemberBtn = document.createElement("button");
+          addMemberBtn.type = "button";
+          addMemberBtn.className = "btn btn-sm";
+          addMemberBtn.textContent = "이름 추가";
+
+          const commitMember = () => {
+            const name = memberInput.value.trim();
+            if (!name) return;
+            if (!group.members.includes(name)) {
+              group.members.push(name);
+            }
+            memberInput.value = "";
+            saveState();
+            renderMeetingMetaPanel();
+          };
+          addMemberBtn.addEventListener("click", commitMember);
+          memberInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitMember();
+            }
+          });
+
+          addRow.appendChild(memberInput);
+          addRow.appendChild(addMemberBtn);
+          box.appendChild(addRow);
+          el.attendeeGroups.appendChild(box);
+        });
+      }
+
+      function resolveWeekLabel() {
+        const manual = String(state.weekCode || "").trim();
+        if (manual) return manual;
+        const firstWeek = state.items
+          .map((item) => String((item.fields && item.fields["주차"]) || "").trim())
+          .find((v) => !isMeaninglessValue(v));
+        if (!firstWeek) return "CW00";
+        return /^cw/i.test(firstWeek) ? firstWeek.toUpperCase() : `CW${firstWeek}`;
+      }
+
+      // 내 작성본: 엑셀 첨부 및 직접 작성 안건만 조합 (전사 추가 안건 제외)
+      function buildFullMinutesText() {
+        const header = `■ 회의 안건 : ${resolveWeekLabel()} 테스트 플랜`;
+        const blocks = state.items
+          .filter((item) => !item.fromTranscript)
+          .map((item) => buildSummaryParagraph(item))
+          .filter(Boolean);
+        const separator = state.blankLineBetweenAgendas ? "\n\n" : "\n";
+        return blocks.length ? `${header}\n${blocks.join(separator)}` : header;
+      }
+
+      // 양식 텍스트를 번호 안건 블록과 기타 블록으로 분리
+      function splitMinutesSections(text) {
+        const lines = String(text ?? "").split(/\r?\n/);
+        let header = "";
+        const numbered = new Map();
+        const order = [];
+        const extras = [];
+        let currentKey = null;
+        let currentLines = [];
+
+        const flush = () => {
+          if (!currentLines.length) return;
+          const cleaned = currentLines
+            .map((l, i) => (i === 0 ? ensureAgendaLeadingSpace(l) : String(l).trimEnd()))
+            .filter((l) => l.trim());
+          if (!cleaned.length) {
+            currentLines = [];
+            return;
+          }
+          if (currentKey !== null) {
+            if (!numbered.has(currentKey)) order.push(currentKey);
+            numbered.set(currentKey, cleaned.join("\n"));
+          } else {
+            extras.push(cleaned.join("\n"));
+          }
+          currentLines = [];
+        };
+
+        lines.forEach((rawLine) => {
+          const trimmed = String(rawLine ?? "").trim();
+          if (!trimmed) {
+            flush();
+            currentKey = null;
+            return;
+          }
+          if (trimmed.startsWith("■")) {
+            if (!header) header = trimmed;
+            return;
+          }
+          const numMatch = trimmed.match(/^(\d+)\.\s/);
+          if (numMatch) {
+            flush();
+            currentKey = numMatch[1];
+            currentLines = [ensureAgendaLeadingSpace(rawLine)];
+            return;
+          }
+          if (currentKey !== null || currentLines.length > 0) {
+            currentLines.push(rawLine);
+          } else {
+            currentLines = [rawLine];
+          }
+        });
+        flush();
+        return { header, numbered, order, extras };
+      }
+
+      // 전사·통합 양식안에도 안건 사이 줄 띄우기와 첫 줄 공백 1칸을 동일 적용
+      function formatMinutesSpacing(text, addGap) {
+        const raw = String(text ?? "").trim();
+        if (!raw) return "";
+        const parsed = splitMinutesSections(raw);
+        const blocks = [];
+        parsed.order.forEach((key) => blocks.push(parsed.numbered.get(key)));
+        parsed.extras.forEach((b) => blocks.push(b));
+        if (!blocks.length) return parsed.header || raw;
+        const header = parsed.header || `■ 회의 안건 : ${resolveWeekLabel()} 테스트 플랜`;
+        const separator = addGap ? "\n\n" : "\n";
+        return `${header}\n${blocks.join(separator)}`;
+      }
+
+      // 줄 중복 비교용 정규화 (앞 공백·하이픈·[전사 내용 추가] 태그 제거)
+      function normalizeCompareText(line) {
+        return String(line ?? "")
+          .replace(/^\s*-\s*/, "")
+          .replace(/^\[전사 내용 추가\]\s*/, "")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      // 내 작성본 1째 줄·기존 줄을 유지하고 전사 변경·추가 줄에만 [전사 내용 추가] 부착
+      function mergeAgendaBlockWithTranscript(manualBlock, transcriptBlock) {
+        const mLines = String(manualBlock ?? "").split(/\r?\n/).filter((l) => l.trim());
+        const tLines = String(transcriptBlock ?? "").split(/\r?\n/).filter((l) => l.trim());
+        if (!mLines.length) return transcriptBlock;
+        if (!tLines.length) return manualBlock;
+
+        const out = mLines.map((l, i) => (i === 0 ? ensureAgendaLeadingSpace(l) : String(l).trimEnd()));
+        const seen = new Set(out.map((l) => normalizeCompareText(l)).filter(Boolean));
+
+        const mFirstBody = out[0].replace(/^\s*\d+\.\s*/, "").trim();
+        const tFirstBody = tLines[0].replace(/^\s*\d+\.\s*/, "").trim();
+        const mFirstNorm = normalizeCompareText(mFirstBody);
+        const tFirstNorm = normalizeCompareText(tFirstBody);
+        if (tFirstNorm && tFirstNorm !== mFirstNorm && !seen.has(tFirstNorm)) {
+          const taggedFirst = /^\[전사 내용 추가\]/.test(tFirstBody)
+            ? tFirstBody
+            : `[전사 내용 추가] ${tFirstBody}`;
+          out.push(` - ${taggedFirst}`);
+          seen.add(tFirstNorm);
+        }
+
+        tLines.slice(1).forEach((rawLine) => {
+          const body = String(rawLine ?? "").trim().replace(/^-\s*/, "").trim();
+          const norm = normalizeCompareText(body);
+          if (!norm || seen.has(norm)) return;
+          const tagged = /^\[전사 내용 추가\]/.test(body) ? body : `[전사 내용 추가] ${body}`;
+          out.push(` - ${tagged}`);
+          seen.add(norm);
+        });
+
+        return out.join("\n");
+      }
+
+      // 1째 줄 내용 대조 점수 (번호·[확인필요] 제외, 임계값 4 이상만 같은 그룹)
+      function scoreFirstLineMatch(manualBlock, transcriptBlock) {
+        const mFirst = String(manualBlock ?? "").split(/\r?\n/)[0] || "";
+        const tFirst = String(transcriptBlock ?? "").split(/\r?\n/)[0] || "";
+        const mMeta = parsePastedFirstLineMeta(mFirst);
+        const tMeta = parsePastedFirstLineMeta(tFirst);
+        const tClean = stripCheckTag(tFirst);
+
+        let score = 0;
+        if (mMeta.owner && tClean.includes(mMeta.owner)) score += 4;
+        if (mMeta.line && tMeta.line && mMeta.line === tMeta.line) score += 2;
+        if (mMeta.date && tMeta.date && (mMeta.date === tMeta.date || tMeta.date.includes(mMeta.date) || mMeta.date.includes(tMeta.date))) {
+          score += 1;
+        }
+
+        const mTokens = new Set(tokenizeForMatch(mFirst));
+        const tTokens = new Set(tokenizeForMatch(tFirst));
+        let overlapCount = 0;
+        mTokens.forEach((tok) => {
+          if (tTokens.has(tok)) overlapCount += 1;
+        });
+        score += Math.min(8, overlapCount * 2);
+        return score;
+      }
+
+      // 짝이 없는 전사 블록을 마지막 번호 다음으로 이어 번호 매기고 [확인 필요] 부착
+      function renumberUnmatchedTranscriptBlock(block, nextNumber) {
+        const lines = String(block ?? "").split(/\r?\n/).filter((l) => l.trim());
+        if (!lines.length) return "";
+        const body = lines[0].replace(/^\s*\d+\.\s*/, "").trim();
+        const taggedBody = /\[확인\s*필요\]/.test(body) ? body : `${body} [확인 필요]`;
+        lines[0] = ensureAgendaLeadingSpace(`${nextNumber}. ${taggedBody}`);
+        return lines.join("\n");
+      }
+
+      // 통합 작성본 = 내 작성본 뼈대 + 1째 줄 내용 대조 기반 전사 병합 (전사 내용이 없으면 공란)
+      function buildMergedMinutesText() {
+        const transcriptSource = String(state.transcriptMinutes || state.transcriptMinutesRaw || "").trim();
+        if (!transcriptSource) return "";
+
+        const header = `■ 회의 안건 : ${resolveWeekLabel()} 테스트 플랜`;
+        const manualParsed = splitMinutesSections(buildFullMinutesText());
+        const transcriptParsed = splitMinutesSections(transcriptSource);
+
+        const manualBlocks = manualParsed.order.map((key) => manualParsed.numbered.get(key));
+        const transcriptBlocks = transcriptParsed.order.map((key) => transcriptParsed.numbered.get(key));
+
+        const candidates = [];
+        manualBlocks.forEach((mBlock, mIdx) => {
+          transcriptBlocks.forEach((tBlock, tIdx) => {
+            const score = scoreFirstLineMatch(mBlock, tBlock);
+            if (score >= 4) candidates.push({ mIdx, tIdx, score });
+          });
+        });
+        candidates.sort((a, b) => b.score - a.score);
+
+        const manualToTranscript = new Map();
+        const usedTranscript = new Set();
+        candidates.forEach(({ mIdx, tIdx }) => {
+          if (manualToTranscript.has(mIdx) || usedTranscript.has(tIdx)) return;
+          manualToTranscript.set(mIdx, tIdx);
+          usedTranscript.add(tIdx);
+        });
+
+        let maxNumber = manualParsed.order.reduce((max, key) => Math.max(max, Number(key) || 0), 0);
+        const blocks = [];
+
+        manualBlocks.forEach((mBlock, mIdx) => {
+          const tIdx = manualToTranscript.get(mIdx);
+          blocks.push(
+            tIdx !== undefined
+              ? mergeAgendaBlockWithTranscript(mBlock, transcriptBlocks[tIdx])
+              : mBlock
+          );
+        });
+        manualParsed.extras.forEach((b) => blocks.push(b));
+
+        transcriptBlocks.forEach((tBlock, tIdx) => {
+          if (usedTranscript.has(tIdx)) return;
+          maxNumber += 1;
+          blocks.push(renumberUnmatchedTranscriptBlock(tBlock, maxNumber));
+        });
+        transcriptParsed.extras.forEach((b) => {
+          maxNumber += 1;
+          blocks.push(renumberUnmatchedTranscriptBlock(b, maxNumber));
+        });
+
+        const separator = state.blankLineBetweenAgendas ? "\n\n" : "\n";
+        return blocks.length ? `${header}\n${blocks.join(separator)}` : "";
+      }
+
+      function getStoredApiKey() {
+        try {
+          return String(localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
+        } catch (err) {
+          console.warn(err);
+          return "";
+        }
+      }
+
+      function updateApiKeyButtonLabel() {
+        const hasKey = Boolean(getStoredApiKey());
+        el.openApiKeyModalBtn.textContent = hasKey ? "API 키: 설정됨" : "API 키: 미설정";
+      }
+
+      function openApiKeyModal() {
+        el.geminiApiKeyInput.value = getStoredApiKey();
+        el.apiKeyModal.hidden = false;
+        el.geminiApiKeyInput.focus();
+      }
+
+      function closeApiKeyModal() {
+        el.apiKeyModal.hidden = true;
+      }
+
+      function getEffectiveContentTab() {
+        return state.activeMinutesTab === "meta"
+          ? normalizeContentTab(state.lastContentTab)
+          : normalizeContentTab(state.activeMinutesTab);
+      }
+
+      function getVisibleFollowUpText(tabOverride) {
+        const tab = tabOverride || getEffectiveContentTab();
+        // 내 작성본 탭에는 직접 입력한 향후 일정만 표시 (전사 추출분 미혼입)
+        if (tab === "manual") {
+          return state.manualFollowUp || "";
+        }
+        return state.followUp || "";
+      }
+
+      // 안건 사이 줄 띄우기 토글 버튼 상태 동기화
+      function renderAgendaGapButton() {
+        if (!el.toggleAgendaGapBtn) return;
+        const active = Boolean(state.blankLineBetweenAgendas);
+        el.toggleAgendaGapBtn.classList.toggle("btn-primary", active);
+        el.toggleAgendaGapBtn.setAttribute("aria-pressed", String(active));
+        el.toggleAgendaGapBtn.textContent = active ? "안건 사이 줄 띄우기: 켜짐" : "안건 사이 줄 띄우기: 꺼짐";
+      }
+
+      function renderFullMinutesPreview() {
+        renderAgendaGapButton();
+        renderMeetingMetaPanel();
+
+        const meta = state.meetingMeta || createDefaultMeetingMeta();
+        if (el.previewMetaDate) el.previewMetaDate.textContent = meta.date || "";
+        if (el.previewMetaAuthor) el.previewMetaAuthor.textContent = meta.author || "";
+        if (el.previewMetaLocation) el.previewMetaLocation.textContent = meta.location || "";
+        if (el.previewMetaAttendees) el.previewMetaAttendees.textContent = formatAttendeesText();
+        if (el.previewMetaTitle) el.previewMetaTitle.textContent = resolveMeetingTitle();
+
+        const tabs = [
+          [el.tabManualBtn, "manual"],
+          [el.tabTranscriptBtn, "transcript"],
+          [el.tabMergedBtn, "merged"],
+          [el.tabMetaBtn, "meta"]
+        ];
+        tabs.forEach(([btn, key]) => {
+          if (!btn) return;
+          const active = state.activeMinutesTab === key;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+
+        const isMetaTab = state.activeMinutesTab === "meta";
+        if (el.meetingMetaPanel) el.meetingMetaPanel.hidden = !isMetaTab;
+        if (el.minutesSheet) el.minutesSheet.hidden = isMetaTab;
+
+        const contentTab = getEffectiveContentTab();
+        const visibleFollowUp = getVisibleFollowUpText(contentTab);
+        if (el.followUpPreview && el.followUpPreview.innerText !== visibleFollowUp) {
+          el.followUpPreview.textContent = visibleFollowUp;
+        }
+
+        if (contentTab === "transcript") {
+          el.fullMinutesPreview.textContent = formatMinutesSpacing(
+            state.transcriptMinutes,
+            state.blankLineBetweenAgendas
+          );
+          return;
+        }
+        if (contentTab === "merged") {
+          el.fullMinutesPreview.textContent = formatMinutesSpacing(
+            state.mergedMinutes,
+            state.blankLineBetweenAgendas
+          );
+          return;
+        }
+        el.fullMinutesPreview.textContent = buildFullMinutesText();
+      }
+
+      // 안건 사이 빈 줄이 켜져 있으면 엑셀 행에도 빈 행을 유지하고, 향후 일정이 있으면 이어 붙임
+      function buildContentOnlyRows() {
+        const rawLines = String(el.fullMinutesPreview.innerText || "").split(/\r?\n/);
+        const rows = [["내용"]];
+        let prevBlank = true;
+
+        rawLines.forEach((rawLine) => {
+          const line = ensureAgendaLeadingSpace(rawLine);
+          if (!line.trim()) {
+            if (state.blankLineBetweenAgendas && !prevBlank) {
+              rows.push([""]);
+              prevBlank = true;
+            }
+            return;
+          }
+          rows.push([line]);
+          prevBlank = false;
+        });
+
+        if (rows.length > 1 && rows[rows.length - 1][0] === "") {
+          rows.pop();
+        }
+
+        const followUpLines = String(getVisibleFollowUpText())
+          .split(/\r?\n/)
+          .map((line) => line.trimEnd())
+          .filter((line) => line.trim());
+        if (followUpLines.length) {
+          if (rows.length > 1 && rows[rows.length - 1][0] !== "") {
+            rows.push([""]);
+          }
+          rows.push(["향후 일정 / Follow-up"]);
+          followUpLines.forEach((line) => rows.push([line]));
+        }
+        return rows;
+      }
+
+      function buildFullMinutesCopyText() {
+        const mainText = String(el.fullMinutesPreview.innerText || "").trim();
+        const followUpText = String(getVisibleFollowUpText()).trim();
+        if (!followUpText) return mainText;
+        if (!mainText) return `향후 일정 / Follow-up\n${followUpText}`;
+        return `${mainText}\n\n향후 일정 / Follow-up\n${followUpText}`;
+      }
+
+      function renderAgendaList() {
+        el.agendaCount.textContent = String(state.items.length);
+        el.agendaList.innerHTML = "";
+        state.items.forEach((item, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `agenda-item${item.id === state.selectedId ? " active" : ""}`;
+          const hasMemo = formatManualLines(item.manualNotes).length > 0;
+          const no = !isMeaninglessValue(item.fields["No"]) ? item.fields["No"] : String(idx + 1);
+          const line = String(item.fields["라인"] || "").trim();
+          const dateText = formatShortDate(item.fields["실행일시"]);
+          const name = String(item.fields["테스트명"] || "").trim() || "(테스트명 없음)";
+
+          const top = document.createElement("div");
+          top.className = "agenda-top";
+          const meta = document.createElement("div");
+          meta.className = "agenda-meta";
+          const noSpan = document.createElement("span");
+          noSpan.textContent = `#${no}`;
+          meta.appendChild(noSpan);
+          if (line) {
+            const lineBadge = document.createElement("span");
+            lineBadge.className = "badge badge-line";
+            lineBadge.textContent = line;
+            meta.appendChild(lineBadge);
+          }
+          if (dateText) {
+            const dateSpan = document.createElement("span");
+            dateSpan.textContent = dateText;
+            meta.appendChild(dateSpan);
+          }
+          const status = document.createElement("span");
+          status.className = `badge ${hasMemo ? "badge-ok" : "badge-warn"}`;
+          status.textContent = hasMemo ? "작성됨" : "대기";
+          top.appendChild(meta);
+          top.appendChild(status);
+
+          const title = document.createElement("div");
+          title.className = "agenda-name";
+          title.textContent = name;
+
+          btn.appendChild(top);
+          btn.appendChild(title);
+          btn.addEventListener("click", () => {
+            state.selectedId = item.id;
+            saveState();
+            renderAll();
+          });
+          el.agendaList.appendChild(btn);
+        });
+      }
+
+      function renderRawFields(item) {
+        el.rawFieldsGrid.innerHTML = "";
+        if (!item) return;
+        LIST_COLUMNS.forEach((col) => {
+          const wrap = document.createElement("div");
+          wrap.className = `raw-field${WIDE_COLUMNS.has(col) ? " wide" : ""}`;
+          const label = document.createElement("label");
+          label.textContent = col;
+          const input = document.createElement("input");
+          input.type = "text";
+          input.value = item.fields[col] || "";
+          input.addEventListener("input", () => {
+            item.fields[col] = input.value;
+            saveState();
+            renderAgendaList();
+            renderFullMinutesPreview();
+          });
+          wrap.appendChild(label);
+          wrap.appendChild(input);
+          el.rawFieldsGrid.appendChild(wrap);
+        });
+      }
+
+      function renderAll() {
+        el.weekCodeInput.value = state.weekCode;
+        el.maskToggle.checked = state.maskEnabled;
+        applyImportCardCollapsed(state.importCardCollapsed);
+        if (!getSelectedItem() && state.items.length > 0) {
+          state.selectedId = state.items[0].id;
+        }
+        renderAgendaList();
+
+        const item = getSelectedItem();
+        const inputs = [el.autoLine1, el.autoLine2, el.autoLine3, el.autoLine4, el.autoLine5];
+        const skips = [el.skipLine1, el.skipLine2, el.skipLine3, el.skipLine4, el.skipLine5];
+        const applyAllBtns = [
+          el.applySkipAll1,
+          el.applySkipAll2,
+          el.applySkipAll3,
+          el.applySkipAll4,
+          el.applySkipAll5
+        ];
+        const rows = [el.lineRow1, el.lineRow2, el.lineRow3, el.lineRow4, el.lineRow5];
+
+        if (!item) {
+          el.editorTitle.textContent = "안건 내용 작성";
+          inputs.forEach((inp) => { inp.value = ""; inp.disabled = true; });
+          skips.forEach((chk, i) => { chk.checked = false; chk.disabled = true; rows[i].classList.remove("is-skipped"); });
+          applyAllBtns.forEach((btn) => { btn.disabled = true; });
+          el.manualNotes.value = "";
+          el.manualNotes.disabled = true;
+          el.selectedPreview.textContent = "선택된 안건이 없습니다.";
+          renderRawFields(null);
+          renderFullMinutesPreview();
+          return;
+        }
+
+        const idx = state.items.findIndex((entry) => entry.id === item.id);
+        const no = !isMeaninglessValue(item.fields["No"]) ? item.fields["No"] : String(idx + 1);
+        el.editorTitle.textContent = `안건 #${no} 내용 작성`;
+        const skipped = normalizeSkippedAutoLines(item.skippedAutoLines);
+        inputs.forEach((inp, i) => {
+          inp.disabled = false;
+          inp.value = item.autoLines[i] || "";
+          skips[i].disabled = false;
+          skips[i].checked = skipped[i];
+          applyAllBtns[i].disabled = false;
+          rows[i].classList.toggle("is-skipped", skipped[i]);
+        });
+        el.manualNotes.disabled = false;
+        el.manualNotes.value = item.manualNotes || "";
+        el.selectedPreview.textContent = buildSummaryParagraph(item) || "표시할 내용이 없습니다.";
+        renderRawFields(item);
+        renderFullMinutesPreview();
+      }
+
+      function copyTextSafely(text) {
+        const value = String(text ?? "").trim();
+        if (!value) {
+          showNotice("복사할 내용이 없습니다.");
+          return;
+        }
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          const ok = document.execCommand("copy");
+          showNotice(ok ? "클립보드에 복사했습니다." : "복사에 실패했습니다.");
+        } catch (err) {
+          console.error(err);
+          showNotice("복사에 실패했습니다.");
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function colLettersToIndex(letters) {
+        let num = 0;
+        for (let i = 0; i < letters.length; i += 1) {
+          num = num * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return num - 1;
+      }
+
+      function colIndexToLetters(index) {
+        let n = index + 1;
+        let out = "";
+        while (n > 0) {
+          const rem = (n - 1) % 26;
+          out = String.fromCharCode(65 + rem) + out;
+          n = Math.floor((n - 1) / 26);
+        }
+        return out;
+      }
+
+      function escapeXmlText(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function excelSerialToMDY(serial) {
+        const num = Number(serial);
+        if (!Number.isFinite(num) || num < 20000 || num > 90000) return String(serial);
+        const utcMs = Date.UTC(1899, 11, 30) + Math.round(num) * 86400000;
+        const dt = new Date(utcMs);
+        return `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}/${dt.getUTCFullYear()}`;
+      }
+
+      let crcTableCache = null;
+      function crc32Bytes(bytes) {
+        if (!crcTableCache) {
+          crcTableCache = new Uint32Array(256);
+          for (let i = 0; i < 256; i += 1) {
+            let c = i;
+            for (let k = 0; k < 8; k += 1) {
+              c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+            }
+            crcTableCache[i] = c >>> 0;
+          }
+        }
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i += 1) {
+          crc = crcTableCache[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      async function unzipXlsxEntries(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const view = new DataView(buffer);
+        let eocd = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i -= 1) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocd = i;
+            break;
+          }
+        }
+        if (eocd === -1) throw new Error("ZIP 끝 레코드를 찾지 못했습니다.");
+        const cdOffset = view.getUint32(eocd + 16, true);
+        const cdCount = view.getUint16(eocd + 10, true);
+        const decoder = new TextDecoder("utf-8");
+        const entries = new Map();
+        let ptr = cdOffset;
+
+        for (let i = 0; i < cdCount; i += 1) {
+          if (view.getUint32(ptr, true) !== 0x02014b50) break;
+          const method = view.getUint16(ptr + 10, true);
+          const compSize = view.getUint32(ptr + 20, true);
+          const nameLen = view.getUint16(ptr + 28, true);
+          const extraLen = view.getUint16(ptr + 30, true);
+          const commentLen = view.getUint16(ptr + 32, true);
+          const localOffset = view.getUint32(ptr + 42, true);
+          const name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+          ptr += 46 + nameLen + extraLen + commentLen;
+
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const comp = bytes.subarray(dataStart, dataStart + compSize);
+
+          if (method === 0) {
+            entries.set(name, comp.slice());
+          } else if (method === 8) {
+            const ds = new DecompressionStream("deflate-raw");
+            const writer = ds.writable.getWriter();
+            writer.write(comp);
+            writer.close();
+            const outBuf = await new Response(ds.readable).arrayBuffer();
+            entries.set(name, new Uint8Array(outBuf));
+          }
+        }
+        return entries;
+      }
+
+      function parseSharedStrings(entries) {
+        const raw = entries.get("xl/sharedStrings.xml");
+        if (!raw) return [];
+        const doc = new DOMParser().parseFromString(new TextDecoder("utf-8").decode(raw), "application/xml");
+        return Array.from(doc.getElementsByTagName("si")).map((si) =>
+          Array.from(si.getElementsByTagName("t")).map((t) => t.textContent || "").join("")
+        );
+      }
+
+      function parseWorkbookSheets(entries) {
+        const wbRaw = entries.get("xl/workbook.xml");
+        const relsRaw = entries.get("xl/_rels/workbook.xml.rels");
+        if (!wbRaw) return [];
+        const decoder = new TextDecoder("utf-8");
+        const wbDoc = new DOMParser().parseFromString(decoder.decode(wbRaw), "application/xml");
+        const relMap = new Map();
+        if (relsRaw) {
+          const relDoc = new DOMParser().parseFromString(decoder.decode(relsRaw), "application/xml");
+          Array.from(relDoc.getElementsByTagName("Relationship")).forEach((rel) => {
+            relMap.set(rel.getAttribute("Id"), rel.getAttribute("Target"));
+          });
+        }
+        return Array.from(wbDoc.getElementsByTagName("sheet")).map((sheet, idx) => {
+          const rId = sheet.getAttribute("r:id");
+          let target = relMap.get(rId) || `worksheets/sheet${idx + 1}.xml`;
+          target = target.replace(/^\/+/, "");
+          if (!target.startsWith("xl/")) target = `xl/${target}`;
+          return { name: sheet.getAttribute("name") || `Sheet${idx + 1}`, path: target };
+        });
+      }
+
+      function readCellDisplayValue(cell, sharedStrings) {
+        const type = cell.getAttribute("t") || "";
+        if (type === "inlineStr") {
+          return Array.from(cell.getElementsByTagName("t")).map((t) => t.textContent || "").join("");
+        }
+        const vNode = cell.getElementsByTagName("v")[0];
+        if (!vNode) return "";
+        const raw = vNode.textContent || "";
+        if (type === "s") return sharedStrings[Number(raw)] ?? "";
+        if (type === "b") return raw === "1" ? "TRUE" : "FALSE";
+        return raw;
+      }
+
+      function detectHeaderColumnMap(rowMaps) {
+        const map = new Map();
+        const usedCols = new Set();
+        const matchers = [
+          ["No", (t) => /^no$/i.test(t)],
+          ["주차", (t) => t.includes("주차")],
+          ["담당자", (t, rel) => t === "정" || (t.includes("담당자") && rel <= 3)],
+          ["계획일시", (t) => t.includes("유실계획") || t.includes("계획일시")],
+          ["실행일시", (t) => t.includes("요청일시") || t.includes("실행일시")],
+          ["테스트명", (t) => t.includes("프로젝트") || t.includes("테스트명")],
+          ["라인", (t) => /^line$/i.test(t) || t.includes("라인")],
+          ["수량", (t) => t.includes("제작 모듈 수량") || t === "수량"],
+          ["유실시간", (t) => t.includes("시간(") || t.includes("유실시간")],
+          ["내용", (t) => t === "내용"],
+          ["BOM 여부", (t) => /bom/i.test(t)],
+          ["Material code", (t) => /material/i.test(t)],
+          ["제품 처리", (t) => t.includes("제품 처리 안") || t === "제품 처리"],
+          ["출하일", (t) => t.includes("출하일")],
+          ["구분적재", (t) => t.includes("적재") || t.includes("구분적재")],
+          ["TEST 오너", (t) => /오너/.test(t)],
+          ["Test 목적", (t) => t.includes("목적")],
+          ["변경점", (t) => t.includes("변경점")],
+          ["자재 준비 여부", (t) => t.includes("자재 준비")]
+        ];
+        const firstDataIdx = rowMaps.findIndex(({ startCol, rowMap }) =>
+          /^\d+$/.test(String(rowMap.get(startCol) ?? "").trim())
+        );
+        const headerRows = firstDataIdx > 0 ? rowMaps.slice(0, firstDataIdx) : rowMaps.slice(0, 6);
+        headerRows.forEach(({ startCol, rowMap }) => {
+          rowMap.forEach((val, colIdx) => {
+            const norm = String(val ?? "").replace(/\s+/g, " ").trim();
+            if (!norm) return;
+            const rel = colIdx - startCol;
+            if (rel < 0) return;
+            for (const [colName, fn] of matchers) {
+              if (!usedCols.has(colName) && fn(norm, rel)) {
+                map.set(rel, colName);
+                usedCols.add(colName);
+                break;
+              }
+            }
+          });
+        });
+        return map;
+      }
+
+      function extractSheetAgendaRows(entries, sheetPath, sharedStrings) {
+        const raw = entries.get(sheetPath);
+        if (!raw) return [];
+        const doc = new DOMParser().parseFromString(new TextDecoder("utf-8").decode(raw), "application/xml");
+        const parsedRows = [];
+
+        Array.from(doc.getElementsByTagName("row")).forEach((rowEl) => {
+          const rowMap = new Map();
+          Array.from(rowEl.getElementsByTagName("c")).forEach((cell) => {
+            const ref = cell.getAttribute("r") || "";
+            const match = ref.match(/^([A-Z]+)\d+$/);
+            if (!match) return;
+            const colIdx = colLettersToIndex(match[1]);
+            rowMap.set(colIdx, readCellDisplayValue(cell, sharedStrings));
+          });
+          if (rowMap.size === 0) return;
+          const colNums = Array.from(rowMap.keys()).sort((a, b) => a - b);
+          parsedRows.push({ startCol: colNums[0], colNums, rowMap });
+        });
+
+        const baseStartCol = parsedRows.reduce((min, r) => Math.min(min, r.startCol), Infinity);
+        const normalizedRows = parsedRows.map((r) => ({
+          startCol: Number.isFinite(baseStartCol) ? baseStartCol : r.startCol,
+          colNums: r.colNums,
+          rowMap: r.rowMap
+        }));
+        const headerColMap = detectHeaderColumnMap(normalizedRows);
+        const items = [];
+
+        normalizedRows.forEach(({ startCol, colNums, rowMap }) => {
+          const firstVal = String(rowMap.get(startCol) ?? "").trim();
+          if (!/^\d+$/.test(firstVal)) return;
+
+          const maxCol = Math.max(
+            colNums[colNums.length - 1] || startCol,
+            startCol + INPUT_TEMPLATE_HEADER_ROWS[1].length - 1
+          );
+          const width = maxCol - startCol + 1;
+          const rawCells = [];
+          for (let offset = 0; offset < width; offset += 1) {
+            rawCells.push(rowMap.get(startCol + offset) ?? "");
+          }
+
+          const fields = mapRowWithHeaderMap(rawCells, headerColMap);
+          ["계획일시", "실행일시", "출하일"].forEach((dateCol) => {
+            if (/^\d{5}(\.\d+)?$/.test(fields[dateCol])) {
+              fields[dateCol] = excelSerialToMDY(fields[dateCol]);
+            }
+          });
+          items.push(createAgendaItem(fields, items.length, false));
+        });
+
+        return items;
+      }
+
+      function applyWorkbookSheet(sheetPath) {
+        if (!loadedWorkbook) return;
+        const items = extractSheetAgendaRows(
+          loadedWorkbook.entries,
+          sheetPath,
+          loadedWorkbook.sharedStrings
+        );
+        state.items = items;
+        state.selectedId = items[0] ? items[0].id : null;
+
+        const firstWeek = items
+          .map((item) => String(item.fields["주차"] || "").trim())
+          .find((v) => !isMeaninglessValue(v));
+        if (firstWeek) {
+          state.weekCode = /^cw/i.test(firstWeek) ? firstWeek.toUpperCase() : `CW${firstWeek}`;
+        }
+
+        const sheetObj = loadedWorkbook.sheets.find((s) => s.path === sheetPath);
+        el.parseSummary.textContent = `${sheetObj ? sheetObj.name : "시트"} · 총 ${items.length}건 불러옴`;
+        saveState();
+        renderAll();
+      }
+
+      async function handleXlsxFileChange(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          const entries = await unzipXlsxEntries(await file.arrayBuffer());
+          const sharedStrings = parseSharedStrings(entries);
+          const sheets = parseWorkbookSheets(entries);
+          if (sheets.length === 0) {
+            showNotice("읽을 수 있는 시트를 찾지 못했습니다.");
+            return;
+          }
+          loadedWorkbook = { entries, sharedStrings, sheets };
+          el.xlsxFileName.textContent = file.name;
+          el.sheetSelect.innerHTML = "";
+          sheets.forEach((sheet) => {
+            const opt = document.createElement("option");
+            opt.value = sheet.path;
+            opt.textContent = sheet.name;
+            el.sheetSelect.appendChild(opt);
+          });
+          el.sheetSelectWrap.classList.toggle("show", sheets.length > 1);
+          applyWorkbookSheet(sheets[0].path);
+          showNotice("엑셀 파일을 불러왔습니다.");
+        } catch (err) {
+          console.error(err);
+          showNotice("엑셀(.xlsx) 파일을 읽지 못했습니다.");
+        } finally {
+          event.target.value = "";
+        }
+      }
+
+      function buildWorksheetXml(rows, options) {
+        const headerRowCount = (options && options.headerRowCount) || 1;
+        const merges = (options && options.merges) || [];
+        const colWidths = (options && options.colWidths) || [];
+        const rowStyles = (options && options.rowStyles) || null;
+        const cellStyles = (options && options.cellStyles) || null;
+        const rowHeights = (options && options.rowHeights) || null;
+        const bodyStyleIdx = options && options.wrapBody === false ? 3 : 2;
+        const colsXml = colWidths.length
+          ? `<cols>${colWidths.map((w, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
+          : "";
+        const rowXml = rows.map((row, rIdx) => {
+          const defaultStyleIdx = rowStyles && rowStyles[rIdx] !== undefined
+            ? rowStyles[rIdx]
+            : (rIdx < headerRowCount ? 1 : bodyStyleIdx);
+          const htAttr = rowHeights && rowHeights[rIdx]
+            ? ` ht="${rowHeights[rIdx]}" customHeight="1"`
+            : "";
+          const cellsXml = row.map((val, cIdx) => {
+            const ref = `${colIndexToLetters(cIdx)}${rIdx + 1}`;
+            const styleIdx = cellStyles && cellStyles[ref] !== undefined ? cellStyles[ref] : defaultStyleIdx;
+            return `<c r="${ref}" s="${styleIdx}" t="inlineStr"><is><t xml:space="preserve">${escapeXmlText(val)}</t></is></c>`;
+          }).join("");
+          return `<row r="${rIdx + 1}"${htAttr}>${cellsXml}</row>`;
+        }).join("");
+
+        const mergeXml = merges.length
+          ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`
+          : "";
+
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+          `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+          `${colsXml}<sheetData>${rowXml}</sheetData>${mergeXml}</worksheet>`;
+      }
+
+      function buildZipBlob(files) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        files.forEach((file) => {
+          const nameBytes = encoder.encode(file.name);
+          const dataBytes = encoder.encode(file.content);
+          const crc = crc32Bytes(dataBytes);
+
+          const local = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(local.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, dataBytes.length, true);
+          lv.setUint32(22, dataBytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          local.set(nameBytes, 30);
+
+          const central = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(central.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, dataBytes.length, true);
+          cv.setUint32(24, dataBytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          central.set(nameBytes, 46);
+
+          localParts.push(local, dataBytes);
+          centralParts.push(central);
+          offset += local.length + dataBytes.length;
+        });
+
+        const cdSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+      }
+      // 스타일·병합·테두리를 포함한 단일 시트 xlsx 생성 (맑은 고딕 + 본문/값 흰색 채우기)
+      function buildSimpleXlsxBlob(sheetName, rows, options) {
+        const safeName = String(sheetName || "Sheet1").replace(/[\\/*?:[\]]/g, "_").slice(0, 31);
+        const stylesXml =
+          `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+          `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+          `<fonts count="3">` +
+          `<font><sz val="10"/><name val="맑은 고딕"/></font>` +
+          `<font><b/><sz val="10"/><name val="맑은 고딕"/></font>` +
+          `<font><b/><sz val="16"/><name val="맑은 고딕"/></font>` +
+          `</fonts>` +
+          `<fills count="4">` +
+          `<fill><patternFill patternType="none"/></fill>` +
+          `<fill><patternFill patternType="gray125"/></fill>` +
+          `<fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill>` +
+          `<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>` +
+          `</fills>` +
+          `<borders count="13">` +
+          `<border><left/><right/><top/><bottom/><diagonal/></border>` +
+          `<border>` +
+          `<left style="thin"><color rgb="FF94A3B8"/></left>` +
+          `<right style="thin"><color rgb="FF94A3B8"/></right>` +
+          `<top style="thin"><color rgb="FF94A3B8"/></top>` +
+          `<bottom style="thin"><color rgb="FF94A3B8"/></bottom>` +
+          `<diagonal/>` +
+          `</border>` +
+          `<border><left style="thin"><color rgb="FF94A3B8"/></left><right/><top/><bottom/><diagonal/></border>` +
+          `<border><left/><right style="thin"><color rgb="FF94A3B8"/></right><top/><bottom/><diagonal/></border>` +
+          `<border><left/><right/><top style="thin"><color rgb="FF94A3B8"/></top><bottom/><diagonal/></border>` +
+          `<border><left/><right/><top/><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>` +
+          `<border><left style="thin"><color rgb="FF94A3B8"/></left><right/><top style="thin"><color rgb="FF94A3B8"/></top><bottom/><diagonal/></border>` +
+          `<border><left/><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom/><diagonal/></border>` +
+          `<border><left style="thin"><color rgb="FF94A3B8"/></left><right/><top/><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>` +
+          `<border><left/><right style="thin"><color rgb="FF94A3B8"/></right><top/><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>` +
+          `<border><left style="thin"><color rgb="FF94A3B8"/></left><right/><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>` +
+          `<border><left/><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>` +
+          `<border><left/><right/><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>` +
+          `</borders>` +
+          `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
+          `<cellXfs count="19">` +
+          `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
+          `<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>` +
+          `<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+          `<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="2" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="3" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="4" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="5" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="6" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="7" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="8" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="9" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="10" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="11" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `<xf numFmtId="0" fontId="0" fillId="3" borderId="12" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
+          `</cellXfs>` +
+          `</styleSheet>`;
+
+        return buildZipBlob([
+          {
+            name: "[Content_Types].xml",
+            content:
+              `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+              `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+              `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+              `<Default Extension="xml" ContentType="application/xml"/>` +
+              `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+              `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+              `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+              `</Types>`
+          },
+          {
+            name: "_rels/.rels",
+            content:
+              `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+              `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+              `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
+              `</Relationships>`
+          },
+          {
+            name: "xl/workbook.xml",
+            content:
+              `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+              `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+              `<sheets><sheet name="${escapeXmlText(safeName)}" sheetId="1" r:id="rId1"/></sheets>` +
+              `</workbook>`
+          },
+          {
+            name: "xl/_rels/workbook.xml.rels",
+            content:
+              `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+              `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+              `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>` +
+              `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+              `</Relationships>`
+          },
+          { name: "xl/styles.xml", content: stylesXml },
+          { name: "xl/worksheets/sheet1.xml", content: buildWorksheetXml(rows, options) }
+        ]);
+      }
+
+      function downloadBlobFile(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showNotice(`${fileName} 저장을 시작했습니다.`);
+      }
+
+      // 1열('내용') 단순 엑셀 내보내기
+      function exportWorkbook() {
+        try {
+          const rows = buildContentOnlyRows();
+          const week = resolveWeekLabel().replace(/[^A-Za-z0-9_-]/g, "");
+          const maxWeightedLen = rows.reduce((max, [cell]) => {
+            const text = String(cell || "");
+            let weighted = 0;
+            for (let i = 0; i < text.length; i += 1) {
+              weighted += text.charCodeAt(i) > 127 ? 1.8 : 1;
+            }
+            return Math.max(max, Math.ceil(weighted) + 4);
+          }, 0);
+          const exceedsLimit = maxWeightedLen > 110;
+          const colAWidth = Math.min(110, Math.max(90, maxWeightedLen));
+          downloadBlobFile(
+            buildSimpleXlsxBlob("회의내용", rows, {
+              headerRowCount: 1,
+              colWidths: [colAWidth],
+              wrapBody: exceedsLimit
+            }),
+            `테스트플랜_회의내용_${week}.xlsx`
+          );
+        } catch (err) {
+          console.error(err);
+          showNotice("엑셀 저장 중 오류가 발생했습니다.");
+        }
+      }
+
+      // B~E 구역에 내부 가로줄 없이 외곽 테두리만 지정
+      function applyOuterBoxBorders(cellStyles, startRow, endRow) {
+        for (let r = startRow; r <= endRow; r += 1) {
+          const isTop = r === startRow;
+          const isBottom = r === endRow;
+          for (let c = 1; c <= 4; c += 1) {
+            const isLeft = c === 1;
+            const isRight = c === 4;
+            let styleIdx = 3;
+            if (isLeft && isTop && isBottom) styleIdx = 16;
+            else if (isRight && isTop && isBottom) styleIdx = 17;
+            else if (isTop && isBottom) styleIdx = 18;
+            else if (isLeft && isTop) styleIdx = 12;
+            else if (isRight && isTop) styleIdx = 13;
+            else if (isLeft && isBottom) styleIdx = 14;
+            else if (isRight && isBottom) styleIdx = 15;
+            else if (isLeft) styleIdx = 8;
+            else if (isRight) styleIdx = 9;
+            else if (isTop) styleIdx = 10;
+            else if (isBottom) styleIdx = 11;
+            cellStyles[`${colIndexToLetters(c)}${r}`] = styleIdx;
+          }
+        }
+      }
+
+      // B~E 병합 폭(120) 기준 공백 단위 줄바꿈을 반영해 행 높이 계산
+      function measureSegmentWidth(text) {
+        let weighted = 0;
+        for (let i = 0; i < text.length; i += 1) {
+          const ch = text[i];
+          if (text.charCodeAt(i) > 127) {
+            weighted += 1.72;
+          } else if (" -.,/:()[]".includes(ch)) {
+            weighted += 0.55;
+          } else {
+            weighted += 0.95;
+          }
+        }
+        return weighted;
+      }
+
+      // estimateWrappedRowHeight: 단어 단위 줄넘김 시 끝 단어 꺾임까지 반영
+      function estimateWrappedRowHeight(text, effectiveWidth) {
+        const raw = String(text ?? "");
+        if (!raw.trim()) return 15;
+        const width = Math.max(20, Number(effectiveWidth) || 110);
+        const totalLines = raw.split(/\r?\n/).reduce((sum, segment) => {
+          if (!segment) return sum + 1;
+          const tokens = segment.match(/\S+\s*|\s+/g) || [segment];
+          let lines = 1;
+          let current = 0;
+          tokens.forEach((token) => {
+            const tokenW = measureSegmentWidth(token);
+            const trimmedW = measureSegmentWidth(token.trimEnd());
+            if (current > 0 && current + trimmedW > width) {
+              lines += 1;
+              current = tokenW;
+            } else {
+              current += tokenW;
+            }
+            while (current > width) {
+              lines += 1;
+              current -= width;
+            }
+          });
+          return sum + lines;
+        }, 0);
+        if (totalLines <= 1) return 18;
+        return Math.ceil(totalLines * 16.5 + 6);
+      }
+
+      // 회의록 양식(.xlsx) 내보내기: 첨부 양식 기준 (결재란 없음, 줄 단위 행, 본문 내부 가로줄 없음)
+      function exportMeetingMinutesWorkbook() {
+        try {
+          const meta = state.meetingMeta || createDefaultMeetingMeta();
+          const attendeesText = formatAttendeesText();
+          const titleText = resolveMeetingTitle();
+          const contentTab = getEffectiveContentTab();
+
+          const rawBodyLines = String(el.fullMinutesPreview.innerText || "").split(/\r?\n/);
+          const bodyLines = [];
+          let prevBlank = true;
+          rawBodyLines.forEach((rawLine) => {
+            const line = ensureAgendaLeadingSpace(rawLine);
+            if (!line.trim()) {
+              if (state.blankLineBetweenAgendas && !prevBlank) {
+                bodyLines.push("");
+                prevBlank = true;
+              }
+              return;
+            }
+            bodyLines.push(line);
+            prevBlank = false;
+          });
+          if (bodyLines.length > 1 && bodyLines[bodyLines.length - 1] === "") {
+            bodyLines.pop();
+          }
+          if (!bodyLines.length) bodyLines.push("");
+
+          const followUpLines = String(getVisibleFollowUpText(contentTab))
+            .split(/\r?\n/)
+            .map((line) => line.trimEnd())
+            .filter((line) => line.trim());
+          if (!followUpLines.length) followUpLines.push("");
+
+          const rows = [
+            ["회 의 록", "", "", "", ""],
+            ["일시", meta.date || "", "", "작성자", meta.author || ""],
+            ["장소", meta.location || "", "", "", ""],
+            ["참석자", attendeesText, "", "", ""],
+            ["제목", titleText, "", "", ""]
+          ];
+
+          const merges = [
+            "A1:E1",
+            "B2:C2",
+            "B3:E3",
+            "B4:E4",
+            "B5:E5"
+          ];
+          const cellStyles = {};
+          const rowHeights = {
+            0: 34,
+            1: 24,
+            2: 24,
+            3: Math.max(30, estimateWrappedRowHeight(attendeesText, 110) + 6),
+            4: 24
+          };
+
+          for (let r = 1; r <= 5; r += 1) {
+            for (let c = 0; c < 5; c += 1) {
+              cellStyles[`${colIndexToLetters(c)}${r}`] = 6;
+            }
+          }
+          ["A1", "B1", "C1", "D1", "E1"].forEach((ref) => {
+            cellStyles[ref] = 4;
+          });
+          ["A2", "D2", "A3", "A4", "A5"].forEach((ref) => {
+            cellStyles[ref] = 5;
+          });
+
+          const bodyStartRow = rows.length + 1;
+          bodyLines.forEach((line, idx) => {
+            rows.push([idx === 0 ? "회의내용" : "", line, "", "", ""]);
+            const rowNum = bodyStartRow + idx;
+            merges.push(`B${rowNum}:E${rowNum}`);
+            cellStyles[`A${rowNum}`] = 5;
+            rowHeights[rowNum - 1] = estimateWrappedRowHeight(line, 110);
+          });
+          const bodyEndRow = bodyStartRow + bodyLines.length - 1;
+          applyOuterBoxBorders(cellStyles, bodyStartRow, bodyEndRow);
+          if (bodyEndRow > bodyStartRow) {
+            merges.push(`A${bodyStartRow}:A${bodyEndRow}`);
+          }
+
+          const followStartRow = rows.length + 1;
+          followUpLines.forEach((line, idx) => {
+            rows.push([idx === 0 ? "향후 일정/\nFollow-up" : "", line, "", "", ""]);
+            const rowNum = followStartRow + idx;
+            merges.push(`B${rowNum}:E${rowNum}`);
+            cellStyles[`A${rowNum}`] = 5;
+            rowHeights[rowNum - 1] = estimateWrappedRowHeight(line, 110);
+          });
+          const followEndRow = followStartRow + followUpLines.length - 1;
+          applyOuterBoxBorders(cellStyles, followStartRow, followEndRow);
+          if (followEndRow > followStartRow) {
+            merges.push(`A${followStartRow}:A${followEndRow}`);
+          }
+
+          const week = resolveWeekLabel().replace(/[^A-Za-z0-9_-]/g, "");
+          downloadBlobFile(
+            buildSimpleXlsxBlob("회의록", rows, {
+              headerRowCount: 0,
+              merges,
+              cellStyles,
+              rowHeights,
+              colWidths: [14, 30, 30, 30, 30]
+            }),
+            `테스트플랜_회의록_${week}.xlsx`
+          );
+        } catch (err) {
+          console.error(err);
+          showNotice("회의록 양식 저장 중 오류가 발생했습니다.");
+        }
+      }
+
+      function exportBackupJson() {
+        try {
+          const payload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            weekCode: state.weekCode,
+            maskEnabled: state.maskEnabled,
+            blankLineBetweenAgendas: state.blankLineBetweenAgendas,
+            importCardCollapsed: state.importCardCollapsed,
+            activeMinutesTab: state.activeMinutesTab,
+            lastContentTab: state.lastContentTab,
+            transcriptMinutes: state.transcriptMinutes,
+            transcriptMinutesRaw: state.transcriptMinutesRaw,
+            mergedMinutes: state.mergedMinutes,
+            followUp: state.followUp,
+            manualFollowUp: state.manualFollowUp,
+            meetingMeta: state.meetingMeta,
+            items: state.items,
+            selectedId: state.selectedId
+          };
+          const week = resolveWeekLabel().replace(/[^A-Za-z0-9_-]/g, "");
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+          downloadBlobFile(blob, `테스트플랜_백업_${week}.json`);
+        } catch (err) {
+          console.error(err);
+          showNotice("백업 파일 저장 중 오류가 발생했습니다.");
+        }
+      }
+
+      async function handleRestoreBackupChange(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed || !Array.isArray(parsed.items)) {
+            showNotice("올바른 백업 JSON 파일이 아닙니다.");
+            return;
+          }
+          state.weekCode = typeof parsed.weekCode === "string" ? parsed.weekCode : "";
+          state.maskEnabled = Boolean(parsed.maskEnabled);
+          state.blankLineBetweenAgendas = typeof parsed.blankLineBetweenAgendas === "boolean"
+            ? parsed.blankLineBetweenAgendas
+            : true;
+          state.importCardCollapsed = Boolean(parsed.importCardCollapsed);
+          state.activeMinutesTab = normalizeActiveMinutesTab(parsed.activeMinutesTab);
+          state.lastContentTab = state.activeMinutesTab === "meta"
+            ? normalizeContentTab(parsed.lastContentTab)
+            : state.activeMinutesTab;
+          state.transcriptMinutes = typeof parsed.transcriptMinutes === "string" ? parsed.transcriptMinutes : "";
+          state.transcriptMinutesRaw = typeof parsed.transcriptMinutesRaw === "string"
+            ? parsed.transcriptMinutesRaw
+            : state.transcriptMinutes;
+          state.mergedMinutes = typeof parsed.mergedMinutes === "string" ? parsed.mergedMinutes : "";
+          state.followUp = typeof parsed.followUp === "string" ? parsed.followUp : "";
+          state.manualFollowUp = typeof parsed.manualFollowUp === "string" ? parsed.manualFollowUp : "";
+          state.meetingMeta = normalizeMeetingMeta(parsed.meetingMeta);
+          state.items = hydrateItems(parsed.items);
+          state.selectedId = parsed.selectedId && state.items.some((it) => it.id === parsed.selectedId)
+            ? parsed.selectedId
+            : (state.items[0] ? state.items[0].id : null);
+          loadedWorkbook = null;
+          el.xlsxFileName.textContent = file.name;
+          el.sheetSelectWrap.classList.remove("show");
+          el.sheetSelect.innerHTML = "";
+          el.parseSummary.textContent = `백업 복원 · 총 ${state.items.length}건`;
+          saveState();
+          renderAll();
+          showNotice("백업을 복원했습니다.");
+        } catch (err) {
+          console.error(err);
+          showNotice("백업 파일을 읽지 못했습니다.");
+        } finally {
+          event.target.value = "";
+        }
+      }
+
+      function buildInputTemplateRowFromItem(item, index) {
+        const exp = getExportFields(item.fields);
+        const no = !isMeaninglessValue(exp["No"]) ? exp["No"] : String(index + 1);
+        const row = new Array(INPUT_TEMPLATE_HEADER_ROWS[1].length).fill("");
+        row[0] = no;
+        row[1] = exp["주차"];
+        row[2] = exp["담당자"];
+        row[3] = "-";
+        row[4] = "-";
+        row[5] = "-";
+        row[6] = exp["계획일시"];
+        row[7] = exp["실행일시"];
+        row[8] = exp["테스트명"];
+        row[9] = exp["라인"];
+        row[10] = exp["수량"];
+        row[11] = exp["유실시간"];
+        row[12] = "-";
+        row[13] = exp["내용"];
+        row[14] = exp["BOM 여부"];
+        row[15] = exp["Material code"];
+        row[16] = exp["제품 처리"];
+        row[17] = exp["출하일"];
+        row[18] = exp["구분적재"];
+        row[19] = exp["TEST 오너"];
+        row[20] = exp["Test 목적"];
+        row[21] = exp["변경점"];
+        row[22] = exp["자재 준비 여부"];
+        return row;
+      }
+
+      function exportInputTemplateWorkbook() {
+        try {
+          const sampleRow = [
+            "1", "50", "홍길동", "-", "-", "-", "12/7/2026", "12/7/2026",
+            "샘플 테스트명", "J3", "120", "-", "-",
+            "세부 평가 내용 입력", "X", "-", "출하", "양산 동일",
+            "X", "X", "평가 목적 입력", "변경점 입력", "자재 준비 완료"
+          ];
+          const dataRows = state.items.length > 0
+            ? state.items.map((item, idx) => buildInputTemplateRowFromItem(item, idx))
+            : [sampleRow];
+          const rows = [...INPUT_TEMPLATE_HEADER_ROWS, ...dataRows];
+          downloadBlobFile(
+            buildSimpleXlsxBlob("테스트플랜", rows, {
+              headerRowCount: INPUT_TEMPLATE_HEADER_ROWS.length,
+              merges: INPUT_TEMPLATE_MERGES
+            }),
+            "테스트플랜_입력양식.xlsx"
+          );
+        } catch (err) {
+          console.error(err);
+          showNotice("입력 양식 저장 중 오류가 발생했습니다.");
+        }
+      }
+
+      function resolveAudioMimeType(file) {
+        if (file && file.type && file.type.startsWith("audio/")) return file.type;
+        const name = String((file && file.name) || "").toLowerCase();
+        if (name.endsWith(".m4a")) return "audio/mp4";
+        if (name.endsWith(".mp3")) return "audio/mpeg";
+        if (name.endsWith(".wav")) return "audio/wav";
+        if (name.endsWith(".ogg")) return "audio/ogg";
+        if (name.endsWith(".webm")) return "audio/webm";
+        return "audio/mp4";
+      }
+
+      function fileToBase64Data(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || "");
+            const commaIdx = result.indexOf(",");
+            resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+          };
+          reader.onerror = () => reject(new Error("녹음 파일을 읽지 못했습니다."));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function fetchGeminiWithBackoff(url, payload) {
+        const delays = [1000, 2000, 4000];
+        let lastErr = null;
+        for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) return await res.json();
+            if ((res.status === 429 || res.status >= 500) && attempt < delays.length) {
+              await new Promise((r) => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            const errText = await res.text();
+            throw new Error(`요청 실패 (${res.status}): ${errText.slice(0, 160)}`);
+          } catch (err) {
+            lastErr = err;
+            if (attempt < delays.length) {
+              await new Promise((r) => setTimeout(r, delays[attempt]));
+              continue;
+            }
+          }
+        }
+        throw lastErr || new Error("음성 분석 요청에 실패했습니다.");
+      }
+
+      function buildAgendaContextForModel() {
+        return state.items.map((item, idx) => ({
+          id: item.id,
+          index: idx + 1,
+          fields: item.fields,
+          autoLines: item.autoLines,
+          skippedAutoLines: normalizeSkippedAutoLines(item.skippedAutoLines),
+          manualNotes: item.manualNotes
+        }));
+      }
+
+      function renderAudioProposals() {
+        el.audioProposalList.innerHTML = "";
+        if (!pendingAudioProposals.length) {
+          el.audioReviewSummary.textContent = "변경할 안건 제안이 없습니다. 전사 원문만 확인하세요.";
+          return;
+        }
+        el.audioReviewSummary.textContent = `제안 ${pendingAudioProposals.length}건 · 체크한 항목만 반영됩니다.`;
+
+        pendingAudioProposals.forEach((proposal) => {
+          const card = document.createElement("div");
+          card.className = "audio-proposal";
+
+          const head = document.createElement("div");
+          head.className = "audio-proposal-head";
+
+          const checkLabel = document.createElement("label");
+          checkLabel.className = "audio-proposal-check";
+          const chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.checked = proposal.selected;
+          chk.addEventListener("change", () => {
+            proposal.selected = chk.checked;
+          });
+
+          const targetItem = state.items.find((it) => it.id === proposal.targetId);
+          const titleText = proposal.action === "add"
+            ? `[신규 안건] ${proposal.newTestName || "회의 추가 안건"}`
+            : `[기존 수정] ${targetItem ? (targetItem.fields["테스트명"] || `#${targetItem.fields["No"]}`) : proposal.targetId}`;
+          const titleSpan = document.createElement("span");
+          titleSpan.textContent = titleText;
+          checkLabel.appendChild(chk);
+          checkLabel.appendChild(titleSpan);
+
+          const badge = document.createElement("span");
+          badge.className = `badge ${proposal.action === "add" ? "badge-ok" : "badge-warn"}`;
+          badge.textContent = proposal.action === "add" ? "안건 추가" : "내용 반영";
+
+          head.appendChild(checkLabel);
+          head.appendChild(badge);
+          card.appendChild(head);
+
+          const diffs = document.createElement("div");
+          diffs.className = "audio-diff-list";
+          const summaryLines = [];
+          if (proposal.reason) summaryLines.push(`근거: ${proposal.reason}`);
+          (proposal.autoLineUpdates || []).forEach((u) => {
+            if (u.lineNumber >= 1 && u.lineNumber <= 5 && u.text) {
+              summaryLines.push(`${u.lineNumber}째 줄 수정 → ${u.text}`);
+            }
+          });
+          if ((proposal.manualNotes || []).length) {
+            const modeText = proposal.manualMode === "replace" ? "6째 줄 이후 교체" : "6째 줄 이후 추가";
+            summaryLines.push(`${modeText}:\n${proposal.manualNotes.map((n) => ` - ${n.replace(/^\s*-\s*/, "")}`).join("\n")}`);
+          }
+          diffs.textContent = summaryLines.join("\n") || "세부 변경 없음";
+          card.appendChild(diffs);
+
+          el.audioProposalList.appendChild(card);
+        });
+      }
+
+      // 붙여넣은 텍스트 끝의 향후 일정 / Follow-up 구역 분리
+      function extractFollowUpSection(rawText) {
+        const cleaned = String(rawText ?? "").replace(/\s*```\[cite:[^\]]*\]\s*$/i, "");
+        const lines = cleaned.split(/\r?\n/);
+        const splitIdx = lines.findIndex((line) =>
+          /^\s*(?:■\s*)?향후\s*일정(?:\s*\/\s*Follow-up)?\s*:?\s*$/i.test(line)
+        );
+        if (splitIdx === -1) {
+          return { bodyText: cleaned.trim(), followUpText: "" };
+        }
+        return {
+          bodyText: lines.slice(0, splitIdx).join("\n").trim(),
+          followUpText: lines.slice(splitIdx + 1).join("\n").trim()
+        };
+      }
+
+      // 머리글(일시/장소/참석자/제목/회의내용)과 본문 분리
+      function extractMinutesHeaderAndBody(rawText) {
+        const lines = String(rawText ?? "").split(/\r?\n/);
+        let weekFromTitle = "";
+        let dateFromHeader = "";
+        let locationFromHeader = "";
+        lines.forEach((line) => {
+          if (!weekFromTitle) {
+            const m = line.match(/^\s*제목\s*:\s*.*?\b(CW\d+)\b/i);
+            if (m) weekFromTitle = m[1].toUpperCase();
+          }
+          if (!dateFromHeader) {
+            const dm = line.match(/^\s*일시\s*:\s*(.+)$/);
+            if (dm) dateFromHeader = stripCheckTag(dm[1]);
+          }
+          if (!locationFromHeader) {
+            const lm = line.match(/^\s*장소\s*:\s*(.+)$/);
+            if (lm) locationFromHeader = stripCheckTag(lm[1]);
+          }
+        });
+
+        const meetingIdx = lines.findIndex((line) => /^\s*회의내용\s*:\s*$/i.test(line));
+        const bodyText = (meetingIdx >= 0 ? lines.slice(meetingIdx + 1) : lines).join("\n").trim();
+        return { weekFromTitle, dateFromHeader, locationFromHeader, bodyText };
+      }
+
+      // 번호 안건('1. ...') 1개 이상 + 각 안건 하위 줄(' - ...') 1개 이상 확인
+      function validatePastedMinutesFormat(rawText) {
+        const { bodyText: beforeFollowUp, followUpText } = extractFollowUpSection(rawText);
+        const { weekFromTitle, dateFromHeader, locationFromHeader, bodyText } = extractMinutesHeaderAndBody(beforeFollowUp);
+        if (!bodyText) {
+          return {
+            ok: false,
+            error: "회의록 양식(번호 '1. ...' + 하위 ' - ...')과 다릅니다. 녹음 전사 또는 양식 변환 후 다시 시도하세요."
+          };
+        }
+
+        const blocks = [];
+        let current = null;
+        bodyText.split(/\r?\n/).forEach((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith("■")) return;
+          if (/^\d+\.\s+\S/.test(trimmed)) {
+            current = { firstLine: trimmed, subLines: [], hasSubLine: false };
+            blocks.push(current);
+            return;
+          }
+          if (/^-\s+\S/.test(trimmed) && current) {
+            current.subLines.push(trimmed.replace(/^-\s+/, "").trim());
+            current.hasSubLine = true;
+          }
+        });
+
+        if (!blocks.length || blocks.some((block) => !block.hasSubLine)) {
+          return {
+            ok: false,
+            error: "회의록 양식(번호 '1. ...' + 하위 ' - ...')과 다릅니다. 녹음 전사 또는 양식 변환 후 다시 시도하세요."
+          };
+        }
+        return { ok: true, weekFromTitle, dateFromHeader, locationFromHeader, bodyText, followUpText, blocks };
+      }
+
+      function stripCheckTag(text) {
+        return String(text ?? "")
+          .replace(/\[확인필요\]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function tokenizeForMatch(text) {
+        const stopWords = new Set(["시험", "평가", "테스트", "진행", "확인", "기존", "예정", "관련", "기준", "적용"]);
+        return stripCheckTag(text)
+          .toLowerCase()
+          .split(/[^a-z0-9가-힣]+/)
+          .filter((tok) => tok.length >= 2 && !stopWords.has(tok));
+      }
+
+      function parsePastedFirstLineMeta(firstLine) {
+        const cleaned = stripCheckTag(firstLine).replace(/^\d+\.\s*/, "").trim();
+        let rest = cleaned;
+
+        let date = "";
+        const dateMatch = rest.match(/^(\d{1,2}\/\d{1,2}(?:~\d{1,2}\/\d{1,2})?)\s+/);
+        if (dateMatch) {
+          date = dateMatch[1];
+          rest = rest.slice(dateMatch[0].length).trim();
+        }
+
+        let line = "";
+        const lineMatch = rest.match(/\b(J[1-9])\b/i);
+        if (lineMatch) {
+          line = lineMatch[1].toUpperCase();
+        }
+
+        let qty = "";
+        const qtyMatch = rest.match(/(\d+(?:,\d+)?)\s*(매|팔레트|개|줄)/);
+        if (qtyMatch) {
+          qty = qtyMatch[2] === "매" ? qtyMatch[1] : `${qtyMatch[1]}${qtyMatch[2]}`;
+        }
+
+        const ownerCandidates = state.items
+          .map((it) => String((it.fields && it.fields["담당자"]) || "").trim())
+          .filter((name) => !isMeaninglessValue(name));
+        let owner = ownerCandidates.find((name) => rest.includes(name)) || "";
+        if (!owner) {
+          const firstToken = (rest.split(/\s+/)[0] || "").trim();
+          if (/^[가-힣]{2,4}$/.test(firstToken) && !/^(단면|양면|전면|무전산|개방전압|검은|앙골라|인파|삼라인)$/.test(firstToken)) {
+            owner = firstToken;
+          }
+        }
+
+        let testName = rest;
+        if (owner) testName = testName.replace(owner, " ");
+        if (line) testName = testName.replace(new RegExp(`\\b${line}\\b`, "i"), " ");
+        if (qtyMatch) testName = testName.replace(qtyMatch[0], " ");
+        testName = testName.replace(/\s+/g, " ").trim() || cleaned;
+
+        return { date, owner, line, qty, testName };
+      }
+
+      function findBestAgendaMatch(block) {
+        if (!state.items.length) return { item: null, score: 0, reasons: [] };
+        const meta = parsePastedFirstLineMeta(block.firstLine);
+        const blockTokens = new Set(tokenizeForMatch(`${block.firstLine} ${block.subLines.join(" ")}`));
+
+        let bestItem = null;
+        let bestScore = 0;
+        let bestReasons = [];
+
+        state.items.forEach((item) => {
+          let score = 0;
+          const reasons = [];
+          const owner = String((item.fields && item.fields["담당자"]) || "").trim();
+          const line = String((item.fields && item.fields["라인"]) || "").trim().toUpperCase();
+
+          if (owner && !isMeaninglessValue(owner) && stripCheckTag(block.firstLine).includes(owner)) {
+            score += 4;
+            reasons.push(`담당자(${owner})`);
+          }
+          if (meta.line && line && meta.line === line) {
+            score += 2;
+            reasons.push(`라인(${line})`);
+          }
+
+          const itemTokens = new Set(tokenizeForMatch([
+            item.fields["테스트명"],
+            item.fields["Test 목적"],
+            item.fields["내용"],
+            item.fields["변경점"]
+          ].join(" ")));
+
+          const overlap = [];
+          itemTokens.forEach((tok) => {
+            if (blockTokens.has(tok)) overlap.push(tok);
+          });
+          if (overlap.length) {
+            score += Math.min(8, overlap.length * 2);
+            reasons.push(`키워드(${overlap.slice(0, 3).join(", ")})`);
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+            bestReasons = reasons;
+          }
+        });
+
+        return bestScore >= 4
+          ? { item: bestItem, score: bestScore, reasons: bestReasons }
+          : { item: null, score: bestScore, reasons: [] };
+      }
+
+      function buildLocalProposalsFromBlocks(blocks) {
+        const proposals = [];
+        blocks.forEach((block) => {
+          const match = findBestAgendaMatch(block);
+          if (match.item) {
+            const existingText = [
+              ...(match.item.autoLines || []),
+              match.item.manualNotes || ""
+            ].join("\n");
+            const existingNorm = new Set(
+              existingText
+                .split(/\r?\n/)
+                .map((l) => normalizeCompareText(l))
+                .filter(Boolean)
+            );
+            const addedNotes = block.subLines.filter((line) => {
+              const norm = normalizeCompareText(line);
+              return norm && !existingNorm.has(norm);
+            });
+            if (!addedNotes.length) return;
+
+            proposals.push({
+              action: "update",
+              targetId: match.item.id,
+              reason: `로컬 매칭(${match.reasons.join(" · ")}) · 1째 줄 차이는 통합 작성본에서 확인`,
+              autoLineUpdates: [],
+              manualMode: "append",
+              manualNotes: addedNotes,
+              selected: true
+            });
+            return;
+          }
+
+          const meta = parsePastedFirstLineMeta(block.firstLine);
+          proposals.push({
+            action: "add",
+            reason: "기존 안건과 일치 항목 없음 (로컬 파싱)",
+            newOwner: meta.owner,
+            newLine: meta.line,
+            newDate: meta.date,
+            newTestName: meta.testName,
+            newQty: meta.qty,
+            newPurpose: block.subLines[0] || "",
+            newContent: block.subLines[1] || "",
+            newChange: "",
+            newMatReady: "",
+            autoLineUpdates: [],
+            manualMode: "append",
+            manualNotes: block.subLines.slice(2),
+            selected: true
+          });
+        });
+        return proposals;
+      }
+
+      // 녹음 파일·붙여넣기 텍스트 유무에 따라 각 실행 버튼 활성 상태 동기화
+      function syncAnalyzeButtonState() {
+        if (el.analyzeAudioBtn) {
+          el.analyzeAudioBtn.disabled = !selectedAudioFile;
+        }
+        const hasPasted = Boolean(el.pastedTranscriptInput && el.pastedTranscriptInput.value.trim());
+        if (el.analyzePastedBtn) {
+          el.analyzePastedBtn.disabled = !hasPasted;
+        }
+        if (el.clearPastedBtn) {
+          const hasTranscriptState = Boolean(
+            state.transcriptMinutesRaw ||
+            state.transcriptMinutes ||
+            state.mergedMinutes ||
+            state.followUp ||
+            pendingAudioProposals.length ||
+            state.items.some((item) => item.fromTranscript || String(item.transcriptNotes || "").trim())
+          );
+          el.clearPastedBtn.disabled = !(hasPasted || hasTranscriptState);
+        }
+      }
+
+      // 붙여넣은 텍스트·전사/통합 결과·전사 추가 안건(fromTranscript)을 한 번에 초기화
+      function clearPastedTranscriptState() {
+        if (el.pastedTranscriptInput) {
+          el.pastedTranscriptInput.value = "";
+        }
+        state.transcriptMinutesRaw = "";
+        state.transcriptMinutes = "";
+        state.mergedMinutes = "";
+        state.followUp = "";
+        state.items = state.items
+          .filter((item) => !item.fromTranscript)
+          .map((item) => ({ ...item, transcriptNotes: "" }));
+        if (!state.items.some((item) => item.id === state.selectedId)) {
+          state.selectedId = state.items[0] ? state.items[0].id : null;
+        }
+        pendingAudioProposals = [];
+        el.audioReviewArea.hidden = true;
+        el.audioTranscriptBox.textContent = "";
+        el.audioStatus.textContent = "안건 전체 문맥을 보고 1~5째 줄 수정·메모·신규 안건을 제안합니다.";
+        saveState();
+        renderAll();
+        syncAnalyzeButtonState();
+        showNotice("붙여넣은 전사 텍스트와 반영 결과를 초기화했습니다.");
+      }
+
+      async function analyzeAttachedAudio() {
+        if (!selectedAudioFile) {
+          showNotice("먼저 녹음 파일을 첨부하세요.");
+          return;
+        }
+        const apiKey = getStoredApiKey();
+        if (!apiKey) {
+          el.audioStatus.textContent = "상단 API 키 버튼에서 Gemini API 키를 먼저 저장하세요.";
+          showNotice("Gemini API 키를 먼저 설정하세요.");
+          openApiKeyModal();
+          return;
+        }
+        el.analyzeAudioBtn.disabled = true;
+        if (el.analyzePastedBtn) el.analyzePastedBtn.disabled = true;
+        el.attachAudioBtn.disabled = true;
+        el.audioStatus.textContent = "녹음 전사 및 안건 대조 중...";
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const weekLabel = resolveWeekLabel();
+          const gapRule = state.blankLineBetweenAgendas
+            ? "안건과 안건 사이에 빈 줄 1개를 넣으세요."
+            : "안건과 안건 사이에 빈 줄을 넣지 마세요.";
+
+          const prompt = [
+            "첨부된 테스트 플랜 회의 녹음을 한국어로 정확히 전사하고, 현재 안건 목록 전체와 대조해 반영안, 전체 양식 초안, 향후 일정 / Follow-up을 만드세요.",
+            "규칙:",
+            "1) 단순 메모 추가뿐 아니라 회의에서 일정·수량·라인·목적·내용·변경점·자재 준비가 바뀌었으면 autoLineUpdates(lineNumber 1~5)로 해당 줄을 고치세요.",
+            "2) 1째 줄 형식은 ' 번호. 월/일 담당자 라인 테스트명 수량매' (앞 공백 1칸), 2~5째 줄 형식은 ' - 내용' 입니다.",
+            "3) 논의·결정·후속 조치는 manualNotes에 한 줄씩 담되 앞에 '-'는 붙이지 마세요.",
+            "4) 기존 메모를 전면 정리해야 할 때만 manualMode를 'replace', 보통은 'append'로 두세요.",
+            "5) 계획표에 없는 새 테스트가 합의됐을 때만 action을 'add'로 제안하세요.",
+            `6) formattedMinutes에는 녹음에서 새로 말한 변경점·추가 논의만 적으세요. 기존 안건의 autoLines·manualNotes 문장을 그대로 옮기지 마세요. 첫 줄은 '■ 회의 안건 : ${weekLabel} 테스트 플랜'으로 쓰고, 각 안건 첫 줄은 ' 번호. ...', 하위 줄은 ' - ...' 형식으로 작성하세요. ${gapRule}`,
+            "7) 향후 일정·후속 조치·담당/기한 성격의 내용은 formattedMinutes에서 분리해 followUp에 ' - 내용' 형식으로 한 줄씩 담으세요. 없으면 빈 문자열로 두세요.",
+            "8) 근거 없는 추측은 하지 마세요.",
+            "",
+            "현재 안건 목록(JSON):",
+            JSON.stringify(buildAgendaContextForModel())
+          ];
+
+          const base64Data = await fileToBase64Data(selectedAudioFile);
+          const mimeType = resolveAudioMimeType(selectedAudioFile);
+          const payload = {
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { text: prompt.join("\n") },
+                  { inlineData: { mimeType, data: base64Data } }
+                ]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  transcript: { type: "STRING" },
+                  formattedMinutes: { type: "STRING" },
+                  followUp: { type: "STRING" },
+                  proposals: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        action: { type: "STRING", enum: ["update", "add"] },
+                        targetId: { type: "STRING" },
+                        reason: { type: "STRING" },
+                        newOwner: { type: "STRING" },
+                        newLine: { type: "STRING" },
+                        newDate: { type: "STRING" },
+                        newTestName: { type: "STRING" },
+                        newQty: { type: "STRING" },
+                        newPurpose: { type: "STRING" },
+                        newContent: { type: "STRING" },
+                        newChange: { type: "STRING" },
+                        newMatReady: { type: "STRING" },
+                        autoLineUpdates: {
+                          type: "ARRAY",
+                          items: {
+                            type: "OBJECT",
+                            properties: {
+                              lineNumber: { type: "INTEGER" },
+                              text: { type: "STRING" }
+                            },
+                            required: ["lineNumber", "text"]
+                          }
+                        },
+                        manualMode: { type: "STRING", enum: ["append", "replace"] },
+                        manualNotes: {
+                          type: "ARRAY",
+                          items: { type: "STRING" }
+                        }
+                      },
+                      required: ["action", "reason"]
+                    }
+                  }
+                },
+                required: ["transcript", "formattedMinutes", "followUp", "proposals"]
+              }
+            }
+          };
+
+          const result = await fetchGeminiWithBackoff(apiUrl, payload);
+          const rawJson = result && result.candidates && result.candidates[0] &&
+            result.candidates[0].content && result.candidates[0].content.parts &&
+            result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
+          if (!rawJson) {
+            throw new Error("분석 결과가 비어 있습니다.");
+          }
+
+          const parsed = JSON.parse(rawJson);
+          el.audioTranscriptBox.textContent = parsed.transcript || "(전사 내용 없음)";
+          const formattedRaw = String(parsed.formattedMinutes || "").trim();
+          state.transcriptMinutesRaw = formattedRaw;
+          state.transcriptMinutes = formatMinutesSpacing(formattedRaw, state.blankLineBetweenAgendas);
+          state.mergedMinutes = buildMergedMinutesText();
+          state.followUp = String(parsed.followUp || "").trim();
+          pendingAudioProposals = (Array.isArray(parsed.proposals) ? parsed.proposals : []).map((p) => ({
+            ...p,
+            selected: true
+          }));
+          el.audioReviewArea.hidden = false;
+          el.audioReviewBody.hidden = false;
+          el.dismissAudioProposalsBtn.textContent = "제안 접기";
+          renderAudioProposals();
+          saveState();
+          renderFullMinutesPreview();
+          el.audioStatus.textContent = `분석 완료 · 제안 ${pendingAudioProposals.length}건`;
+          showNotice("분석이 끝났습니다. 전사 작성본·통합 작성본을 확인하세요.");
+        } catch (err) {
+          console.error(err);
+          el.audioStatus.textContent = err.message || "전사 분석에 실패했습니다.";
+          showNotice("전사 분석 중 오류가 발생했습니다.");
+        } finally {
+          syncAnalyzeButtonState();
+          el.attachAudioBtn.disabled = false;
+        }
+      }
+
+      // 붙여넣은 회의록 원문을 API 없이 로컬 파싱·매칭해 반영안 생성
+      function analyzePastedTranscript() {
+        const rawInput = el.pastedTranscriptInput ? el.pastedTranscriptInput.value.trim() : "";
+        if (!rawInput) {
+          showNotice("전사 텍스트를 먼저 붙여넣으세요.");
+          return;
+        }
+
+        const check = validatePastedMinutesFormat(rawInput);
+        if (!check.ok) {
+          el.audioStatus.textContent = check.error;
+          showNotice(check.error);
+          return;
+        }
+
+        if (check.weekFromTitle && !String(state.weekCode || "").trim()) {
+          state.weekCode = check.weekFromTitle;
+          el.weekCodeInput.value = state.weekCode;
+        }
+        if (check.dateFromHeader && !String(state.meetingMeta.date || "").trim()) {
+          state.meetingMeta.date = check.dateFromHeader;
+        }
+        if (check.locationFromHeader && !String(state.meetingMeta.location || "").trim()) {
+          state.meetingMeta.location = check.locationFromHeader;
+        }
+
+        el.audioTranscriptBox.textContent = rawInput;
+        state.transcriptMinutesRaw = check.bodyText;
+        state.transcriptMinutes = formatMinutesSpacing(check.bodyText, state.blankLineBetweenAgendas);
+        state.mergedMinutes = buildMergedMinutesText();
+        if (check.followUpText) {
+          state.followUp = check.followUpText;
+        }
+
+        pendingAudioProposals = buildLocalProposalsFromBlocks(check.blocks);
+        el.audioReviewArea.hidden = false;
+        el.audioReviewBody.hidden = false;
+        el.dismissAudioProposalsBtn.textContent = "제안 접기";
+        renderAudioProposals();
+        saveState();
+        renderFullMinutesPreview();
+        syncAnalyzeButtonState();
+        el.audioStatus.textContent = `로컬 반영 완료 · 제안 ${pendingAudioProposals.length}건`;
+        showNotice("API 없이 붙여넣은 원문으로 반영안을 생성했습니다.");
+      }
+
+      function applySelectedAudioProposals() {
+        const chosen = pendingAudioProposals.filter((p) => p.selected);
+        if (!chosen.length) {
+          showNotice("반영할 항목을 선택하세요.");
+          return;
+        }
+
+        let appliedCount = 0;
+        chosen.forEach((proposal) => {
+          const cleanNotes = (Array.isArray(proposal.manualNotes) ? proposal.manualNotes : [])
+            .map((line) => String(line || "").trim())
+            .filter(Boolean);
+
+          if (proposal.action === "add") {
+            const fields = createEmptyFields();
+            fields["No"] = String(state.items.length + 1);
+            fields["담당자"] = proposal.newOwner || "";
+            fields["라인"] = proposal.newLine || "";
+            fields["실행일시"] = proposal.newDate || "";
+            fields["테스트명"] = proposal.newTestName || "회의 추가 안건";
+            fields["수량"] = proposal.newQty || "";
+            fields["Test 목적"] = proposal.newPurpose || "";
+            fields["내용"] = proposal.newContent || "";
+            fields["변경점"] = proposal.newChange || "";
+            fields["자재 준비 여부"] = proposal.newMatReady || "";
+            const created = createAgendaItem(fields, state.items.length, true, true);
+            (proposal.autoLineUpdates || []).forEach((u) => {
+              if (u.lineNumber >= 1 && u.lineNumber <= 5 && u.text) {
+                created.autoLines[u.lineNumber - 1] = u.lineNumber === 1
+                  ? ensureAgendaLeadingSpace(u.text)
+                  : String(u.text);
+              }
+            });
+            created.manualNotes = cleanNotes.join("\n");
+            state.items.push(created);
+            state.selectedId = created.id;
+            appliedCount += 1;
+            return;
+          }
+
+          const target = state.items.find((it) => it.id === proposal.targetId);
+          if (!target) return;
+
+          (proposal.autoLineUpdates || []).forEach((u) => {
+            if (u.lineNumber >= 1 && u.lineNumber <= 5 && u.text) {
+              target.autoLines[u.lineNumber - 1] = u.lineNumber === 1
+                ? ensureAgendaLeadingSpace(u.text)
+                : String(u.text);
+            }
+          });
+
+          if (cleanNotes.length) {
+            if (proposal.manualMode === "replace") {
+              target.transcriptNotes = cleanNotes.join("\n");
+            } else {
+              const existing = String(target.transcriptNotes || "").trim();
+              target.transcriptNotes = existing ? `${existing}\n${cleanNotes.join("\n")}` : cleanNotes.join("\n");
+            }
+          }
+          state.selectedId = target.id;
+          appliedCount += 1;
+        });
+
+        pendingAudioProposals = [];
+        el.audioReviewArea.hidden = true;
+        state.mergedMinutes = buildMergedMinutesText();
+        state.activeMinutesTab = "merged";
+        state.lastContentTab = "merged";
+        saveState();
+        renderAll();
+        syncAnalyzeButtonState();
+        showNotice(`${appliedCount}건을 반영하고 통합 작성본을 갱신했습니다.`);
+      }
+
+      // 이벤트 연결
+      el.themeToggleBtn.addEventListener("click", () => {
+        const next = document.body.classList.contains("dark-mode") ? "light" : "dark";
+        applyTheme(next, true);
+      });
+
+      window.addEventListener("message", (event) => {
+        const data = event && event.data;
+        if (!data || data.type !== "qworkflow-theme") return;
+        if (data.theme === "dark" || data.theme === "light") {
+          applyTheme(data.theme, true);
+        }
+      });
+
+      el.toggleImportCardBtn.addEventListener("click", () => {
+        state.importCardCollapsed = !state.importCardCollapsed;
+        applyImportCardCollapsed(state.importCardCollapsed);
+        saveState();
+      });
+
+      el.weekCodeInput.addEventListener("input", () => {
+        state.weekCode = el.weekCodeInput.value;
+        saveState();
+        renderFullMinutesPreview();
+      });
+
+      el.maskToggle.addEventListener("change", () => {
+        state.maskEnabled = el.maskToggle.checked;
+        state.items.forEach((item, idx) => {
+          item.autoLines[0] = buildAutoLines(item.fields, idx)[0];
+        });
+        saveState();
+        renderAll();
+        showNotice(state.maskEnabled ? "빈칸 치환을 켰습니다." : "빈칸 치환을 껐습니다.");
+      });
+
+      el.backupJsonBtn.addEventListener("click", exportBackupJson);
+      el.restoreJsonBtn.addEventListener("click", () => {
+        el.restoreBackupInput.click();
+      });
+      el.restoreBackupInput.addEventListener("change", handleRestoreBackupChange);
+
+      el.attachXlsxBtn.addEventListener("click", () => {
+        el.xlsxFileInput.click();
+      });
+      el.exportTemplateBtn.addEventListener("click", exportInputTemplateWorkbook);
+      el.attachAudioBtn.addEventListener("click", () => {
+        el.audioFileInput.click();
+      });
+
+      el.openApiKeyModalBtn.addEventListener("click", openApiKeyModal);
+      el.closeApiKeyModalBtn.addEventListener("click", closeApiKeyModal);
+      el.apiKeyModal.addEventListener("click", (event) => {
+        if (event.target === el.apiKeyModal) closeApiKeyModal();
+      });
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !el.apiKeyModal.hidden) {
+          closeApiKeyModal();
+        }
+      });
+
+      el.saveApiKeyBtn.addEventListener("click", () => {
+        const val = el.geminiApiKeyInput.value.trim();
+        try {
+          if (val) {
+            localStorage.setItem(API_KEY_STORAGE_KEY, val);
+          } else {
+            localStorage.removeItem(API_KEY_STORAGE_KEY);
+          }
+        } catch (err) {
+          console.warn(err);
+        }
+        updateApiKeyButtonLabel();
+        closeApiKeyModal();
+        showNotice(val ? "API 키를 저장했습니다." : "API 키를 비웠습니다.");
+      });
+
+      el.clearApiKeyBtn.addEventListener("click", () => {
+        el.geminiApiKeyInput.value = "";
+        try {
+          localStorage.removeItem(API_KEY_STORAGE_KEY);
+        } catch (err) {
+          console.warn(err);
+        }
+        updateApiKeyButtonLabel();
+        showNotice("저장된 API 키를 삭제했습니다.");
+      });
+
+      el.audioFileInput.addEventListener("change", () => {
+        const file = el.audioFileInput.files && el.audioFileInput.files[0];
+        selectedAudioFile = file || null;
+        el.audioFileName.textContent = file ? file.name : "첨부된 녹음 없음 (.m4a, .mp3, .wav)";
+        syncAnalyzeButtonState();
+        el.audioStatus.textContent = file
+          ? "전사 및 반영안 생성을 누르면 전체 안건을 대조합니다."
+          : "안건 전체 문맥을 보고 1~5째 줄 수정·메모·신규 안건을 제안합니다.";
+        el.audioFileInput.value = "";
+        renderFullMinutesPreview();
+      });
+
+      if (el.pastedTranscriptInput) {
+        el.pastedTranscriptInput.addEventListener("input", () => {
+          syncAnalyzeButtonState();
+          renderFullMinutesPreview();
+        });
+      }
+
+      el.analyzeAudioBtn.addEventListener("click", analyzeAttachedAudio);
+      if (el.analyzePastedBtn) {
+        el.analyzePastedBtn.addEventListener("click", analyzePastedTranscript);
+      }
+      if (el.clearPastedBtn) {
+        el.clearPastedBtn.addEventListener("click", clearPastedTranscriptState);
+      }
+      el.applyAudioProposalsBtn.addEventListener("click", applySelectedAudioProposals);
+      el.dismissAudioProposalsBtn.addEventListener("click", () => {
+        const nextCollapsed = !el.audioReviewBody.hidden;
+        el.audioReviewBody.hidden = nextCollapsed;
+        el.dismissAudioProposalsBtn.textContent = nextCollapsed ? "제안 펼치기" : "제안 접기";
+      });
+
+      el.xlsxFileInput.addEventListener("change", handleXlsxFileChange);
+      el.sheetSelect.addEventListener("change", () => {
+        applyWorkbookSheet(el.sheetSelect.value);
+      });
+
+      el.clearAllBtn.addEventListener("click", () => {
+        loadedWorkbook = null;
+        state.items = [];
+        state.selectedId = null;
+        el.xlsxFileName.textContent = "첨부된 파일 없음";
+        el.sheetSelectWrap.classList.remove("show");
+        el.sheetSelect.innerHTML = "";
+        el.parseSummary.textContent = "아직 불러온 안건이 없습니다.";
+        saveState();
+        renderAll();
+        showNotice("목록을 비웠습니다.");
+      });
+
+      el.addAgendaBtn.addEventListener("click", () => {
+        const nextNo = String(state.items.length + 1);
+        const fields = createEmptyFields();
+        fields["No"] = nextNo;
+        fields["테스트명"] = "추가 안건 " + nextNo;
+        const created = createAgendaItem(fields, state.items.length, true);
+        state.items.push(created);
+        state.selectedId = created.id;
+        saveState();
+        renderAll();
+        showNotice("새 안건을 추가했습니다.");
+      });
+
+      el.deleteAgendaBtn.addEventListener("click", () => {
+        const idx = state.items.findIndex((item) => item.id === state.selectedId);
+        if (idx === -1) return;
+        state.items.splice(idx, 1);
+        const fallback = state.items[Math.min(idx, state.items.length - 1)] || null;
+        state.selectedId = fallback ? fallback.id : null;
+        saveState();
+        renderAll();
+        showNotice("선택한 안건을 삭제했습니다.");
+      });
+
+      el.reapplyAutoBtn.addEventListener("click", () => {
+        const item = getSelectedItem();
+        if (!item) return;
+        const idx = state.items.findIndex((entry) => entry.id === item.id);
+        item.autoLines = buildAutoLines(item.fields, idx);
+        saveState();
+        renderAll();
+        showNotice("목록 값 기준으로 1~5째 줄을 다시 채웠습니다.");
+      });
+
+      [el.autoLine1, el.autoLine2, el.autoLine3, el.autoLine4, el.autoLine5].forEach((input, lineIdx) => {
+        input.addEventListener("input", () => {
+          const item = getSelectedItem();
+          if (!item) return;
+          item.autoLines[lineIdx] = input.value;
+          saveState();
+          renderAgendaList();
+          el.selectedPreview.textContent = buildSummaryParagraph(item) || "표시할 내용이 없습니다.";
+          renderFullMinutesPreview();
+        });
+      });
+
+      [el.skipLine1, el.skipLine2, el.skipLine3, el.skipLine4, el.skipLine5].forEach((chk, lineIdx) => {
+        const lineRows = [el.lineRow1, el.lineRow2, el.lineRow3, el.lineRow4, el.lineRow5];
+        chk.addEventListener("change", () => {
+          const item = getSelectedItem();
+          if (!item) return;
+          item.skippedAutoLines = normalizeSkippedAutoLines(item.skippedAutoLines);
+          item.skippedAutoLines[lineIdx] = chk.checked;
+          lineRows[lineIdx].classList.toggle("is-skipped", chk.checked);
+          saveState();
+          renderAgendaList();
+          el.selectedPreview.textContent = buildSummaryParagraph(item) || "표시할 내용이 없습니다.";
+          renderFullMinutesPreview();
+        });
+      });
+
+      [
+        el.applySkipAll1,
+        el.applySkipAll2,
+        el.applySkipAll3,
+        el.applySkipAll4,
+        el.applySkipAll5
+      ].forEach((btn, lineIdx) => {
+        btn.addEventListener("click", () => {
+          const item = getSelectedItem();
+          if (!item || state.items.length === 0) return;
+          const targetSkip = normalizeSkippedAutoLines(item.skippedAutoLines)[lineIdx];
+          state.items.forEach((entry) => {
+            entry.skippedAutoLines = normalizeSkippedAutoLines(entry.skippedAutoLines);
+            entry.skippedAutoLines[lineIdx] = targetSkip;
+          });
+          saveState();
+          renderAll();
+          showNotice(
+            `${lineIdx + 1}째 줄 ${targetSkip ? "미적용" : "적용"}을 전체 안건(${state.items.length}건)에 반영했습니다.`
+          );
+        });
+      });
+
+      el.manualNotes.addEventListener("input", () => {
+        const item = getSelectedItem();
+        if (!item) return;
+        item.manualNotes = el.manualNotes.value;
+        saveState();
+        renderAgendaList();
+        el.selectedPreview.textContent = buildSummaryParagraph(item) || "표시할 내용이 없습니다.";
+        renderFullMinutesPreview();
+      });
+
+      el.copySelectedBtn.addEventListener("click", () => {
+        const item = getSelectedItem();
+        copyTextSafely(buildSummaryParagraph(item));
+      });
+
+      el.copyAllBtn.addEventListener("click", () => {
+        const separator = state.blankLineBetweenAgendas ? "\n\n" : "\n";
+        const allText = state.items
+          .map((item) => buildSummaryParagraph(item))
+          .filter(Boolean)
+          .join(separator);
+        copyTextSafely(allText);
+      });
+
+      el.toggleAgendaGapBtn.addEventListener("click", () => {
+        state.blankLineBetweenAgendas = !state.blankLineBetweenAgendas;
+        if (state.transcriptMinutes) {
+          state.transcriptMinutes = formatMinutesSpacing(
+            state.transcriptMinutes,
+            state.blankLineBetweenAgendas
+          );
+        }
+        if (state.mergedMinutes) {
+          state.mergedMinutes = formatMinutesSpacing(
+            state.mergedMinutes,
+            state.blankLineBetweenAgendas
+          );
+        }
+        saveState();
+        renderFullMinutesPreview();
+        showNotice(
+          state.blankLineBetweenAgendas
+            ? "안건 사이에 빈 줄을 넣습니다."
+            : "안건 사이 빈 줄을 없앴습니다."
+        );
+      });
+
+      // 현재 선택된 탭의 원본 기준으로 미리보기 새로고침
+      if (el.refreshMinutesBtn) {
+        el.refreshMinutesBtn.addEventListener("click", () => {
+          if (state.activeMinutesTab === "meta") {
+            syncAttendeesFromManualItems();
+            saveState();
+            renderFullMinutesPreview();
+            showNotice("기본정보와 참석자를 새로고침했습니다.");
+            return;
+          }
+          if (state.activeMinutesTab === "transcript") {
+            state.transcriptMinutes = formatMinutesSpacing(
+              state.transcriptMinutesRaw,
+              state.blankLineBetweenAgendas
+            );
+            saveState();
+            renderFullMinutesPreview();
+            showNotice("전사 작성본을 새로고침했습니다.");
+            return;
+          }
+          if (state.activeMinutesTab === "merged") {
+            state.mergedMinutes = buildMergedMinutesText();
+            saveState();
+            renderFullMinutesPreview();
+            showNotice("통합 작성본을 새로고침했습니다.");
+            return;
+          }
+          saveState();
+          renderFullMinutesPreview();
+          showNotice("내 작성본을 새로고침했습니다.");
+        });
+      }
+
+      [
+        [el.tabManualBtn, "manual"],
+        [el.tabTranscriptBtn, "transcript"],
+        [el.tabMergedBtn, "merged"],
+        [el.tabMetaBtn, "meta"]
+      ].forEach(([btn, tabKey]) => {
+        if (!btn) return;
+        btn.addEventListener("click", () => {
+          state.activeMinutesTab = tabKey;
+          if (tabKey !== "meta") {
+            state.lastContentTab = tabKey;
+          }
+          saveState();
+          renderFullMinutesPreview();
+        });
+      });
+      if (el.meetingDatePicker) {
+        el.meetingDatePicker.addEventListener("change", () => {
+          const picked = isoToLocalDate(el.meetingDatePicker.value);
+          if (!picked) return;
+          const timeRange = extractTimeRangeFromMeetingText(state.meetingMeta.date);
+          state.meetingMeta.date = formatKoreanMeetingDate(picked, timeRange);
+          if (el.meetingDateInput) {
+            el.meetingDateInput.value = state.meetingMeta.date;
+          }
+          saveState();
+        });
+      }
+      if (el.meetingDateInput) {
+        el.meetingDateInput.addEventListener("input", () => {
+          state.meetingMeta.date = el.meetingDateInput.value;
+          if (el.meetingDatePicker) {
+            el.meetingDatePicker.value = extractIsoDateFromMeetingText(state.meetingMeta.date);
+          }
+          saveState();
+        });
+      }
+
+      el.copyFullMinutesBtn.addEventListener("click", () => {
+        copyTextSafely(buildFullMinutesCopyText());
+      });
+
+      el.exportFullMinutesXlsxBtn.addEventListener("click", exportWorkbook);
+
+      if (el.exportMeetingMinutesXlsxBtn) {
+        el.exportMeetingMinutesXlsxBtn.addEventListener("click", exportMeetingMinutesWorkbook);
+      }
+
+      if (el.meetingDateInput) {
+        el.meetingDateInput.addEventListener("input", () => {
+          state.meetingMeta.date = el.meetingDateInput.value;
+          saveState();
+        });
+      }
+      if (el.meetingAuthorInput) {
+        el.meetingAuthorInput.addEventListener("input", () => {
+          state.meetingMeta.author = el.meetingAuthorInput.value;
+          saveState();
+        });
+      }
+      if (el.meetingLocationInput) {
+        el.meetingLocationInput.addEventListener("input", () => {
+          state.meetingMeta.location = el.meetingLocationInput.value;
+          saveState();
+        });
+      }
+
+      const commitNewAttendeeTeam = () => {
+        if (!el.newAttendeeTeamInput) return;
+        const team = el.newAttendeeTeamInput.value.trim();
+        if (!team) return;
+        if (!state.meetingMeta.attendeeGroups.some((g) => g.team === team)) {
+          state.meetingMeta.attendeeGroups.push({ team, members: [] });
+        }
+        el.newAttendeeTeamInput.value = "";
+        saveState();
+        renderMeetingMetaPanel();
+      };
+      if (el.addAttendeeTeamBtn) {
+        el.addAttendeeTeamBtn.addEventListener("click", commitNewAttendeeTeam);
+      }
+      if (el.newAttendeeTeamInput) {
+        el.newAttendeeTeamInput.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commitNewAttendeeTeam();
+          }
+        });
+      }
+      if (el.syncAttendeesBtn) {
+        el.syncAttendeesBtn.addEventListener("click", () => {
+          const added = syncAttendeesFromManualItems();
+          saveState();
+          renderMeetingMetaPanel();
+          showNotice(
+            added > 0
+              ? `내 작성본 담당자 ${added}명을 참석자에 반영했습니다.`
+              : "새로 추가할 담당자가 없습니다."
+          );
+        });
+      }
+
+      // 초기 실행
+      initTheme();
+      updateApiKeyButtonLabel();
+      loadState();
+      syncAttendeesFromManualItems();
+      syncAnalyzeButtonState();
+      if (state.items.length > 0) {
+        el.parseSummary.textContent = "저장된 안건 " + state.items.length + "건";
+      }
+      renderAll();
+    })();
+  </script>
+
+</body></html>

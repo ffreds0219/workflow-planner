@@ -2181,7 +2181,7 @@
 
     const DEFAULT_BASIC_NAV_ORDER = ['all', 'today', 'upcoming', 'overdue', 'important', 'completed'];
     const DEFAULT_RECORD_NAV_ORDER = ['weekly', 'monthly', 'journal', 'performance', 'memo'];
-    const DEFAULT_TOOL_NAV_ORDER = ['tool_bom', 'tool_cell_inbound', 'tool_cell_mixing', 'tool_prod_order'];
+    const DEFAULT_TOOL_NAV_ORDER = ['tool_bom', 'tool_cell_inbound', 'tool_cell_mixing', 'tool_prod_order', 'tool_test_plan'];
     const DEFAULT_SIDEBAR_SECTION_ORDER = ['basic', 'record', 'tool', 'folder'];
 
     const BASIC_NAV_META = {
@@ -2267,6 +2267,11 @@
         label: '생산오더 검증',
         file: 'production-order.html',
         icon: `<svg class="icon-svg" style="color:#F87171;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`
+      },
+      tool_test_plan: {
+        label: '테스트 플랜 회의록',
+        file: 'test-plan.html',
+        icon: `<svg class="icon-svg" style="color:#34D399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>`
       }
     };
 
