@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>생산오더 MES 비고 & 공지 자동 생성기</title>
-  <!-- 외부 엑셀 파서(SheetJS) 및 100% 오프라인 자체 내장 .docx/.xlsx 처리 병행 지원 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
-      /* Light Mode 색상 변수 */
+      /* Light Mode */
       --sidebar-bg: #1e3a5f;
       --sidebar-hover: #294d7a;
       --sidebar-active: #325d91;
@@ -38,7 +37,7 @@
     }
 
     body.dark-mode {
-      /* Dark Mode 색상 변수 */
+      /* Dark Mode */
       --sidebar-bg: #090e17;
       --sidebar-hover: #131c2e;
       --sidebar-active: #1a263d;
@@ -80,205 +79,183 @@
       font-size: 13px;
       line-height: 1.45;
       display: flex;
+      flex-direction: column;
       min-height: 100vh;
     }
 
-    /* 좌측 사이드바 */
-    .sidebar {
-      width: 230px;
-      min-width: 230px;
-      background: var(--sidebar-bg);
-      color: var(--sidebar-text);
+    /* 상단 통합 내비게이션 */
+    .topbar-nav-row {
+      width: 100%;
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-right: 1px solid var(--sidebar-border);
-      user-select: none;
-      transition: width 0.2s ease, min-width 0.2s ease, opacity 0.18s ease;
-      overflow: hidden;
-    }
-
-    body.sidebar-collapsed .sidebar {
-      width: 0;
-      min-width: 0;
-      border-right: none;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .sidebar-toggle-btn {
-      border: 1px solid var(--border-color);
-      background: var(--subtle-bg);
-      color: var(--text-main);
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-    }
-
-    .sidebar-toggle-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .brand {
-      padding: 16px 14px 14px;
-      border-bottom: 1px solid var(--sidebar-border);
-    }
-
-    .brand-header-row {
-      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .brand-title {
       font-size: 19px;
       font-weight: 800;
       letter-spacing: 0.4px;
-      color: var(--sky);
+      color: var(--accent);
       word-break: break-word;
     }
 
-    .brand-collapse-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--sidebar-muted);
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 5px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .brand-collapse-btn:hover {
-      color: #ffffff;
-      background: rgba(56, 189, 248, 0.22);
+    body.dark-mode .brand-title {
+      color: var(--sky);
     }
 
     .brand-sub {
       font-size: 11px;
-      color: var(--sidebar-muted);
-      margin-top: 3px;
+      color: var(--text-muted);
+    }
+
+    .topbar-menus {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
     .nav-group {
-      padding: 10px 8px;
-      flex: 1;
-    }
-
-    .nav-label {
-      font-size: 11px;
-      color: var(--sidebar-muted);
-      padding: 8px 10px 4px;
-      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
     }
 
     .nav-btn {
-      width: 100%;
-      background: transparent;
-      border: none;
-      color: var(--sidebar-text);
-      text-align: left;
-      padding: 9px 12px;
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 11px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 13px;
-      display: flex;
+      font-size: 12.5px;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 2px;
-      transition: background 0.15s ease;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
     }
 
     .nav-btn:hover {
-      background: var(--sidebar-hover);
+      border-color: var(--accent);
     }
 
     .nav-btn.active {
-      background: var(--sidebar-active);
+      background: var(--accent);
+      border-color: var(--accent);
       font-weight: 700;
       color: #ffffff;
-      border-left: 3px solid var(--sky);
     }
 
     .sub-nav-group {
-      margin: 2px 0 8px 12px;
-      padding-left: 8px;
-      border-left: 1px solid rgba(148, 163, 184, 0.25);
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding-left: 6px;
+      margin-left: 2px;
+      border-left: 1px solid var(--border-color);
+    }
+
+    .card-head .sub-nav-group {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      padding-left: 0;
+      border-left: none;
+    }
+
+    /* tile-form 제목 줄 안에서 라인 선택 묶음을 제목 바로 옆(좌측)에 붙임 */
+    .bento-tile[data-tile-id="tile-form"] .card-head #orderLineSubNav {
+      margin-right: auto;
     }
 
     .sub-nav-btn {
-      width: 100%;
       background: transparent;
-      border: none;
-      color: var(--sidebar-muted);
-      text-align: left;
-      padding: 6px 10px;
-      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 5px 9px;
+      border-radius: 7px;
       cursor: pointer;
       font-size: 12px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 5px;
+      white-space: nowrap;
       transition: all 0.15s ease;
     }
 
     .sub-nav-btn:hover {
-      background: var(--sidebar-hover);
-      color: var(--sidebar-text);
+      background: var(--subtle-bg);
+      color: var(--text-main);
+      border-color: var(--accent);
     }
 
     .sub-nav-btn.active {
-      background: rgba(56, 189, 248, 0.18);
-      color: #ffffff;
+      background: var(--subtle-bg);
+      border-color: var(--accent);
+      color: var(--accent);
       font-weight: 700;
+    }
+
+    body.dark-mode .sub-nav-btn.active {
+      color: var(--sky);
+      border-color: var(--sky);
     }
 
     .nav-count-pill {
       font-size: 10.5px;
       padding: 1px 6px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--sidebar-text);
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
     }
 
-    .sidebar-footer {
-      padding: 12px;
-      border-top: 1px solid var(--sidebar-border);
+    .topbar-tools {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .theme-btn {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.55);
-      background: rgba(56, 189, 248, 0.08);
-      color: var(--sidebar-text);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      justify-content: center;
       gap: 6px;
     }
 
+    .theme-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--accent);
+      background: var(--subtle-bg);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    body.dark-mode .theme-btn {
+      border-color: var(--sky);
+    }
+
     .theme-btn:hover {
-      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-hover);
+      background: var(--card-bg);
     }
 
     /* 메인 영역 */
@@ -675,11 +652,21 @@
       border: 1px solid rgba(245, 158, 11, 0.4);
     }
 
+    .alert-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .alert-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
     /* 테이블 */
     .table-wrap {
       overflow-x: auto;
-      overflow-y: auto;
-      max-height: 340px;
       border: 1px solid var(--border-color);
       border-radius: 9px;
       flex: 1;
@@ -961,6 +948,7 @@
       }
       .bento-tile[data-tile-id="tile-preview"] {
         grid-row: auto !important;
+        order: 99;
       }
       .notice-preview-area {
         min-height: 460px;
@@ -977,10 +965,6 @@
       body {
         flex-direction: column;
       }
-      .sidebar {
-        width: 100%;
-        min-width: 0;
-      }
       .form-grid, .form-grid-2 {
         grid-template-columns: 1fr;
       }
@@ -988,66 +972,36 @@
   </style>
 </head>
 <body>
-  <!-- 좌측 사이드바 -->
-  <aside class="sidebar">
-    <div>
-      <div class="brand">
-        <div class="brand-header-row">
-          <div class="brand-title" id="brandTitleDisplay">MOD-OPS</div>
-          <button type="button" class="brand-collapse-btn" onclick="toggleSidebar()" title="좌측 사이드바 접기">◀</button>
-        </div>
-        <div class="brand-sub" id="brandSubDisplay">생산오더 · MES 비고 · 공지 자동화</div>
-      </div>
-
-      <div class="nav-group">
-        <div class="nav-label">업무 메뉴</div>
-        <button class="nav-btn active" data-tab="tab-order" onclick="selectOrderLineFilter('ALL')">
-          <span>📋</span> 오더 등록 및 공지 생성
-        </button>
-        <div class="sub-nav-group" id="orderLineSubNav">
-          <button class="sub-nav-btn active" data-line-filter="ALL" onclick="selectOrderLineFilter('ALL')">
-            <span>• 전체 라인 (J1~J3)</span>
-            <span class="nav-count-pill" id="navCountALL">0</span>
-          </button>
-          <button class="sub-nav-btn" data-line-filter="J1" onclick="selectOrderLineFilter('J1')">
-            <span>• J1 라인 관리</span>
-            <span class="nav-count-pill" id="navCountJ1">0</span>
-          </button>
-          <button class="sub-nav-btn" data-line-filter="J2" onclick="selectOrderLineFilter('J2')">
-            <span>• J2 라인 관리</span>
-            <span class="nav-count-pill" id="navCountJ2">0</span>
-          </button>
-          <button class="sub-nav-btn" data-line-filter="J3" onclick="selectOrderLineFilter('J3')">
-            <span>• J3 라인 관리</span>
-            <span class="nav-count-pill" id="navCountJ3">0</span>
-          </button>
-        </div>
-
-        <button class="nav-btn" data-tab="tab-master" onclick="switchTab('tab-master')">
-          <span>🧩</span> 자재코드 기준정보 관리
-        </button>
-        <button class="nav-btn" data-tab="tab-notice" onclick="switchTab('tab-notice')">
-          <span>📢</span> 상단 공지 및 믹싱 규칙
-        </button>
-      </div>
-    </div>
-
-    <div class="sidebar-footer">
-      <button class="btn" onclick="exportBackupJson()" style="justify-content:center;">💾 기준정보 백업(JSON)</button>
-      <button class="btn" onclick="document.getElementById('importFileInput').click()" style="justify-content:center;">📂 백업 불러오기</button>
-      <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
-      <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">
-        <span id="themeIcon">🌙</span>
-        <span id="themeLabel">다크 모드</span>
-      </button>
-    </div>
-  </aside>
-
   <!-- 메인 콘텐츠 -->
   <div class="main-wrap">
     <header class="topbar">
+      <div class="topbar-nav-row">
+        <div class="topbar-brand">
+          <div class="brand-title" id="brandTitleDisplay">MOD-OPS</div>
+          <div class="brand-sub" id="brandSubDisplay">생산오더 · MES 비고 · 공지 자동화</div>
+        </div>
+
+        <div class="topbar-tools">
+          <button class="nav-btn active" data-tab="tab-order" onclick="selectOrderLineFilter('ALL')">
+            <span>📋</span> 오더 등록 및 공지 생성
+          </button>
+          <button class="nav-btn" data-tab="tab-master" onclick="switchTab('tab-master')">
+            <span>🧩</span> 자재코드 기준정보 관리
+          </button>
+          <button class="nav-btn" data-tab="tab-notice" onclick="switchTab('tab-notice')">
+            <span>📢</span> 상단 공지 및 믹싱 규칙
+          </button>
+          <button class="btn" onclick="exportBackupJson()" style="justify-content:center;">💾 기준정보 백업(JSON)</button>
+          <button class="btn" onclick="document.getElementById('importFileInput').click()" style="justify-content:center;">📂 백업 불러오기</button>
+          <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
+          <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">
+            <span id="themeIcon">🌙</span>
+            <span id="themeLabel">다크 모드</span>
+          </button>
+        </div>
+      </div>
+
       <div class="topbar-left">
-        <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" onclick="toggleSidebar()" title="좌측 메뉴 접기/펼치기">☰</button>
         <div class="field-inline">
           <label for="writerName">작성자</label>
           <input type="text" id="writerName" value="모듈생산팀 임현수" style="width:140px;" oninput="saveAllAndRender()" />
@@ -1106,10 +1060,28 @@
                 <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
                 <div class="card-title">1. 신규/순서 오더 등록 및 MES 비고 자동 생성</div>
               </div>
+              <div class="sub-nav-group" id="orderLineSubNav">
+                <button class="sub-nav-btn active" data-line-filter="ALL" onclick="selectOrderLineFilter('ALL')">
+                  <span>• 전체 라인 (J1~J3)</span>
+                  <span class="nav-count-pill" id="navCountALL">0</span>
+                </button>
+                <button class="sub-nav-btn" data-line-filter="J1" onclick="selectOrderLineFilter('J1')">
+                  <span>• J1 라인 관리</span>
+                  <span class="nav-count-pill" id="navCountJ1">0</span>
+                </button>
+                <button class="sub-nav-btn" data-line-filter="J2" onclick="selectOrderLineFilter('J2')">
+                  <span>• J2 라인 관리</span>
+                  <span class="nav-count-pill" id="navCountJ2">0</span>
+                </button>
+                <button class="sub-nav-btn" data-line-filter="J3" onclick="selectOrderLineFilter('J3')">
+                  <span>• J3 라인 관리</span>
+                  <span class="nav-count-pill" id="navCountJ3">0</span>
+                </button>
+              </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <div class="tile-controls" data-tile-controls="tile-form"></div>
                 <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="position:fixed; left:-9999px; top:0; opacity:0;" onchange="handleExcelFileUpload(event)" />
-                <button type="button" class="btn" style="padding:4px 9px; font-size:11.5px;" onclick="openExcelImport(event)" title="엑셀/CSV 양식 업로드 (순번 있는 행만 덮어쓰기)">📊 엑셀/CSV 업로드</button>
+                <button type="button" class="btn" style="padding:4px 9px; font-size:11.5px;" onclick="openExcelImport(event)" title="RKRK.xlsx 양식 업로드 (순번 있는 행만 덮어쓰기)">📊 엑셀/CSV 업로드</button>
                 <span class="badge badge-ok" id="editModeBadge">신규 등록 모드</span>
               </div>
             </div>
@@ -1155,15 +1127,9 @@
                 <input type="text" id="cellEfficiency" placeholder="예: 25.8% 또는 23.4%+23.2%" oninput="updateLivePreview()" />
               </div>
               <div class="form-field">
-                <label for="mixingType">투입 / 믹싱 구분</label>
+                <label for="mixingType">믹싱 비율</label>
                 <select id="mixingType" onchange="updateLivePreview()">
                   <option value="">없음 (공란)</option>
-                  <option value="단독" selected>단독</option>
-                  <option value="믹싱">믹싱</option>
-                  <option value="4:1">4:1</option>
-                  <option value="A+B 믹싱">A+B 믹싱</option>
-                  <option value="B+C 믹싱">B+C 믹싱</option>
-                  <option value="A+C 믹싱">A+C 믹싱</option>
                 </select>
               </div>
               <div class="form-field">
@@ -1205,8 +1171,11 @@
             </div>
 
             <div class="form-field" style="margin-bottom:10px;">
-              <label for="extraRemark">비고 (선택 · MES 비고 끝부분 및 공지문 하단 부착, 예: Cybrid EVA, LRT+PMP)</label>
-              <input type="text" id="extraRemark" placeholder="예: Cybrid EVA (공백 시 생략)" oninput="updateLivePreview()" />
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <label>비고 (선택 · MES 비고 끝부분 및 공지문 하단 부착, 예: Cybrid EVA, LRT+PMP)</label>
+                <button type="button" class="btn" style="padding:3px 8px; font-size:11.5px;" onclick="addExtraRemarkRow()">+ 비고 추가</button>
+              </div>
+              <div id="extraRemarksList" style="display:flex; flex-direction:column; gap:6px;"></div>
             </div>
 
             <div class="form-field" style="margin-bottom:10px;">
@@ -1227,14 +1196,8 @@
                 <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
                 <div class="card-title">실시간 송부 공지문 미리보기 (J1~J3 전체 공유)</div>
               </div>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px;">
                 <div class="tile-controls" data-tile-controls="tile-preview"></div>
-                <span style="position:relative; display:inline-flex; align-items:center;" onclick="event.stopPropagation();" onmousedown="event.stopPropagation();">
-                  <input type="file" id="docxTemplateInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none;" onchange="handleDocxTemplateUpload(event)" />
-                  <label for="docxTemplateInput" class="btn" style="padding:4px 8px; font-size:11.5px; margin:0;" onclick="event.stopPropagation(); prepareDocxTemplateInput();" title="서식을 가져올 기준 워드(.docx) 파일 첨부">📎 기준 워드</label>
-                </span>
-                <button type="button" class="btn" id="clearDocxTemplateBtn" style="padding:4px 8px; font-size:11.5px; display:none;" onclick="event.stopPropagation(); clearDocxTemplate();" title="저장된 기준 워드 파일 해제">기준 해제</button>
-                <button type="button" class="btn" id="exportDocxBtn" style="padding:4px 8px; font-size:11.5px;" onclick="event.stopPropagation(); exportNoticeDocx();" title="기준 워드 서식을 적용해 .docx로 내보내기">📝 워드 내보내기</button>
                 <button type="button" class="btn" style="padding:4px 8px; font-size:11.5px;" onclick="resetNoticeManualEdits()" title="수동 서식/편집을 초기화하고 오더 기준으로 다시 생성">↺ 서식 초기화</button>
                 <button class="btn btn-primary" onclick="copyFullNotice()">📄 전체 복사</button>
               </div>
@@ -1276,7 +1239,6 @@
               <button type="button" class="fmt-btn" onclick="applyNoticeHighlight('transparent')" title="형광펜 제거">해제</button>
             </div>
 
-            <div id="docxTemplateStatus" style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">기준 워드(.docx): 미첨부 (기준 워드 버튼으로 먼저 첨부)</div>
             <div id="finalNoticeOutput" class="notice-preview-area" contenteditable="true" oninput="onNoticeManualInput()"></div>
           </div>
 
@@ -1470,33 +1432,26 @@
             <div class="card-head">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
-                <div class="card-title">컬러 믹싱 불가 조건 관리</div>
+                <div class="card-title">믹싱 비율 목록 관리</div>
               </div>
               <div class="tile-controls" data-tile-controls="tile-notice-mixing"></div>
             </div>
-            <div class="form-grid-2">
-              <div class="form-field">
-                <label for="ruleVendor">셀 업체명 키워드</label>
-                <input type="text" id="ruleVendor" placeholder="예: Tongwei 또는 JIETAI" />
-              </div>
-              <div class="form-field">
-                <label for="ruleDesc">경고 안내 문구</label>
-                <input type="text" id="ruleDesc" placeholder="예: A/B/C Color 믹싱 불가" />
-              </div>
-            </div>
-            <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
-              <button class="btn btn-primary" onclick="addMixingRule()">➕ 규칙 추가</button>
+            <p style="color:var(--text-muted); font-size:11.5px; margin-bottom:8px;">
+              오더 등록의 <strong>믹싱 비율</strong> 선택 목록입니다. 목록을 모두 비우거나 공란을 선택하면 공란으로 처리됩니다.
+            </p>
+            <div class="input-combo" style="margin-bottom:10px;">
+              <input type="text" id="newMixingPresetInput" placeholder="추가할 믹싱 비율 입력 (예: 3:1, 최대 5:1)" />
+              <button class="btn btn-primary" onclick="addMixingPreset()">➕ 추가</button>
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>업체 키워드</th>
-                    <th>경고 조건</th>
-                    <th>관리</th>
+                    <th>믹싱 비율 (직접 수정 가능)</th>
+                    <th style="width:70px;">관리</th>
                   </tr>
                 </thead>
-                <tbody id="mixingRulesBody"></tbody>
+                <tbody id="mixingPresetsBody"></tbody>
               </table>
             </div>
           </div>
@@ -1573,9 +1528,7 @@
   </div>
 
   <script>
-    // 메인 상태 저장 키(부모 앱의 클라우드 동기화 대상과 분리된 기준 워드 키 사용)
     const STORAGE_KEY = "MOD_OPS_ORDER_NOTICE_V2";
-    const DOCX_TEMPLATE_LOCAL_KEY = "MOD_OPS_DOCX_TEMPLATE_LOCAL_V1";
 
     const DEFAULT_BENTO_LAYOUTS = {
       order: {
@@ -1608,7 +1561,7 @@
     const DEFAULT_STATE = {
       theme: "light",
       sidebarCollapsed: false,
-      layoutLocked: false,
+      layoutLocked: true,
       brandTitle: "MOD-OPS",
       brandSub: "생산오더 · MES 비고 · 공지 자동화",
       writerName: "모듈생산팀 임현수",
@@ -1628,21 +1581,17 @@
         "셀 현장 투입 전 공손/클리빙 공손/원손으로 인해 고효율 셀 잔여 시 단독 투입 진행",
         "셀 현장 투입 전 공손/클리빙 공손/원손으로 인해 저효율 셀 잔여 시 고효율 셀 추가 요청"
       ].join("\n"),
-      mixingRules: [
-        { id: "r1", vendor: "Tongwei", rule: "A/B/C Color 믹싱 불가" },
-        { id: "r2", vendor: "JIETAI", rule: "D/B/LB Color 믹싱 불가" },
-        { id: "r3", vendor: "JTPV", rule: "HEP D/B/LB Color 믹싱 불가" }
-      ],
+      mixingPresets: ["단독", "1:1", "2:1", "3:1", "4:1", "5:1"],
       changePresets: [
         "셀 Color 변경",
         "셀 효율 변경",
-        "자재 변경",
-        "없음",
+        "셀 Color 및 효율 변경",
+        "셀 Mixing 비율 변경",
         "변경점 없음"
       ],
       transitionPresets: [
         "셀 소진 후 오더 변경 ({현재오더} -> )",
-        "12/1 8시 기준 오더 변경 ({현재오더} -> )"
+        "시 기준 오더 변경 ({현재오더} -> )"
       ],
       materials: [
         {
@@ -1774,8 +1723,6 @@
     let selectedTransitionTemplate = "";
     let validationMap = {};
     let hasManualNoticeEdits = false;
-    let memoryDocxTemplate = null;
-    let _isReloadingFromCloud = false;
 
     function getTodayLocalDateStr() {
       const now = new Date();
@@ -1819,6 +1766,9 @@
           ...parsed,
           noticeDate: getTodayLocalDateStr(),
           bentoLayouts: mergedLayouts,
+          mixingPresets: sanitizeMixingPresets(
+            Array.isArray(parsed.mixingPresets) ? parsed.mixingPresets : [...DEFAULT_STATE.mixingPresets]
+          ),
           changePresets: Array.isArray(parsed.changePresets) ? parsed.changePresets : [...DEFAULT_STATE.changePresets],
           transitionPresets: Array.isArray(parsed.transitionPresets) ? parsed.transitionPresets : [...DEFAULT_STATE.transitionPresets],
           lineNotices: {
@@ -1838,36 +1788,8 @@
       if (writerEl) state.writerName = writerEl.value.trim() || "모듈생산팀 임현수";
       if (dateEl) state.noticeDate = dateEl.value || new Date().toISOString().slice(0, 10);
       if (bomEl) state.bomRef = bomEl.value.trim() || "ZPPGTE0320(SAP)";
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (!_isReloadingFromCloud && window.parent && window.parent !== window) {
-        try {
-          window.parent.postMessage({ type: "qworkflow-tool-data-changed", toolKey: "tool_prod_order" }, "*");
-        } catch (e) {}
-      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
-
-    window.addEventListener("message", (event) => {
-      if (!event.data) return;
-      if (event.data.type === "qworkflow-theme") {
-        state.theme = event.data.theme === "dark" ? "dark" : "light";
-        applyTheme();
-        saveState();
-      } else if (event.data.type === "qworkflow-tool-data-reload" && event.data.toolKey === "tool_prod_order") {
-        _isReloadingFromCloud = true;
-        try {
-          state = loadState();
-          applyTheme();
-          applySidebarState();
-          renderAll();
-          updateMasterPreview();
-          updateLivePreview();
-        } finally {
-          _isReloadingFromCloud = false;
-        }
-      }
-    });
 
     function saveAllAndRender() {
       saveState();
@@ -1972,22 +1894,7 @@
       if (labelEl) labelEl.textContent = isDark ? "라이트 모드" : "다크 모드";
     }
 
-    function toggleSidebar() {
-      state.sidebarCollapsed = !state.sidebarCollapsed;
-      applySidebarState();
-      saveState();
-    }
-
-    function applySidebarState() {
-      const isCollapsed = Boolean(state.sidebarCollapsed);
-      document.body.classList.toggle("sidebar-collapsed", isCollapsed);
-      const btn = document.getElementById("sidebarToggleBtn");
-      if (btn) {
-        btn.title = isCollapsed ? "좌측 메뉴 펼치기" : "좌측 메뉴 접기";
-        btn.textContent = "☰";
-      }
-    }
-
+    /* 상단 브랜드 문구 표시 */
     function renderBrandHeader() {
       const titleEl = document.getElementById("brandTitleDisplay");
       const subEl = document.getElementById("brandSubDisplay");
@@ -2046,14 +1953,95 @@
       ].map((v) => (v || "").trim()).filter(Boolean).join(" ");
     }
 
+    function encodeMaterialOptionKey(code, bom) {
+      return `${String(code || "").trim()}||${String(bom || "").trim()}`;
+    }
+
+    function parseMaterialOptionKey(val) {
+      const raw = String(val || "");
+      const sepIdx = raw.indexOf("||");
+      if (sepIdx === -1) return { code: raw.trim(), bom: "" };
+      return {
+        code: raw.slice(0, sepIdx).trim(),
+        bom: raw.slice(sepIdx + 2).trim()
+      };
+    }
+
+    function findMaterialMaster(code, bom) {
+      const c = String(code || "").trim();
+      const b = String(bom || "").trim();
+      if (!c) return null;
+      const exact = state.materials.find((m) => m.code === c && (m.bom || "").trim() === b);
+      if (exact) return exact;
+      return state.materials.find((m) => m.code === c) || null;
+    }
+
+    function getDefaultMixingValue() {
+      if (state.mixingPresets.includes("단독")) return "단독";
+      return "";
+    }
+
+    function getOrderExtras(data) {
+      if (Array.isArray(data?.extras)) {
+        return data.extras.map((v) => String(v ?? "").trim()).filter(Boolean);
+      }
+      const single = String(data?.extra ?? "").trim();
+      return single ? [single] : [];
+    }
+
+    function renderExtraRemarkInputs(values = [""]) {
+      const container = document.getElementById("extraRemarksList");
+      if (!container) return;
+      const rows = Array.isArray(values) && values.length > 0 ? values : [""];
+      container.innerHTML = rows
+        .map(
+          (val, idx) => `
+          <div style="display:flex; align-items:center; gap:6px;">
+            <input
+              type="text"
+              class="extra-remark-input"
+              style="flex:1; min-width:0;"
+              value="${escapeAttr(val)}"
+              placeholder="예: Cybrid EVA (공백 시 생략)"
+              oninput="updateLivePreview()"
+            />
+            <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11.5px;" onclick="removeExtraRemarkRow(${idx})">삭제</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function getExtraRemarkInputValues() {
+      const container = document.getElementById("extraRemarksList");
+      if (!container) return [""];
+      return [...container.querySelectorAll(".extra-remark-input")].map((el) => el.value);
+    }
+
+    function addExtraRemarkRow() {
+      const current = getExtraRemarkInputValues();
+      current.push("");
+      renderExtraRemarkInputs(current);
+      const inputs = document.querySelectorAll("#extraRemarksList .extra-remark-input");
+      if (inputs.length > 0) inputs[inputs.length - 1].focus();
+      updateLivePreview();
+    }
+
+    function removeExtraRemarkRow(idx) {
+      const current = getExtraRemarkInputValues();
+      current.splice(idx, 1);
+      renderExtraRemarkInputs(current.length > 0 ? current : [""]);
+      updateLivePreview();
+    }
+
     function buildMesRemark(data) {
-      const mat = state.materials.find((m) => m.code === data.materialCode);
+      const mat = findMaterialMaster(data.materialCode, data.bom);
       const base = assembleBaseSpec(mat);
       const eff = (data.efficiency || "").trim();
       const mix = (data.mixing || "").trim();
       const col = (data.color || "").trim();
       const summary = (data.summaryTitle || "").trim();
-      const extra = (data.extra || "").trim();
+      const extraText = getOrderExtras(data).join(" ");
 
       const suffix = [eff, mix, col].filter(Boolean).join(" ");
       let remark = base;
@@ -2063,8 +2051,8 @@
       if (summary) {
         remark = remark ? `${remark} ${summary}` : summary;
       }
-      if (extra) {
-        remark = remark ? `${remark} ${extra}` : extra;
+      if (extraText) {
+        remark = remark ? `${remark} ${extraText}` : extraText;
       }
       return remark || "-";
     }
@@ -2078,7 +2066,7 @@
         return "";
       }
 
-      const mat = state.materials.find((m) => m.code === data.materialCode);
+      const mat = findMaterialMaster(data.materialCode, data.bom);
       const vendor = (mat?.vendor || "").trim();
       const cellType1 = (mat?.cellType1 || "").trim();
 
@@ -2091,23 +2079,26 @@
       return parts.join(" ");
     }
 
-    function checkMixingWarnings(mat, mixing, color) {
-      const warnings = [];
-      const vendor = (mat?.vendor || "").toLowerCase();
-      const mixLower = (mixing || "").toLowerCase();
-      const colUpper = (color || "").toUpperCase();
+    function getBomValidationIssue(materialCode, bomValue) {
+      const code = String(materialCode || "").trim();
+      const bom = String(bomValue || "").trim();
+      if (!code) return "";
 
-      if (mixLower.includes("믹싱") || mixLower.includes(":")) {
-        state.mixingRules.forEach((r) => {
-          if (r.vendor && vendor.includes(r.vendor.toLowerCase())) {
-            warnings.push(`[믹싱 규칙] ${r.vendor}: ${r.rule} (선택값: ${mixing} / ${color || "-"})`);
-          }
-        });
-        if (vendor.includes("aiko") && colUpper.includes("A") && colUpper.includes("C")) {
-          warnings.push("[믹싱 규칙] Aiko: A+C Color 믹싱 불가 조건 확인 필요");
-        }
+      const matched = state.materials.filter((m) => m.code === code);
+      if (!matched.length) {
+        return `[기준정보 미등록] 자재코드(${code})가 기준정보에 등록되어 있지 않습니다.`;
       }
-      return warnings;
+
+      const registeredBoms = [...new Set(matched.map((m) => (m.bom || "").trim()).filter(Boolean))];
+      if (!registeredBoms.length) return "";
+
+      if (!bom) {
+        return `[BOM 누락] 자재(${code}) 기준정보 BOM(${registeredBoms.join(", ")}) 대비 BOM이 비어 있습니다.`;
+      }
+      if (!registeredBoms.includes(bom)) {
+        return `[BOM 불일치] 자재(${code}) 기준정보 BOM(${registeredBoms.join(", ")})과 입력 BOM(${bom})이 다릅니다.`;
+      }
+      return "";
     }
 
     /* 전체 오더 간 중복 및 오탈자 검증 엔진 */
@@ -2133,7 +2124,6 @@
           const issues = [];
           const prevOrd = idx > 0 ? lineOrders[idx - 1] : null;
           const nextOrd = idx < lineOrders.length - 1 ? lineOrders[idx + 1] : null;
-          const mat = state.materials.find((m) => m.code === ord.materialCode);
           const orderNo = (ord.orderNo || "").trim();
 
           if (!/^\d{8,12}$/.test(orderNo)) {
@@ -2149,8 +2139,9 @@
             issues.push(`[순번 누락] ${lineKey} 라인의 예상 순번은 #${idx + 1}이나 #${ord.seq}로 입력되었습니다.`);
           }
 
-          if (mat && mat.bom && (ord.bom || "").trim() && (ord.bom || "").trim() !== mat.bom.trim()) {
-            issues.push(`[기준정보 불일치] 자재(${mat.code}) 기본 BOM(${mat.bom})과 다른 BOM(${ord.bom})이 입력되었습니다.`);
+          const bomIssue = getBomValidationIssue(ord.materialCode, ord.bom);
+          if (bomIssue) {
+            issues.push(bomIssue);
           }
 
           const eff = (ord.efficiency || "").trim();
@@ -2169,59 +2160,30 @@
             issues.push(`[표기 오탈자] 컬러/Grade(${col})에 소문자가 포함되어 있습니다. 대문자 표기를 권장합니다.`);
           }
 
-          issues.push(...checkMixingWarnings(mat, ord.mixing, ord.color));
-
           if (prevOrd) {
-            const sameMat = prevOrd.materialCode === ord.materialCode;
-            const sameBom = (prevOrd.bom || "") === (ord.bom || "");
-            const sameEff = (prevOrd.efficiency || "") === (ord.efficiency || "");
-            const sameMix = (prevOrd.mixing || "") === (ord.mixing || "");
-            const sameCol = (prevOrd.color || "") === (ord.color || "");
-            const sameSum = (prevOrd.summaryTitle || "") === (ord.summaryTitle || "");
-
-            if (sameMat && sameBom && sameEff && sameMix && sameCol && sameSum) {
-              issues.push(`[중복 의심] 직전 오더(#${prevOrd.seq} ${prevOrd.orderNo})와 사양 및 조건이 완전히 동일합니다.`);
-            }
-
+            const diffChanged =
+              prevOrd.materialCode !== ord.materialCode ||
+              (prevOrd.color || "") !== (ord.color || "") ||
+              (prevOrd.efficiency || "") !== (ord.efficiency || "") ||
+              (prevOrd.mixing || "").trim() !== (ord.mixing || "").trim();
             const cp = (ord.changePoint || "").trim();
-            const isNoChange = cp === "없음" || cp === "변경점 없음";
-            const actualDiffs = [];
-            if (!sameMat) actualDiffs.push("자재코드");
-            if (!sameBom) actualDiffs.push("BOM");
-            if (!sameCol) actualDiffs.push(`컬러(${prevOrd.color || "-"}→${ord.color || "-"})`);
-            if (!sameEff) actualDiffs.push(`효율(${prevOrd.efficiency || "-"}→${ord.efficiency || "-"})`);
-            if (!sameMix) actualDiffs.push(`믹싱(${prevOrd.mixing || "-"}→${ord.mixing || "-"})`);
-
-            if (isNoChange && actualDiffs.length > 0) {
-              issues.push(`[변경점 불일치] '${cp}'으로 기재되었으나 직전 오더 대비 [${actualDiffs.join(", ")}] 항목이 변경되었습니다.`);
-            } else if (!cp && actualDiffs.length > 0) {
-              issues.push(`[누락 의심] 직전 오더(#${prevOrd.seq})와 사양([${actualDiffs.join(", ")}])이 변경되었으나 변경점 항목이 비어 있습니다.`);
-            } else if (cp.includes("Color") && sameCol) {
-              issues.push(`[변경점 불일치] '${cp}'으로 기재되었으나 직전 오더와 컬러(${ord.color || "-"})가 동일합니다.`);
-            } else if (cp.includes("효율") && sameEff) {
-              issues.push(`[변경점 불일치] '${cp}'으로 기재되었으나 직전 오더와 셀 효율(${ord.efficiency || "-"})이 동일합니다.`);
-            } else if (cp.includes("자재") && sameMat) {
-              issues.push(`[변경점 불일치] '${cp}'으로 기재되었으나 직전 오더와 자재코드(${ord.materialCode})가 동일합니다.`);
+            if (diffChanged && (!cp || cp === "없음" || cp === "변경점 없음")) {
+              issues.push(`[변경점 누락] 직전 오더(#${prevOrd.seq})와 사양이 변경되었으나 변경점이 비어 있습니다.`);
             }
           }
 
-          const tr = (ord.transitionText || "").trim();
-          const arrowMatch = tr.match(/(\d{8,12})\s*->\s*(\d{8,12})?/);
-          if (arrowMatch) {
-            const fromNo = arrowMatch[1];
-            const toNo = arrowMatch[2] || "";
-            if (fromNo !== orderNo) {
-              issues.push(`[전환 오탈자] 전환 안내의 앞 오더번호(${fromNo})가 현재 오더번호(${orderNo})와 다릅니다.`);
+          if (nextOrd) {
+            const curNo = (ord.orderNo || "").trim();
+            const nxtNo = (nextOrd.orderNo || "").trim();
+            const tr = (ord.transitionText || "").trim();
+            if (!tr) {
+              issues.push(`[전환 안내 누락] 다음 오더(#${nextOrd.seq} ${nxtNo}) 전환 안내가 비어 있습니다.`);
+            } else {
+              const m = tr.match(/(\d{8,12})\s*->\s*(\d{8,12})?/);
+              if (m && (m[1] !== curNo || (m[2] && m[2] !== nxtNo) || !m[2])) {
+                issues.push(`[전환 오탈자] 전환 안내(${m[0]})가 (${curNo} -> ${nxtNo})와 일치하지 않습니다.`);
+              }
             }
-            if (!toNo) {
-              issues.push(`[전환 미완성] 전환 안내 문구의 '->' 뒤 다음 오더번호가 비어 있습니다.`);
-            } else if (nextOrd && toNo !== (nextOrd.orderNo || "").trim()) {
-              issues.push(`[전환 불일치] 전환 안내의 다음 오더(${toNo})가 실제 다음 순번 오더(#${nextOrd.seq} ${nextOrd.orderNo})와 다릅니다.`);
-            } else if (!nextOrd && !lineOrders.some((o) => (o.orderNo || "").trim() === toNo)) {
-              issues.push(`[전환 확인] 전환 안내의 다음 오더(${toNo})가 ${lineKey} 라인 등록 목록에 없습니다.`);
-            }
-          } else if (nextOrd && !tr) {
-            issues.push(`[전환 안내 누락] 다음 순번 오더(#${nextOrd.seq} ${nextOrd.orderNo})가 있으나 전환 안내 문구가 비어 있습니다.`);
           }
 
           map[ord.id] = issues;
@@ -2234,17 +2196,14 @@
 
     async function autoFixValidationErrors(e) {
       if (e) e.stopPropagation();
-      if (!state.orders.length) {
-        await showCustomAlert("검증 오류 자동 수정", "수정할 등록 오더가 없습니다.");
-        return;
-      }
       const confirmed = await showCustomConfirm(
         "검증 오류 자동 수정",
-        "등록된 오더의 순번, 진행구분, 변경점, 다음 오더 전환 연결 및 표기 형식을 검증 규칙에 맞춰 자동으로 보정하시겠습니까?"
+        "라인별 순번, 진행 구분, 대소문자 표기, 변경점 및 다음 오더 전환 연결을 자동 보정할까요?\n(기준정보 BOM 불일치는 임의 변경하지 않습니다.)"
       );
       if (!confirmed) return;
 
       let fixedCount = 0;
+
       ["J1", "J2", "J3"].forEach((lineKey) => {
         const lineOrders = state.orders
           .filter((o) => normalizeLineGroup(o.line) === lineKey)
@@ -2265,13 +2224,18 @@
             fixedCount++;
           }
 
-          if (ord.color && /[a-z]/.test(ord.color)) {
-            ord.color = ord.color.toUpperCase();
+          const eff = (ord.efficiency || "").trim();
+          if (eff && !eff.includes("%") && /^\d+(\.\d+)?(\+\d+(\.\d+)?)?$/.test(eff)) {
+            ord.efficiency = eff
+              .split("+")
+              .map((part) => `${part}%`)
+              .join("+");
             fixedCount++;
           }
 
-          if (ord.efficiency && /^\d+(\.\d+)?(\+\d+(\.\d+)?)?$/.test(ord.efficiency.trim())) {
-            ord.efficiency = ord.efficiency.trim() + "%";
+          const col = (ord.color || "").trim();
+          if (col && col !== col.toUpperCase()) {
+            ord.color = col.toUpperCase();
             fixedCount++;
           }
 
@@ -2280,6 +2244,7 @@
             if (prevOrd.materialCode !== ord.materialCode) diffReasons.push("자재 변경");
             if ((prevOrd.color || "") !== (ord.color || "")) diffReasons.push("셀 Color 변경");
             if ((prevOrd.efficiency || "") !== (ord.efficiency || "")) diffReasons.push("셀 효율 변경");
+            if ((prevOrd.mixing || "").trim() !== (ord.mixing || "").trim()) diffReasons.push("셀 Mixing 비율 변경");
 
             const cp = (ord.changePoint || "").trim();
             if (diffReasons.length > 0 && (!cp || cp === "없음" || cp === "변경점 없음")) {
@@ -2325,11 +2290,13 @@
     }
 
     function getCurrentFormData() {
+      const parsedMat = parseMaterialOptionKey(document.getElementById("materialCode").value);
+      const extras = getExtraRemarkInputValues().map((v) => v.trim()).filter(Boolean);
       return {
         seq: Number(document.getElementById("orderSeq").value) || 1,
         orderNo: document.getElementById("orderNo").value.trim(),
         line: document.getElementById("orderLine").value,
-        materialCode: document.getElementById("materialCode").value,
+        materialCode: parsedMat.code,
         bom: document.getElementById("bomCode").value.trim(),
         efficiency: document.getElementById("cellEfficiency").value.trim(),
         mixing: document.getElementById("mixingType").value,
@@ -2337,14 +2304,14 @@
         summaryTitle: document.getElementById("orderSummaryTitle").value.trim(),
         changePoint: document.getElementById("changePoint").value.trim(),
         transitionText: document.getElementById("orderTransition").value.trim(),
-        extra: document.getElementById("extraRemark").value.trim(),
+        extras,
+        extra: extras.join(" "),
         status: document.getElementById("orderStatus").value
       };
     }
 
     function updateLivePreview() {
       const data = getCurrentFormData();
-      const mat = state.materials.find((m) => m.code === data.materialCode);
       const remark = buildMesRemark(data);
       document.getElementById("generatedRemarkBox").textContent = remark;
 
@@ -2359,6 +2326,11 @@
         if (dup) {
           messages.push(`[중복값] 동일한 생산오더 번호(${data.orderNo})가 이미 ${dup.line} 라인(#${dup.seq})에 등록되어 있습니다.`);
         }
+      }
+
+      const bomIssue = getBomValidationIssue(data.materialCode, data.bom);
+      if (bomIssue) {
+        messages.push(bomIssue);
       }
 
       const lineGroup = normalizeLineGroup(data.line);
@@ -2385,7 +2357,8 @@
         const diffChanged =
           prevOrd.materialCode !== data.materialCode ||
           (prevOrd.color || "") !== data.color ||
-          (prevOrd.efficiency || "") !== data.efficiency;
+          (prevOrd.efficiency || "") !== data.efficiency ||
+          (prevOrd.mixing || "").trim() !== (data.mixing || "").trim();
         if (diffChanged && !data.changePoint) {
           messages.push(`[누락 의심] 직전 오더(#${prevOrd.seq})와 사양이 변경되었으나 변경점 항목이 비어 있습니다.`);
         }
@@ -2405,8 +2378,6 @@
         }
       }
 
-      messages.push(...checkMixingWarnings(mat, data.mixing, data.color));
-
       if (messages.length > 0) {
         alertBox.className = "alert-box show alert-warn";
         alertBox.innerHTML = messages.map((m) => `• ${escapeHtml(m)}`).join("<br>");
@@ -2417,8 +2388,8 @@
     }
 
     function onMaterialSelectChange() {
-      const code = document.getElementById("materialCode").value;
-      const mat = state.materials.find((m) => m.code === code);
+      const { code, bom } = parseMaterialOptionKey(document.getElementById("materialCode").value);
+      const mat = findMaterialMaster(code, bom);
       if (mat && !editingOrderId) {
         document.getElementById("bomCode").value = mat.bom || "";
       }
@@ -2569,7 +2540,7 @@
       document.getElementById("orderSummaryTitle").value = "";
       document.getElementById("changePoint").value = "";
       document.getElementById("orderTransition").value = "";
-      document.getElementById("extraRemark").value = "";
+      renderExtraRemarkInputs([""]);
       document.getElementById("orderStatus").value = "생성 오더";
       document.getElementById("orderSeq").value = getNextSeqForLine(data.line);
       saveAllAndRender();
@@ -2583,15 +2554,33 @@
       document.getElementById("orderSeq").value = target.seq;
       document.getElementById("orderNo").value = target.orderNo;
       document.getElementById("orderLine").value = target.line;
-      document.getElementById("materialCode").value = target.materialCode;
+
+      const matSel = document.getElementById("materialCode");
+      const exactKey = encodeMaterialOptionKey(target.materialCode, target.bom);
+      const fallbackMat = state.materials.find((m) => m.code === target.materialCode);
+      if ([...matSel.options].some((opt) => opt.value === exactKey)) {
+        matSel.value = exactKey;
+      } else if (fallbackMat) {
+        matSel.value = encodeMaterialOptionKey(fallbackMat.code, fallbackMat.bom);
+      } else if (target.materialCode) {
+        const opt = document.createElement("option");
+        opt.value = exactKey;
+        opt.textContent = `${target.materialCode} (미등록)`;
+        matSel.appendChild(opt);
+        matSel.value = exactKey;
+      }
+
       document.getElementById("bomCode").value = target.bom || "";
       document.getElementById("cellEfficiency").value = target.efficiency || "";
-      document.getElementById("mixingType").value = target.mixing ?? "";
+      renderMixingDropdown(target.mixing ?? "");
       document.getElementById("cellColor").value = target.color || "";
       document.getElementById("orderSummaryTitle").value = target.summaryTitle || "";
       document.getElementById("changePoint").value = target.changePoint || "";
       document.getElementById("orderTransition").value = target.transitionText || "";
-      document.getElementById("extraRemark").value = target.extra || "";
+      const targetExtras = Array.isArray(target.extras)
+        ? target.extras
+        : getOrderExtras(target);
+      renderExtraRemarkInputs(targetExtras.length > 0 ? targetExtras : [""]);
       document.getElementById("orderStatus").value = target.status || "생성 오더";
 
       const badge = document.getElementById("editModeBadge");
@@ -2662,12 +2651,12 @@
       document.getElementById("orderSeq").value = getNextSeqForLine(curLine);
       document.getElementById("orderNo").value = "";
       document.getElementById("cellEfficiency").value = "";
-      document.getElementById("mixingType").value = "단독";
+      document.getElementById("mixingType").value = getDefaultMixingValue();
       document.getElementById("cellColor").value = "";
       document.getElementById("orderSummaryTitle").value = "";
       document.getElementById("changePoint").value = "";
       document.getElementById("orderTransition").value = "";
-      document.getElementById("extraRemark").value = "";
+      renderExtraRemarkInputs([""]);
       document.getElementById("orderStatus").value = "생성 오더";
       renderNextOrderOptions();
       onMaterialSelectChange();
@@ -2787,7 +2776,6 @@
       document.body.removeChild(ta);
     }
 
-    /* 기준정보 관리 */
     function updateMasterPreview() {
       const mock = {
         prodSize: document.getElementById("mProdSize").value,
@@ -2821,19 +2809,21 @@
         prodInfo: document.getElementById("mProdInfo").value.trim()
       };
 
-      const idx = state.materials.findIndex((m) => m.code === code);
+      const idx = state.materials.findIndex((m) => m.code === code && (m.bom || "").trim() === item.bom);
+      const label = item.bom ? `${code} (BOM ${item.bom})` : code;
       if (idx >= 0) {
         state.materials[idx] = item;
-        showToast(`${code} 기준정보가 업데이트되었습니다.`);
+        showToast(`${label} 기준정보가 업데이트되었습니다.`);
       } else {
         state.materials.push(item);
-        showToast(`${code} 기준정보가 등록되었습니다.`);
+        showToast(`${label} 기준정보가 등록되었습니다.`);
       }
       saveAllAndRender();
     }
 
-    function editMaterialMaster(code) {
-      const target = state.materials.find((m) => m.code === code);
+    function editMaterialMaster(code, bom = "") {
+      const b = String(bom || "").trim();
+      const target = state.materials.find((m) => m.code === code && (m.bom || "").trim() === b);
       if (!target) return;
       document.getElementById("mCode").value = target.code;
       document.getElementById("mBom").value = target.bom || "";
@@ -2848,10 +2838,12 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    async function deleteMaterialMaster(code) {
-      const confirmed = await showCustomConfirm("자재코드 삭제", `자재코드 [${code}]를 삭제하시겠습니까?`);
+    async function deleteMaterialMaster(code, bom = "") {
+      const b = String(bom || "").trim();
+      const label = b ? `${code} / BOM ${b}` : code;
+      const confirmed = await showCustomConfirm("자재코드 삭제", `자재코드 [${label}]를 삭제하시겠습니까?`);
       if (!confirmed) return;
-      state.materials = state.materials.filter((m) => m.code !== code);
+      state.materials = state.materials.filter((m) => !(m.code === code && (m.bom || "").trim() === b));
       saveAllAndRender();
       showToast("자재코드가 삭제되었습니다.");
     }
@@ -2863,7 +2855,29 @@
       updateMasterPreview();
     }
 
-    /* 상단 공지 및 믹싱 규칙, 변경점/전환 문구 목록 관리 */
+    function validateMixingRatio(val) {
+      const trimmed = String(val || "").trim();
+      if (!trimmed) return "추가할 믹싱 비율을 입력해 주세요.";
+      const ratioMatch = trimmed.match(/^(-?\d+(?:\.\d+)?)\s*:\s*(-?\d+(?:\.\d+)?)$/);
+      if (ratioMatch) {
+        const left = Number(ratioMatch[1]);
+        const right = Number(ratioMatch[2]);
+        if (left <= 0 || right <= 0) {
+          return "믹싱 비율은 0보다 큰 숫자로 입력해 주세요. (예: 1:1 ~ 5:1)";
+        }
+        if (left > 5 || left / right > 5) {
+          return "믹싱 비율은 최대 5:1까지만 등록할 수 있습니다.";
+        }
+      }
+      return "";
+    }
+
+    function sanitizeMixingPresets(list) {
+      return (Array.isArray(list) ? list : [])
+        .map((item) => String(item || "").trim())
+        .filter((item) => item && !validateMixingRatio(item));
+    }
+
     function saveHeaderNotice() {
       state.headerNotice = document.getElementById("headerNoticeEditor").value;
       hasManualNoticeEdits = false;
@@ -2871,27 +2885,44 @@
       showToast("상단 고정 공지문이 저장되었습니다.");
     }
 
-    async function addMixingRule() {
-      const vendor = document.getElementById("ruleVendor").value.trim();
-      const rule = document.getElementById("ruleDesc").value.trim();
-      if (!vendor || !rule) {
-        await showCustomAlert("입력 확인", "업체 키워드와 경고 문구를 모두 입력해 주세요.");
+    async function addMixingPreset() {
+      const input = document.getElementById("newMixingPresetInput");
+      const val = input.value.trim();
+      const errMsg = validateMixingRatio(val);
+      if (errMsg) {
+        await showCustomAlert("입력 확인", errMsg);
+        input.focus();
         return;
       }
-      state.mixingRules.push({
-        id: "r-" + Date.now(),
-        vendor,
-        rule
-      });
-      document.getElementById("ruleVendor").value = "";
-      document.getElementById("ruleDesc").value = "";
+      if (!state.mixingPresets.includes(val)) {
+        state.mixingPresets.push(val);
+      }
+      input.value = "";
       saveAllAndRender();
-      showToast("믹싱 불가 규칙이 추가되었습니다.");
+      showToast("믹싱 비율 목록에 추가되었습니다.");
     }
 
-    function deleteMixingRule(id) {
-      state.mixingRules = state.mixingRules.filter((r) => r.id !== id);
+    async function updateMixingPreset(idx, newVal) {
+      const trimmed = newVal.trim();
+      if (!trimmed) {
+        state.mixingPresets.splice(idx, 1);
+        saveAllAndRender();
+        return;
+      }
+      const errMsg = validateMixingRatio(trimmed);
+      if (errMsg) {
+        await showCustomAlert("입력 확인", errMsg);
+        renderMixingPresetsTable();
+        return;
+      }
+      state.mixingPresets[idx] = trimmed;
       saveAllAndRender();
+    }
+
+    function deleteMixingPreset(idx) {
+      state.mixingPresets.splice(idx, 1);
+      saveAllAndRender();
+      showToast("믹싱 비율 항목이 삭제되었습니다.");
     }
 
     async function addChangePointPreset() {
@@ -2952,7 +2983,6 @@
       showToast("전환 안내 문구가 삭제되었습니다.");
     }
 
-    /* 엑셀 / CSV 업로드 연동 */
     function openExcelImport(e) {
       if (e) e.stopPropagation();
       const inputEl = document.getElementById("excelFileInput");
@@ -3012,7 +3042,7 @@
       return rows;
     }
 
-    function parseRemarkFields(remarkText) {
+    function parseRemarkFields(remarkText, mat) {
       const raw = String(remarkText || "").trim();
       if (!raw) {
         return { efficiency: "", mixing: "", color: "", summaryTitle: "", extra: "" };
@@ -3039,23 +3069,23 @@
         }
       });
 
+      const summaryTitle = restTokens.join(" ").replace(/^\/+\s*/, "").trim();
+
       return {
         efficiency,
         mixing,
         color,
-        summaryTitle: restTokens.join(" "),
+        summaryTitle,
         extra: ""
       };
     }
 
     function ensureMaterialMasterFromRow(matCode, bomVal, remarkText) {
       const code = String(matCode || "").trim().toUpperCase();
+      const bom = String(bomVal || "").trim();
       if (!code) return;
-      const existing = state.materials.find((m) => m.code === code);
-      if (existing) {
-        if (!existing.bom && bomVal) existing.bom = String(bomVal).trim();
-        return;
-      }
+      const existing = state.materials.find((m) => m.code === code && (m.bom || "").trim() === bom);
+      if (existing) return;
 
       const raw = String(remarkText || "").trim();
       const basePart = raw.includes("_") ? raw.split("_")[0].trim() : raw;
@@ -3063,7 +3093,7 @@
 
       state.materials.push({
         code,
-        bom: String(bomVal || "").trim(),
+        bom,
         prodSize: words[0] || "",
         cellSize: words[1] || "",
         bbSpec: words[2] || "",
@@ -3133,7 +3163,7 @@
           const seqRaw = String(row[colSeq] ?? "").trim();
           if (!seqRaw || isNaN(Number(seqRaw))) continue;
 
-          const lineVal = normalizeLineGroup(row[colLine] || (selectedLineFilter !== "ALL" ? selectedLineFilter : "J3"));
+          const lineVal = normalizeLineGroup(row[colLine] || selectedLineFilter !== "ALL" ? (row[colLine] || selectedLineFilter) : "J3");
           if (!["J1", "J2", "J3"].includes(lineVal)) continue;
 
           const orderNo = String(row[colOrderNo] ?? "").trim();
@@ -3144,7 +3174,7 @@
           if (!orderNo && !materialCode) continue;
 
           ensureMaterialMasterFromRow(materialCode, bom, remarkText);
-          const mat = state.materials.find((m) => m.code === materialCode);
+          const mat = findMaterialMaster(materialCode, bom);
           const parsed = parseRemarkFields(remarkText, mat);
 
           lineCounters[lineVal] = (lineCounters[lineVal] || 0) + 1;
@@ -3202,7 +3232,6 @@
       }
     }
 
-    /* JSON 백업 및 복원 */
     function exportBackupJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -3239,24 +3268,23 @@
       event.target.value = "";
     }
 
-    /* 전체 화면 렌더링 */
     function renderAll() {
       computeAllOrderValidations();
       renderBrandHeader();
       renderTopInputs();
       renderKpiAndNavCounts();
       renderMaterialDropdown();
+      renderMixingDropdown();
       renderPresetDropdowns();
       renderNextOrderOptions();
       renderOrderTable();
       renderLineHeadersInputs();
       renderMasterTable();
-      renderMixingRulesTable();
+      renderMixingPresetsTable();
       renderPresetManagementTables();
       updateLivePreview();
       buildFullNoticeOutputs();
       applyBentoLayout();
-      renderDocxTemplateStatus();
     }
 
     function renderTopInputs() {
@@ -3319,13 +3347,37 @@
       const sel = document.getElementById("materialCode");
       const prevVal = sel.value;
       sel.innerHTML = state.materials
-        .map((m) => `<option value="${escapeAttr(m.code)}">${escapeHtml(m.code)} (${escapeHtml(assembleBaseSpec(m))})</option>`)
+        .map((m) => {
+          const optKey = encodeMaterialOptionKey(m.code, m.bom);
+          const bomTag = (m.bom || "").trim() ? ` [BOM ${m.bom.trim()}]` : "";
+          return `<option value="${escapeAttr(optKey)}">${escapeHtml(m.code)}${escapeHtml(bomTag)} (${escapeHtml(assembleBaseSpec(m))})</option>`;
+        })
         .join("");
-      if (prevVal && state.materials.some((m) => m.code === prevVal)) {
+      if (prevVal && [...sel.options].some((opt) => opt.value === prevVal)) {
         sel.value = prevVal;
       } else if (state.materials.length > 0 && !editingOrderId) {
-        sel.value = state.materials[0].code;
+        sel.value = encodeMaterialOptionKey(state.materials[0].code, state.materials[0].bom);
         document.getElementById("bomCode").value = state.materials[0].bom || "";
+      }
+    }
+
+    function renderMixingDropdown(overrideVal) {
+      const sel = document.getElementById("mixingType");
+      if (!sel) return;
+      const desired = overrideVal !== undefined ? String(overrideVal) : sel.value;
+      const presets = state.mixingPresets || [];
+
+      const options = [`<option value="">없음 (공란)</option>`];
+      presets.forEach((p) => {
+        options.push(`<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`);
+      });
+      if (desired && !presets.includes(desired)) {
+        options.push(`<option value="${escapeAttr(desired)}">${escapeHtml(desired)}</option>`);
+      }
+
+      sel.innerHTML = options.join("");
+      if (desired === "" || presets.includes(desired) || desired) {
+        sel.value = desired;
       }
     }
 
@@ -3599,7 +3651,8 @@
             htmlLines.push(`<div class="notice-spacer">&nbsp;</div>`);
           }
           const statusLabel = ord.status || (idx === 0 ? "현재 오더" : "생성 오더");
-          const summarySuffix = (ord.summaryTitle || "").trim() ? ` / ${ord.summaryTitle.trim()}` : "";
+          const cleanSummary = (ord.summaryTitle || "").trim().replace(/^\/+\s*/, "").trim();
+          const summarySuffix = cleanSummary ? ` / ${cleanSummary}` : "";
           htmlLines.push(`<div class="notice-order-title">${idx + 1}. ${escapeHtml(statusLabel)} (${escapeHtml(ord.orderNo)})${escapeHtml(summarySuffix)}</div>`);
 
           if (ord.materialCode) {
@@ -3620,9 +3673,9 @@
           if ((ord.transitionText || "").trim()) {
             htmlLines.push(`<div class="notice-detail-line">: ${escapeHtml(ord.transitionText.trim())}</div>`);
           }
-          if ((ord.extra || "").trim()) {
-            htmlLines.push(`<div class="notice-detail-line">: ${escapeHtml(ord.extra.trim())}</div>`);
-          }
+          getOrderExtras(ord).forEach((extraItem) => {
+            htmlLines.push(`<div class="notice-detail-line">: ${escapeHtml(extraItem)}</div>`);
+          });
         });
       });
 
@@ -3650,8 +3703,8 @@
             <td>${escapeHtml(m.cellType2 || "-")}</td>
             <td>${escapeHtml(m.prodInfo || "-")}</td>
             <td>
-              <button class="btn" style="padding:3px 7px; font-size:11px;" onclick="editMaterialMaster('${escapeAttr(m.code)}')">수정</button>
-              <button class="btn btn-danger" style="padding:3px 7px; font-size:11px;" onclick="deleteMaterialMaster('${escapeAttr(m.code)}')">삭제</button>
+              <button class="btn" style="padding:3px 7px; font-size:11px;" onclick="editMaterialMaster('${escapeAttr(m.code)}', '${escapeAttr(m.bom || "")}')">수정</button>
+              <button class="btn btn-danger" style="padding:3px 7px; font-size:11px;" onclick="deleteMaterialMaster('${escapeAttr(m.code)}', '${escapeAttr(m.bom || "")}')">삭제</button>
             </td>
           </tr>
         `
@@ -3659,19 +3712,23 @@
         .join("");
     }
 
-    function renderMixingRulesTable() {
-      const tbody = document.getElementById("mixingRulesBody");
-      if (!state.mixingRules.length) {
-        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:14px;">등록된 규칙이 없습니다.</td></tr>`;
+    function renderMixingPresetsTable() {
+      const tbody = document.getElementById("mixingPresetsBody");
+      if (!tbody) return;
+      if (!state.mixingPresets.length) {
+        tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--text-muted); padding:14px;">등록된 믹싱 비율이 없습니다. 오더 등록 시 공란으로 표시됩니다.</td></tr>`;
         return;
       }
-      tbody.innerHTML = state.mixingRules
+      tbody.innerHTML = state.mixingPresets
         .map(
-          (r) => `
+          (txt, idx) => `
           <tr>
-            <td><strong>${escapeHtml(r.vendor)}</strong></td>
-            <td>${escapeHtml(r.rule)}</td>
-            <td><button class="btn btn-danger" style="padding:3px 7px; font-size:11px;" onclick="deleteMixingRule('${r.id}')">삭제</button></td>
+            <td>
+              <input type="text" style="width:100%;" value="${escapeAttr(txt)}" onchange="updateMixingPreset(${idx}, this.value)" />
+            </td>
+            <td>
+              <button class="btn btn-danger" style="padding:3px 7px; font-size:11px;" onclick="deleteMixingPreset(${idx})">삭제</button>
+            </td>
           </tr>
         `
         )
@@ -3724,7 +3781,7 @@
       }
     }
 
-    /* 벤토 그리드 위치 이동, 크기 조절 및 잠금 기능 */
+    /* 벤토 그리드 위치 이동(드래그 앤 드롭), 크기 조절 및 잠금 기능 */
     let draggedTileId = null;
     let draggedLayoutKey = null;
 
@@ -3907,7 +3964,7 @@
               e.preventDefault();
               return;
             }
-            if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "LABEL"].includes(e.target.tagName)) {
+            if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(e.target.tagName)) {
               e.preventDefault();
               return;
             }
@@ -3971,959 +4028,20 @@
       return escapeHtml(str).replace(/'/g, "&#39;");
     }
 
-    /* 기준 워드(.docx) 로컬 보관 및 서식 복제 내보내기 (클라우드 동기화 제외) */
-    function prepareDocxTemplateInput() {
-      const inputEl = document.getElementById("docxTemplateInput");
-      if (inputEl) {
-        inputEl.value = "";
-      }
-    }
-
-    function loadStoredDocxTemplate() {
-      if (memoryDocxTemplate && memoryDocxTemplate.base64) {
-        return memoryDocxTemplate;
-      }
-      try {
-        const raw = localStorage.getItem(DOCX_TEMPLATE_LOCAL_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.base64) return null;
-        memoryDocxTemplate = parsed;
-        return parsed;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function saveStoredDocxTemplate(name, base64) {
-      const record = { name, base64, savedAt: new Date().toISOString() };
-      memoryDocxTemplate = record;
-      let persisted = false;
-      try {
-        localStorage.setItem(DOCX_TEMPLATE_LOCAL_KEY, JSON.stringify(record));
-        persisted = true;
-      } catch (e) {
-        persisted = false;
-      }
-      renderDocxTemplateStatus();
-      return persisted;
-    }
-
-    function clearDocxTemplate() {
-      memoryDocxTemplate = null;
-      try {
-        localStorage.removeItem(DOCX_TEMPLATE_LOCAL_KEY);
-      } catch (e) {}
-      renderDocxTemplateStatus();
-      showToast("저장된 기준 워드 파일을 해제했습니다.");
-    }
-
-    function renderDocxTemplateStatus() {
-      const statusEl = document.getElementById("docxTemplateStatus");
-      const clearBtn = document.getElementById("clearDocxTemplateBtn");
-      const saved = loadStoredDocxTemplate();
-      if (statusEl) {
-        statusEl.textContent = saved
-          ? `기준 워드(.docx): ${saved.name} (이 기기 전용 보관)`
-          : "기준 워드(.docx): 미첨부 (기준 워드 버튼으로 먼저 첨부)";
-      }
-      if (clearBtn) {
-        clearBtn.style.display = saved ? "inline-flex" : "none";
-      }
-    }
-
-    async function handleDocxTemplateUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      if (!file.name.toLowerCase().endsWith(".docx")) {
-        event.target.value = "";
-        await showCustomAlert("기준 워드 첨부", ".docx 형식의 워드 파일만 첨부할 수 있습니다.");
-        return;
-      }
-
-      try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const persisted = saveStoredDocxTemplate(file.name, bytesToBase64(bytes));
-        if (persisted) {
-          showToast(`기준 워드 '${file.name}'를 첨부했습니다.`);
-        } else {
-          showToast(`기준 워드 '${file.name}'를 첨부했습니다. (현재 화면 유지)`);
-        }
-      } catch (err) {
-        renderDocxTemplateStatus();
-        await showCustomAlert("기준 워드 첨부 실패", "기준 워드(.docx) 파일을 읽지 못했습니다.\n" + (err?.message || err));
-      } finally {
-        event.target.value = "";
-      }
-    }
-
-    function bytesToBase64(uint8) {
-      let bin = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < uint8.length; i += chunk) {
-        bin += String.fromCharCode.apply(null, uint8.subarray(i, i + chunk));
-      }
-      return btoa(bin);
-    }
-
-    function base64ToBytes(base64) {
-      const bin = atob(base64);
-      const out = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) {
-        out[i] = bin.charCodeAt(i);
-      }
-      return out;
-    }
-
-    let docxCrcTable = null;
-    function getDocxCrcTable() {
-      if (docxCrcTable) return docxCrcTable;
-      const table = new Uint32Array(256);
-      for (let i = 0; i < 256; i++) {
-        let c = i;
-        for (let k = 0; k < 8; k++) {
-          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-        }
-        table[i] = c >>> 0;
-      }
-      docxCrcTable = table;
-      return table;
-    }
-
-    function docxCrc32(uint8) {
-      const table = getDocxCrcTable();
-      let crc = 0xffffffff;
-      for (let i = 0; i < uint8.length; i++) {
-        crc = table[(crc ^ uint8[i]) & 0xff] ^ (crc >>> 8);
-      }
-      return (crc ^ 0xffffffff) >>> 0;
-    }
-
-    async function unzipDocxEntries(uint8) {
-      const view = new DataView(uint8.buffer, uint8.byteOffset, uint8.byteLength);
-      const decoder = new TextDecoder("utf-8");
-      let eocdOffset = -1;
-      const minEocd = Math.max(0, uint8.length - 65557);
-      for (let i = uint8.length - 22; i >= minEocd; i--) {
-        if (view.getUint32(i, true) === 0x06054b50) {
-          eocdOffset = i;
-          break;
-        }
-      }
-      if (eocdOffset === -1) {
-        throw new Error("올바른 .docx 압축 구조가 아닙니다.");
-      }
-
-      const cdSize = view.getUint32(eocdOffset + 12, true);
-      const cdOffset = view.getUint32(eocdOffset + 16, true);
-      const entries = {};
-      let ptr = cdOffset;
-      const cdEnd = Math.min(uint8.length, cdOffset + cdSize);
-
-      while (ptr + 46 <= cdEnd && view.getUint32(ptr, true) === 0x02014b50) {
-        const compression = view.getUint16(ptr + 10, true);
-        let compSize = view.getUint32(ptr + 20, true);
-        const nameLen = view.getUint16(ptr + 28, true);
-        const extraLen = view.getUint16(ptr + 30, true);
-        const commentLen = view.getUint16(ptr + 32, true);
-        const localOffset = view.getUint32(ptr + 42, true);
-
-        const name = decoder.decode(uint8.subarray(ptr + 46, ptr + 46 + nameLen)).replace(/^\/+/, "");
-        ptr += 46 + nameLen + extraLen + commentLen;
-
-        if (localOffset + 30 > uint8.length || view.getUint32(localOffset, true) !== 0x04034b50) {
-          throw new Error("손상된 .docx 항목이 있습니다.");
-        }
-        if (!compSize) {
-          compSize = view.getUint32(localOffset + 18, true);
-        }
-        const localNameLen = view.getUint16(localOffset + 26, true);
-        const localExtraLen = view.getUint16(localOffset + 28, true);
-        const dataStart = localOffset + 30 + localNameLen + localExtraLen;
-        const compData = uint8.subarray(dataStart, dataStart + compSize);
-
-        if (compression === 0) {
-          entries[name] = compData.slice();
-        } else if (compression === 8) {
-          if (typeof DecompressionStream === "undefined") {
-            throw new Error("이 브라우저는 기본 압축 해제를 지원하지 않습니다.");
-          }
-          // 일부 워드 파일의 deflate 스트림 꼬리 바이트로 인한 abort를 피하기 위해 청크 단위로 안전 해제
-          const ds = new DecompressionStream("deflate-raw");
-          const writer = ds.writable.getWriter();
-          const readPromise = new Response(ds.readable).arrayBuffer();
-          await writer.write(compData);
-          await writer.close();
-          const buf = await readPromise;
-          entries[name] = new Uint8Array(buf);
-        } else {
-          throw new Error(`지원하지 않는 압축 방식(${compression})입니다.`);
-        }
-      }
-
-      if (!entries["word/document.xml"]) {
-        throw new Error("본문 파일(word/document.xml)이 없습니다.");
-      }
-      return entries;
-    }
-
-    function zipDocxEntries(entries) {
-      const encoder = new TextEncoder();
-      const localChunks = [];
-      const centralChunks = [];
-      let offset = 0;
-      const names = Object.keys(entries);
-
-      names.forEach((name) => {
-        const nameBytes = encoder.encode(name);
-        const dataBytes = entries[name] instanceof Uint8Array ? entries[name] : encoder.encode(String(entries[name]));
-        const crc = docxCrc32(dataBytes);
-
-        const localHeader = new Uint8Array(30 + nameBytes.length);
-        const lv = new DataView(localHeader.buffer);
-        lv.setUint32(0, 0x04034b50, true);
-        lv.setUint16(4, 20, true);
-        lv.setUint16(6, 0x0800, true);
-        lv.setUint16(8, 0, true);
-        lv.setUint32(14, crc, true);
-        lv.setUint32(18, dataBytes.length, true);
-        lv.setUint32(22, dataBytes.length, true);
-        lv.setUint16(26, nameBytes.length, true);
-        localHeader.set(nameBytes, 30);
-
-        const centralHeader = new Uint8Array(46 + nameBytes.length);
-        const cv = new DataView(centralHeader.buffer);
-        cv.setUint32(0, 0x02014b50, true);
-        cv.setUint16(4, 20, true);
-        cv.setUint16(6, 20, true);
-        cv.setUint16(8, 0x0800, true);
-        cv.setUint16(10, 0, true);
-        cv.setUint32(16, crc, true);
-        cv.setUint32(20, dataBytes.length, true);
-        cv.setUint32(24, dataBytes.length, true);
-        cv.setUint16(28, nameBytes.length, true);
-        cv.setUint32(42, offset, true);
-        centralHeader.set(nameBytes, 46);
-
-        localChunks.push(localHeader, dataBytes);
-        centralChunks.push(centralHeader);
-        offset += localHeader.length + dataBytes.length;
-      });
-
-      const cdSize = centralChunks.reduce((acc, c) => acc + c.length, 0);
-      const eocd = new Uint8Array(22);
-      const ev = new DataView(eocd.buffer);
-      ev.setUint32(0, 0x06054b50, true);
-      ev.setUint16(8, names.length, true);
-      ev.setUint16(10, names.length, true);
-      ev.setUint32(12, cdSize, true);
-      ev.setUint32(16, offset, true);
-
-      return new Blob([...localChunks, ...centralChunks, eocd], {
-        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      });
-    }
-
-    function getDirectXmlChild(node, localName) {
-      if (!node || !node.childNodes) return null;
-      for (let i = 0; i < node.childNodes.length; i++) {
-        const ch = node.childNodes[i];
-        if (ch.nodeType === 1 && ch.localName === localName) return ch;
-      }
-      return null;
-    }
-
-    function getParagraphPlainText(pNode) {
-      const nodes = pNode.getElementsByTagName("*");
-      let text = "";
-      for (let i = 0; i < nodes.length; i++) {
-        if (nodes[i].localName === "t") {
-          text += nodes[i].textContent || "";
-        }
-      }
-      return text;
-    }
-
-    function cloneXmlAttrs(src, dst) {
-      if (!src || !dst || !src.attributes) return;
-      for (let i = 0; i < src.attributes.length; i++) {
-        const attr = src.attributes[i];
-        if (attr.namespaceURI) {
-          dst.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
-        } else {
-          dst.setAttribute(attr.name, attr.value);
-        }
-      }
-    }
-
-    // 기준 워드 서식을 복제해 공지문 .docx 파일 생성 및 다운로드
-    async function exportNoticeDocx() {
-      const previewEl = document.getElementById("finalNoticeOutput");
-      if (!previewEl || !previewEl.innerText.trim()) {
-        await showCustomAlert("워드 내보내기", "내보낼 공지문 내용이 없습니다.");
-        return;
-      }
-
-      const saved = loadStoredDocxTemplate();
-      if (!saved) {
-        await showCustomAlert("기준 워드 필요", "저장된 기준 워드(.docx) 파일이 없습니다.\n먼저 '기준 워드' 버튼으로 양식 파일을 첨부해 주세요.");
-        return;
-      }
-
-      const btn = document.getElementById("exportDocxBtn");
-      if (btn) btn.disabled = true;
-      showToast("워드 문서를 생성하는 중입니다...");
-
-      try {
-        const entries = await unzipDocxEntries(base64ToBytes(saved.base64));
-        const { docDom, body, basePPr, baseRPr } = extractReferenceDocxFormat(entries);
-        const sectPr = getDirectXmlChild(body, "sectPr");
-
-        while (body.firstChild) {
-          body.removeChild(body.firstChild);
-        }
-
-        const paragraphs = collectNoticeParagraphSpecs(previewEl);
-        paragraphs.forEach((runs) => {
-          body.appendChild(buildWordParagraphNode(docDom, runs, basePPr, baseRPr));
-        });
-
-        if (sectPr) {
-          body.appendChild(sectPr);
-        }
-
-        const serialized = new XMLSerializer().serializeToString(docDom);
-        entries["word/document.xml"] = new TextEncoder().encode(serialized);
-
-        const blob = zipDocxEntries(entries);
-        const dateStr = state.noticeDate || getTodayLocalDateStr();
-        const fileName = `생산오더_공지문_${dateStr}.docx`;
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        a.rel = "noopener";
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
-        document.body.removeChild(a);
-
-        // 미리보기 프레임(iframe) 정책으로 download 속성이 막히는 경우 새 탭 폴백 제공
-        if (window.self !== window.top) {
-          setTimeout(() => {
-            try {
-              window.open(url, "_blank", "noopener");
-            } catch (e) {}
-          }, 250);
-        }
-
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
-        showToast(`${fileName} 내려받기를 시작했습니다.`);
-      } catch (err) {
-        await showCustomAlert("워드 내보내기 오류", "워드 문서를 만드는 중 오류가 발생했습니다.\n" + (err?.message || err));
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    function mergeXmlElement(primary, fallback) {
-      if (!primary && !fallback) return null;
-      if (!primary) return fallback.cloneNode(true);
-      const merged = primary.cloneNode(true);
-      if (!fallback) return merged;
-
-      // primary 속성을 유지하고 fallback에 있는 빈 속성만 채움
-      for (let i = 0; i < fallback.attributes.length; i++) {
-        const attr = fallback.attributes[i];
-        const hasAttr = attr.namespaceURI
-          ? merged.hasAttributeNS(attr.namespaceURI, attr.localName)
-          : merged.hasAttribute(attr.name);
-        if (!hasAttr) {
-          if (attr.namespaceURI) {
-            merged.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
-          } else {
-            merged.setAttribute(attr.name, attr.value);
-          }
-        }
-      }
-
-      for (let i = 0; i < fallback.childNodes.length; i++) {
-        const ch = fallback.childNodes[i];
-        if (ch.nodeType !== 1) continue;
-        const existing = getDirectXmlChild(merged, ch.localName);
-        if (!existing) {
-          merged.appendChild(ch.cloneNode(true));
-        } else {
-          const combinedChild = mergeXmlElement(existing, ch);
-          merged.replaceChild(combinedChild, existing);
-        }
-      }
-      return merged;
-    }
-
-    // styles.xml에서 문단/글자 스타일 상속 체인(basedOn)을 펼쳐 rPr/pPr 보완
-    function resolveStyleChainProps(stylesDom, styleId, type) {
-      if (!stylesDom || !styleId) return { pPr: null, rPr: null };
-      const visited = new Set();
-      const chain = [];
-      let curId = styleId;
-
-      while (curId && !visited.has(curId)) {
-        visited.add(curId);
-        let found = null;
-        const nodes = stylesDom.getElementsByTagName("*");
-        for (let i = 0; i < nodes.length; i++) {
-          const el = nodes[i];
-          if (el.localName !== "style") continue;
-          const idAttr = el.getAttribute("w:styleId") || el.getAttribute("styleId");
-          const typeAttr = el.getAttribute("w:type") || el.getAttribute("type");
-          if (idAttr === curId && (!type || typeAttr === type)) {
-            found = el;
-            break;
-          }
-        }
-        if (!found) break;
-        chain.push(found);
-        const basedOn = getDirectXmlChild(found, "basedOn");
-        curId = basedOn ? (basedOn.getAttribute("w:val") || basedOn.getAttribute("val") || "") : "";
-      }
-
-      // chain[0]이 가장 구체적인 하위 스타일이므로 primary로 유지
-      let pPr = null;
-      let rPr = null;
-      chain.forEach((styleEl) => {
-        pPr = mergeXmlElement(pPr, getDirectXmlChild(styleEl, "pPr"));
-        rPr = mergeXmlElement(rPr, getDirectXmlChild(styleEl, "rPr"));
-      });
-      return { pPr, rPr };
-    }
-
-    function findDefaultStyleId(stylesDom, type) {
-      if (!stylesDom) return "";
-      const nodes = stylesDom.getElementsByTagName("*");
-      for (let i = 0; i < nodes.length; i++) {
-        const el = nodes[i];
-        if (el.localName !== "style") continue;
-        const typeAttr = el.getAttribute("w:type") || el.getAttribute("type");
-        const defAttr = el.getAttribute("w:default") || el.getAttribute("default");
-        if (typeAttr === type && (defAttr === "1" || defAttr === "true")) {
-          return el.getAttribute("w:styleId") || el.getAttribute("styleId") || "";
-        }
-      }
-      return "";
-    }
-
-    function isWordToggleEnabled(el) {
-      if (!el) return false;
-      const val = (el.getAttribute("w:val") || el.getAttribute("val") || "").trim().toLowerCase();
-      return val !== "0" && val !== "false" && val !== "off";
-    }
-
-    // 글자 크기(sz)와 동아시아 크기(szCs), 굵기(b/bCs)가 한쪽만 있을 때 짝을 맞춤
-    function syncRunSizeAndBold(rPr) {
-      if (!rPr) return;
-      const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-      const sz = getDirectXmlChild(rPr, "sz");
-      const szCs = getDirectXmlChild(rPr, "szCs");
-      const szVal = sz ? (sz.getAttribute("w:val") || sz.getAttribute("val")) : "";
-      const szCsVal = szCs ? (szCs.getAttribute("w:val") || szCs.getAttribute("val")) : "";
-      if (szVal && !szCsVal) {
-        setOrReplaceWordProp(rPr, W_NS, "szCs", { val: szVal });
-      } else if (szCsVal && !szVal) {
-        setOrReplaceWordProp(rPr, W_NS, "sz", { val: szCsVal });
-      }
-
-      const b = getDirectXmlChild(rPr, "b");
-      const bCs = getDirectXmlChild(rPr, "bCs");
-      if (b && !bCs) {
-        setOrReplaceWordProp(rPr, W_NS, "bCs", { val: isWordToggleEnabled(b) ? "1" : "0" });
-      } else if (bCs && !b) {
-        setOrReplaceWordProp(rPr, W_NS, "b", { val: isWordToggleEnabled(bCs) ? "1" : "0" });
-      }
-    }
-
-    function extractReferenceDocxFormat(entries) {
-      const decoder = new TextDecoder("utf-8");
-      const parser = new DOMParser();
-
-      const docXml = decoder.decode(entries["word/document.xml"]);
-      const docDom = parser.parseFromString(docXml, "application/xml");
-      if (docDom.getElementsByTagName("parsererror").length > 0) {
-        throw new Error("word/document.xml 구문을 해석할 수 없습니다.");
-      }
-
-      const body = getDirectXmlChild(docDom.documentElement, "body");
-      if (!body) {
-        throw new Error("문서 본문 영역을 찾을 수 없습니다.");
-      }
-
-      let stylesDom = null;
-      let docDefaultPPr = null;
-      let docDefaultRPr = null;
-      let defaultPPr = null;
-      let defaultRPr = null;
-      if (entries["word/styles.xml"]) {
-        const stylesXml = decoder.decode(entries["word/styles.xml"]);
-        stylesDom = parser.parseFromString(stylesXml, "application/xml");
-        const docDefaults = getDirectXmlChild(stylesDom.documentElement, "docDefaults");
-        if (docDefaults) {
-          const pPrDefault = getDirectXmlChild(docDefaults, "pPrDefault");
-          const rPrDefault = getDirectXmlChild(docDefaults, "rPrDefault");
-          docDefaultPPr = pPrDefault ? getDirectXmlChild(pPrDefault, "pPr") : null;
-          docDefaultRPr = rPrDefault ? getDirectXmlChild(rPrDefault, "rPr") : null;
-        }
-        const normalId = findDefaultStyleId(stylesDom, "paragraph");
-        if (normalId) {
-          const normalProps = resolveStyleChainProps(stylesDom, normalId, "paragraph");
-          defaultPPr = mergeXmlElement(normalProps.pPr, docDefaultPPr);
-          defaultRPr = mergeXmlElement(normalProps.rPr, docDefaultRPr);
-        } else {
-          defaultPPr = docDefaultPPr ? docDefaultPPr.cloneNode(true) : null;
-          defaultRPr = docDefaultRPr ? docDefaultRPr.cloneNode(true) : null;
-        }
-      }
-
-      let firstPPr = null;
-      let firstRunRPr = null;
-      for (let i = 0; i < body.childNodes.length; i++) {
-        const child = body.childNodes[i];
-        if (child.nodeType !== 1 || child.localName !== "p") continue;
-        if (getParagraphPlainText(child).trim() === "") continue;
-
-        const rawPPr = getDirectXmlChild(child, "pPr");
-        const pPrRPr = rawPPr ? getDirectXmlChild(rawPPr, "rPr") : null;
-        let runRPr = null;
-
-        // 실제 글자가 들어 있는 첫 런의 rPr과 rStyle을 우선 사용
-        for (let j = 0; j < child.childNodes.length; j++) {
-          const r = child.childNodes[j];
-          if (r.nodeType !== 1 || r.localName !== "r") continue;
-          const hasText = Array.from(r.getElementsByTagName("*")).some(
-            (n) => n.localName === "t" && (n.textContent || "").trim() !== ""
-          );
-          if (!hasText) continue;
-
-          const cand = getDirectXmlChild(r, "rPr");
-          const rStyleEl = cand ? getDirectXmlChild(cand, "rStyle") : null;
-          const rStyleId = rStyleEl ? (rStyleEl.getAttribute("w:val") || rStyleEl.getAttribute("val")) : "";
-          const charProps = resolveStyleChainProps(stylesDom, rStyleId, "character");
-          runRPr = mergeXmlElement(cand, charProps.rPr);
-          break;
-        }
-
-        const pStyleEl = rawPPr ? getDirectXmlChild(rawPPr, "pStyle") : null;
-        const pStyleId = pStyleEl ? (pStyleEl.getAttribute("w:val") || pStyleEl.getAttribute("val")) : "";
-        const paraStyleProps = resolveStyleChainProps(stylesDom, pStyleId, "paragraph");
-
-        firstPPr = mergeXmlElement(rawPPr, paraStyleProps.pPr);
-        firstRunRPr = mergeXmlElement(runRPr, mergeXmlElement(paraStyleProps.rPr, pPrRPr));
-        break;
-      }
-
-      const basePPr = mergeXmlElement(firstPPr, defaultPPr);
-      if (basePPr) {
-        const innerRPr = getDirectXmlChild(basePPr, "rPr");
-        if (innerRPr) basePPr.removeChild(innerRPr);
-        // pStyle은 styles.xml의 다른 스타일 서식을 끌고 오므로 제거해 추출한 문단 서식만 적용
-        const pStyle = getDirectXmlChild(basePPr, "pStyle");
-        if (pStyle) basePPr.removeChild(pStyle);
-      }
-      const baseRPr = mergeXmlElement(firstRunRPr, defaultRPr);
-      if (baseRPr) {
-        const rStyle = getDirectXmlChild(baseRPr, "rStyle");
-        if (rStyle) baseRPr.removeChild(rStyle);
-        syncRunSizeAndBold(baseRPr);
-      }
-
-      // 기준 문서 각 문단에서 줄 역할(라인 헤더 / 오더 제목 / 세부 줄)별 서식을 추가 추출
-      const roleFormats = {
-        lineHeader: null,
-        orderTitle: null,
-        detailLine: null
-      };
-
-      for (let i = 0; i < body.childNodes.length; i++) {
-        const child = body.childNodes[i];
-        if (child.nodeType !== 1 || child.localName !== "p") continue;
-        const rawText = getParagraphPlainText(child);
-        const trimmed = rawText.trim();
-        if (!trimmed) continue;
-
-        let role = "";
-        if (/^J\d+\s*\(/.test(trimmed)) role = "lineHeader";
-        else if (/^\d+\.\s+/.test(trimmed)) role = "orderTitle";
-        else if (trimmed.startsWith(":")) role = "detailLine";
-        if (!role || roleFormats[role]) continue;
-
-        const rawPPr = getDirectXmlChild(child, "pPr");
-        const pPrRPr = rawPPr ? getDirectXmlChild(rawPPr, "rPr") : null;
-        let runRPr = null;
-
-        // 실제 글자가 들어 있는 첫 런의 서식과 스타일을 추출
-        for (let j = 0; j < child.childNodes.length; j++) {
-          const r = child.childNodes[j];
-          if (r.nodeType !== 1 || r.localName !== "r") continue;
-          const hasText = Array.from(r.getElementsByTagName("*")).some(
-            (n) => n.localName === "t" && (n.textContent || "").trim() !== ""
-          );
-          if (!hasText) continue;
-
-          const cand = getDirectXmlChild(r, "rPr");
-          const rStyleEl = cand ? getDirectXmlChild(cand, "rStyle") : null;
-          const rStyleId = rStyleEl ? (rStyleEl.getAttribute("w:val") || rStyleEl.getAttribute("val")) : "";
-          const charProps = resolveStyleChainProps(stylesDom, rStyleId, "character");
-          runRPr = mergeXmlElement(cand, charProps.rPr);
-          break;
-        }
-
-        const pStyleEl = rawPPr ? getDirectXmlChild(rawPPr, "pStyle") : null;
-        const pStyleId = pStyleEl ? (pStyleEl.getAttribute("w:val") || pStyleEl.getAttribute("val")) : "";
-        const paraStyleProps = resolveStyleChainProps(stylesDom, pStyleId, "paragraph");
-
-        const mergedPPr = mergeXmlElement(mergeXmlElement(rawPPr, paraStyleProps.pPr), defaultPPr);
-        if (mergedPPr) {
-          const innerRPr = getDirectXmlChild(mergedPPr, "rPr");
-          if (innerRPr) mergedPPr.removeChild(innerRPr);
-          const pStyle = getDirectXmlChild(mergedPPr, "pStyle");
-          if (pStyle) mergedPPr.removeChild(pStyle);
-        }
-
-        const mergedRPr = mergeXmlElement(
-          mergeXmlElement(runRPr, mergeXmlElement(paraStyleProps.rPr, pPrRPr)),
-          defaultRPr
-        );
-        if (mergedRPr) {
-          const rStyle = getDirectXmlChild(mergedRPr, "rStyle");
-          if (rStyle) mergedRPr.removeChild(rStyle);
-          syncRunSizeAndBold(mergedRPr);
-        }
-
-        roleFormats[role] = {
-          pPr: mergedPPr,
-          rPr: mergedRPr
-        };
-
-        if (roleFormats.lineHeader && roleFormats.orderTitle && roleFormats.detailLine) {
-          break;
-        }
-      }
-
-      return { docDom, body, basePPr, baseRPr, roleFormats };
-    }
-
-    function normalizeCssColorToHex(colorStr) {
-      const raw = String(colorStr || "").trim().toLowerCase();
-      if (!raw || raw === "transparent" || raw === "inherit") return "";
-      if (/^#[0-9a-f]{6}$/.test(raw)) return raw.slice(1).toUpperCase();
-      if (/^#[0-9a-f]{3}$/.test(raw)) {
-        return (raw[1] + raw[1] + raw[2] + raw[2] + raw[3] + raw[3]).toUpperCase();
-      }
-      const rgb = raw.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$/);
-      if (!rgb) return "";
-      if (rgb[4] !== undefined && Number(rgb[4]) === 0) return "";
-      return [rgb[1], rgb[2], rgb[3]]
-        .map((n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, "0"))
-        .join("")
-        .toUpperCase();
-    }
-
-    function mapHighlightHexToWordName(hex) {
-      if (!hex) return "";
-      if (hex === "FEF08A" || hex === "FFFF00") return "yellow";
-      if (hex === "BBF7D0" || hex === "00FF00") return "green";
-      if (hex === "BAE6FD" || hex === "00FFFF") return "cyan";
-      if (hex === "FBCFE8" || hex === "FF00FF") return "magenta";
-      if (hex === "FECACA" || hex === "FF0000") return "red";
-      return "yellow";
-    }
-
-    function isManualHighlightColor(bgColor) {
-      const hex = normalizeCssColorToHex(bgColor);
-      return Boolean(hex && hex !== "FFFFFF" && hex !== "F8FAFC" && hex !== "0F172A" && hex !== "111827");
-    }
-
-    function isManualTextColor(colorStr) {
-      const hex = normalizeCssColorToHex(colorStr);
-      return Boolean(hex && !["111827", "1E293B", "E5E7EB", "000000"].includes(hex));
-    }
-
-    function collectNoticeParagraphSpecs(previewEl) {
-      const paragraphs = [];
-
-      function walkInline(node, style, outRuns) {
-        if (node.nodeType === 3) {
-          const text = (node.nodeValue || "").replace(/\u00a0/g, " ");
-          if (text) outRuns.push({ text, ...style });
-          return;
-        }
-        if (node.nodeType !== 1) return;
-        const tag = node.tagName.toUpperCase();
-        if (tag === "BR") {
-          outRuns.push({ breakLine: true });
-          return;
-        }
-
-        const nextStyle = { ...style };
-        if (tag === "B" || tag === "STRONG") nextStyle.bold = true;
-        if (tag === "U") nextStyle.underline = true;
-
-        const fw = (node.style?.fontWeight || "").toLowerCase();
-        if (fw === "bold" || fw === "700") {
-          nextStyle.bold = true;
-        }
-        const td = `${node.style?.textDecoration || ""} ${node.style?.textDecorationLine || ""}`.toLowerCase();
-        if (td.includes("underline")) {
-          nextStyle.underline = true;
-        }
-
-        const colorAttr = tag === "FONT" ? node.getAttribute("color") : "";
-        const inlineColor = node.style?.color || colorAttr;
-        if (isManualTextColor(inlineColor)) {
-          nextStyle.colorHex = normalizeCssColorToHex(inlineColor);
-        }
-
-        const inlineBg = node.style?.backgroundColor || "";
-        if (isManualHighlightColor(inlineBg)) {
-          nextStyle.highlight = mapHighlightHexToWordName(normalizeCssColorToHex(inlineBg));
-        }
-
-        for (let i = 0; i < node.childNodes.length; i++) {
-          walkInline(node.childNodes[i], nextStyle, outRuns);
-        }
-      }
-
-      const blockNodes = Array.from(previewEl.childNodes);
-      blockNodes.forEach((node) => {
-        if (node.nodeType === 3) {
-          const txt = (node.nodeValue || "").replace(/\u00a0/g, " ").trim();
-          if (txt) paragraphs.push({ role: "body", runs: [{ text: txt }] });
-          return;
-        }
-        if (node.nodeType !== 1) return;
-
-        let indentSpaces = "";
-        let role = "body";
-        if (node.classList.contains("notice-line-header")) {
-          role = "lineHeader";
-        } else if (node.classList.contains("notice-order-title")) {
-          role = "orderTitle";
-          indentSpaces = "    ";
-        } else if (node.classList.contains("notice-detail-line")) {
-          role = "detailLine";
-          indentSpaces = "        ";
-        }
-
-        const rawRuns = [];
-        walkInline(node, {}, rawRuns);
-
-        const splitLines = [[]];
-        rawRuns.forEach((item) => {
-          if (item.breakLine) {
-            splitLines.push([]);
-          } else {
-            splitLines[splitLines.length - 1].push(item);
-          }
-        });
-
-        splitLines.forEach((lineRuns) => {
-          const joined = lineRuns.map((r) => r.text).join("").trim();
-          if (!joined) {
-            paragraphs.push({ role: "body", runs: [] });
-            return;
-          }
-          if (role === "body") {
-            if (/^J\d+\s*\(/.test(joined)) role = "lineHeader";
-            else if (/^\d+\.\s+/.test(joined)) role = "orderTitle";
-            else if (joined.startsWith(":")) role = "detailLine";
-          }
-          const finalRuns = indentSpaces
-            ? [{ text: indentSpaces, isIndent: true }, ...lineRuns]
-            : lineRuns;
-          paragraphs.push({ role, runs: finalRuns });
-        });
-      });
-
-      return paragraphs;
-    }
-
-    function setOrReplaceWordProp(parent, ns, tagName, attrs = {}) {
-      let el = getDirectXmlChild(parent, tagName);
-      if (!el) {
-        el = parent.ownerDocument.createElementNS(ns, `w:${tagName}`);
-        parent.appendChild(el);
-      }
-      Object.entries(attrs).forEach(([k, v]) => {
-        el.setAttributeNS(ns, `w:${k}`, v);
-      });
-      return el;
-    }
-
-    function buildWordParagraphNode(docDom, runs, basePPr, baseRPr, role = "body") {
-      const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-      const XML_NS = "http://www.w3.org/XML/1998/namespace";
-      const p = docDom.createElementNS(W_NS, "w:p");
-
-      if (basePPr) {
-        p.appendChild(docDom.importNode(basePPr, true));
-      }
-
-      runs.forEach((runSpec) => {
-        if (!runSpec.text) return;
-        const r = docDom.createElementNS(W_NS, "w:r");
-        const rPr = baseRPr
-          ? docDom.importNode(baseRPr, true)
-          : docDom.createElementNS(W_NS, "w:rPr");
-
-        // 기준 파일에 줄 역할별 서식이 없을 때만 기본 강조(라인 헤더 12pt 굵게, 오더 제목 굵게) 보정
-        if (!runSpec.isIndent) {
-          if (role === "lineHeader") {
-            if (!getDirectXmlChild(rPr, "b")) {
-              setOrReplaceWordProp(rPr, W_NS, "b", { val: "1" });
-              setOrReplaceWordProp(rPr, W_NS, "bCs", { val: "1" });
-            }
-            if (!getDirectXmlChild(rPr, "sz")) {
-              setOrReplaceWordProp(rPr, W_NS, "sz", { val: "24" });
-              setOrReplaceWordProp(rPr, W_NS, "szCs", { val: "24" });
-            }
-          } else if (role === "orderTitle" && !getDirectXmlChild(rPr, "b")) {
-            setOrReplaceWordProp(rPr, W_NS, "b", { val: "1" });
-            setOrReplaceWordProp(rPr, W_NS, "bCs", { val: "1" });
-          }
-        }
-
-        if (runSpec.isIndent) {
-          // 들여쓰기 공백에는 밑줄/형광펜이 따라붙지 않게 정리
-          const uEl = getDirectXmlChild(rPr, "u");
-          if (uEl) rPr.removeChild(uEl);
-          const hlEl = getDirectXmlChild(rPr, "highlight");
-          if (hlEl) rPr.removeChild(hlEl);
-        } else {
-          if (runSpec.bold) {
-            setOrReplaceWordProp(rPr, W_NS, "b", { val: "1" });
-            setOrReplaceWordProp(rPr, W_NS, "bCs", { val: "1" });
-          }
-          if (runSpec.underline) {
-            setOrReplaceWordProp(rPr, W_NS, "u", { val: "single" });
-          }
-          if (runSpec.colorHex) {
-            setOrReplaceWordProp(rPr, W_NS, "color", { val: runSpec.colorHex });
-          }
-          if (runSpec.highlight) {
-            setOrReplaceWordProp(rPr, W_NS, "highlight", { val: runSpec.highlight });
-          }
-        }
-
-        // rPr 자식 순서를 Word 스키마(rFonts -> b -> bCs -> color -> sz -> szCs -> highlight -> u)에 맞춤
-        const order = ["rFonts", "b", "bCs", "i", "iCs", "color", "sz", "szCs", "highlight", "u"];
-        order.forEach((name) => {
-          const el = getDirectXmlChild(rPr, name);
-          if (el) rPr.appendChild(el);
-        });
-
-        if (rPr.childNodes.length > 0) {
-          r.appendChild(rPr);
-        }
-
-        const t = docDom.createElementNS(W_NS, "w:t");
-        t.setAttributeNS(XML_NS, "xml:space", "preserve");
-        t.textContent = runSpec.text;
-        r.appendChild(t);
-        p.appendChild(r);
-      });
-
-      return p;
-    }
-
-    // 기준 워드 서식을 복제해 공지문 .docx 파일 생성 및 다운로드
-    async function exportNoticeDocx() {
-      const previewEl = document.getElementById("finalNoticeOutput");
-      if (!previewEl || !previewEl.innerText.trim()) {
-        await showCustomAlert("워드 내보내기", "내보낼 공지문 내용이 없습니다.");
-        return;
-      }
-
-      const saved = loadStoredDocxTemplate();
-      if (!saved) {
-        await showCustomAlert("기준 워드 필요", "저장된 기준 워드(.docx) 파일이 없습니다.\n먼저 '기준 워드' 버튼으로 양식 파일을 첨부해 주세요.");
-        return;
-      }
-
-      const btn = document.getElementById("exportDocxBtn");
-      if (btn) btn.disabled = true;
-      showToast("워드 문서를 생성하는 중입니다...");
-
-      try {
-        const entries = await unzipDocxEntries(base64ToBytes(saved.base64));
-        const { docDom, body, basePPr, baseRPr, roleFormats } = extractReferenceDocxFormat(entries);
-        const sectPr = getDirectXmlChild(body, "sectPr");
-
-        while (body.firstChild) {
-          body.removeChild(body.firstChild);
-        }
-
-        const paragraphs = collectNoticeParagraphSpecs(previewEl);
-        paragraphs.forEach((para) => {
-          const roleFmt = (para.role && roleFormats && roleFormats[para.role]) || null;
-          const pPr = roleFmt?.pPr || basePPr;
-          const rPr = roleFmt?.rPr || baseRPr;
-          body.appendChild(buildWordParagraphNode(docDom, para.runs, pPr, rPr, para.role));
-        });
-
-        if (sectPr) {
-          body.appendChild(sectPr);
-        }
-
-        const serialized = new XMLSerializer().serializeToString(docDom);
-        entries["word/document.xml"] = new TextEncoder().encode(serialized);
-
-        const blob = zipDocxEntries(entries);
-        const dateStr = state.noticeDate || getTodayLocalDateStr();
-        const fileName = `생산오더_공지문_${dateStr}.docx`;
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        a.rel = "noopener";
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
-        document.body.removeChild(a);
-
-        // 미리보기 프레임(iframe) 정책으로 download 속성이 막히는 경우 새 탭 폴백 제공
-        if (window.self !== window.top) {
-          setTimeout(() => {
-            try {
-              window.open(url, "_blank", "noopener");
-            } catch (e) {}
-          }, 250);
-        }
-
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
-        showToast(`${fileName} 내려받기를 시작했습니다.`);
-      } catch (err) {
-        await showCustomAlert("워드 내보내기 오류", "워드 문서를 만드는 중 오류가 발생했습니다.\n" + (err?.message || err));
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
     /* 초기 실행 */
     (function init() {
       applyTheme();
-      applySidebarState();
       initBentoGridInteractions();
+      renderExtraRemarkInputs([""]);
       renderAll();
       updateMasterPreview();
       const initialLine = document.getElementById("orderLine").value;
       document.getElementById("orderSeq").value = getNextSeqForLine(initialLine);
+      document.getElementById("mixingType").value = getDefaultMixingValue();
       if (state.materials.length > 0) {
         document.getElementById("bomCode").value = state.materials[0].bom || "";
       }
       updateLivePreview();
-      renderDocxTemplateStatus();
     })();
   </script>
 </body>
