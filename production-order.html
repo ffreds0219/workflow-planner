@@ -268,7 +268,9 @@
 
     .topbar {
       background: var(--card-bg);
-      border-bottom: 1px solid var(--border-color);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      margin: 12px 18px 0;
       padding: 10px 18px;
       display: flex;
       flex-wrap: wrap;
@@ -1053,12 +1055,24 @@
         </div>
 
         <div class="bento-grid" data-layout-key="order">
-          <!-- 블록 1: 신규/순서 오더 등록 -->
+          <!-- 블록 1: J1~J3 라인별 공지 헤더 제목 입력 -->
+          <div class="bento-tile bento-col-12" data-tile-id="tile-headers" draggable="true">
+            <div class="card-head">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
+                <div class="card-title" id="lineHeadersCardTitle">1. J1 ~ J3 라인별 공지 항목 입력</div>
+              </div>
+              <div class="tile-controls" data-tile-controls="tile-headers"></div>
+            </div>
+            <div id="lineInputsContainer" class="line-headers-grid"></div>
+          </div>
+
+          <!-- 블록 2: 신규/순서 오더 등록 -->
           <div class="bento-tile bento-col-7" data-tile-id="tile-form" draggable="true">
             <div class="card-head">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
-                <div class="card-title">1. 신규/순서 오더 등록 및 MES 비고 자동 생성</div>
+                <div class="card-title">2. 신규/순서 오더 등록 및 MES 비고 자동 생성</div>
               </div>
               <div class="sub-nav-group" id="orderLineSubNav">
                 <button class="sub-nav-btn active" data-line-filter="ALL" onclick="selectOrderLineFilter('ALL')">
@@ -1189,8 +1203,8 @@
             </div>
           </div>
 
-          <!-- 블록 2(우측 전체 높이 병합): 실시간 송부 공지문 미리보기 -->
-          <div class="bento-tile bento-col-5" data-tile-id="tile-preview" draggable="true" style="grid-row: span 3;">
+          <!-- 블록 3(우측 높이 병합): 실시간 송부 공지문 미리보기 -->
+          <div class="bento-tile bento-col-5" data-tile-id="tile-preview" draggable="true" style="grid-row: span 2;">
             <div class="card-head">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
@@ -1242,24 +1256,12 @@
             <div id="finalNoticeOutput" class="notice-preview-area" contenteditable="true" oninput="onNoticeManualInput()"></div>
           </div>
 
-          <!-- 블록 3: J1~J3 라인별 공지 헤더 제목 입력 -->
-          <div class="bento-tile bento-col-7" data-tile-id="tile-headers" draggable="true">
-            <div class="card-head">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
-                <div class="card-title" id="lineHeadersCardTitle">3. J1 ~ J3 라인별 공지 항목 입력</div>
-              </div>
-              <div class="tile-controls" data-tile-controls="tile-headers"></div>
-            </div>
-            <div id="lineInputsContainer" class="line-headers-grid"></div>
-          </div>
-
           <!-- 블록 4: 등록 오더 목록 -->
           <div class="bento-tile bento-col-7" data-tile-id="tile-list" draggable="true">
             <div class="card-head">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span class="tile-drag-handle" title="드래그하여 위치 이동">⋮⋮</span>
-                <div class="card-title" id="orderListCardTitle">2. 등록 오더 목록 (전체 라인 · 순서별 정렬)</div>
+                <div class="card-title" id="orderListCardTitle">3. 등록 오더 목록 (전체 라인 · 순서별 정렬)</div>
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <div class="tile-controls" data-tile-controls="tile-list"></div>
@@ -1532,11 +1534,11 @@
 
     const DEFAULT_BENTO_LAYOUTS = {
       order: {
-        order: ["tile-form", "tile-preview", "tile-headers", "tile-list"],
+        order: ["tile-headers", "tile-form", "tile-preview", "tile-list"],
         tiles: {
+          "tile-headers": { cols: 12, minHeight: 0, rowSpan: 1 },
           "tile-form": { cols: 7, minHeight: 0, rowSpan: 1 },
-          "tile-preview": { cols: 5, minHeight: 0, rowSpan: 3 },
-          "tile-headers": { cols: 7, minHeight: 0, rowSpan: 1 },
+          "tile-preview": { cols: 5, minHeight: 0, rowSpan: 2 },
           "tile-list": { cols: 7, minHeight: 0, rowSpan: 1 }
         }
       },
@@ -3333,13 +3335,13 @@
       const headersTitleEl = document.getElementById("lineHeadersCardTitle");
 
       if (selectedLineFilter === "ALL") {
-        listTitleEl.textContent = "2. 등록 오더 목록 (전체 라인 · 순서별 정렬)";
+        listTitleEl.textContent = "3. 등록 오더 목록 (전체 라인 · 순서별 정렬)";
         clearBtnEl.textContent = "전체 삭제";
-        headersTitleEl.textContent = "3. J1 ~ J3 라인별 공지 항목 입력";
+        headersTitleEl.textContent = "1. J1 ~ J3 라인별 공지 항목 입력";
       } else {
-        listTitleEl.textContent = `2. ${selectedLineFilter} 라인 등록 오더 목록 (순서별 정렬)`;
+        listTitleEl.textContent = `3. ${selectedLineFilter} 라인 등록 오더 목록 (순서별 정렬)`;
         clearBtnEl.textContent = `${selectedLineFilter} 전체 삭제`;
-        headersTitleEl.textContent = `3. ${selectedLineFilter} 라인 공지 헤더 제목 입력`;
+        headersTitleEl.textContent = `1. ${selectedLineFilter} 라인 공지 헤더 제목 입력`;
       }
     }
 
