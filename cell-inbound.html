@@ -3550,6 +3550,18 @@
 
   window.CellPalletCalculator = CellPalletCalculator;
 
+  window.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'qworkflow-theme' && CellPalletCalculator.root) {
+      const wantDark = event.data.theme === 'dark';
+      CellPalletCalculator.root.classList.toggle('cp-dark', wantDark);
+      document.body.style.backgroundColor = wantDark ? '#070b14' : '#f1f5f9';
+      if (CellPalletCalculator.dom && CellPalletCalculator.dom.btnToggleTheme) {
+        CellPalletCalculator.dom.btnToggleTheme.textContent = wantDark ? '☀️ 라이트모드' : '🌙 다크모드';
+      }
+      CellPalletCalculator.saveToAutoSave();
+    }
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => CellPalletCalculator.init('#cellPalletModuleRoot'));
   } else {

@@ -1896,6 +1896,14 @@
       if (labelEl) labelEl.textContent = isDark ? "라이트 모드" : "다크 모드";
     }
 
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "qworkflow-theme") {
+        state.theme = event.data.theme === "dark" ? "dark" : "light";
+        applyTheme();
+        saveState();
+      }
+    });
+
     /* 상단 브랜드 문구 표시 */
     function renderBrandHeader() {
       const titleEl = document.getElementById("brandTitleDisplay");
