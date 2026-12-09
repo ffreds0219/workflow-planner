@@ -948,6 +948,124 @@
       border-color: #38bdf8;
       background: #111c30;
     }
+
+    /* 피벗 3단 입력 그리드 하단 정렬 & 그룹 관리 테이블 */
+    .cell-pallet-module .cp-inline-config-3 {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 0.9fr;
+      gap: 8px;
+      align-items: end;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 640px) {
+      .cell-pallet-module .cp-inline-config-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .cell-pallet-module.cp-dark .cp-inline-config-3 {
+      background-color: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+    .cell-pallet-module .cp-inline-config-3 .cp-field {
+      justify-content: flex-end;
+    }
+    .cell-pallet-module .cp-inline-config-3 .cp-field label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cell-pallet-module .cp-group-table-wrap {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+    .cell-pallet-module.cp-dark .cp-group-table-wrap {
+      border-color: #26334d;
+      background: #0d1525;
+    }
+    .cell-pallet-module .cp-group-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .cell-pallet-module .cp-group-table th,
+    .cell-pallet-module .cp-group-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .cell-pallet-module.cp-dark .cp-group-table th,
+    .cell-pallet-module.cp-dark .cp-group-table td {
+      border-bottom-color: #1e293b;
+    }
+    .cell-pallet-module .cp-group-table th {
+      background: #f1f5f9;
+      font-weight: 800;
+      color: #334155;
+    }
+    .cell-pallet-module.cp-dark .cp-group-table th {
+      background: #182338;
+      color: #cbd5e1;
+    }
+    .cell-pallet-module .cp-group-input {
+      height: 26px;
+      padding: 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      background: #ffffff;
+      color: #0f172a;
+      text-align: center;
+    }
+    .cell-pallet-module.cp-dark .cp-group-input {
+      background: #131c2e;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    .cell-pallet-module .cp-group-detail-row td {
+      background: #f8fafc;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .cell-pallet-module.cp-dark .cp-group-detail-row td {
+      background: #0b111e;
+    }
+    .cell-pallet-module .cp-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    .cell-pallet-module .cp-mini-table th,
+    .cell-pallet-module .cp-mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .cell-pallet-module.cp-dark .cp-mini-table th,
+    .cell-pallet-module.cp-dark .cp-mini-table td {
+      border-color: #26334d;
+    }
+    .cell-pallet-module .cp-tab-count {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.12);
+    }
+    .cell-pallet-module.cp-dark .cp-input-tab.cp-active .cp-tab-count {
+      background: #081226;
+      color: #38bdf8;
+    }
+
   </style>
 
   <!-- 1. 상단 헤더 -->
@@ -1033,28 +1151,33 @@
         </div>
       </div>
 
-      <!-- 가상 배치 생성 기준 입력칸 -->
-      <div class="cp-inline-config">
+      <!-- 가상 배치 생성 기준 입력칸 (3열 수평 정렬) -->
+      <div class="cp-inline-config-3">
         <div class="cp-field">
-          <label for="cpVirtualDate">추가할 가상 배치 날짜 (MMDD / YYYY-MM-DD)</label>
-          <input type="text" id="cpVirtualDate" value="1204" maxlength="10" placeholder="예: 1204 또는 2026-12-04" class="cp-input cp-text-center cp-font-mono cp-font-bold" style="color:#b45309; height:30px;" />
+          <label for="cpVirtualBlNo">추가할 B/L No (자동인식)</label>
+          <input type="text" id="cpVirtualBlNo" value="" placeholder="피벗 상단 자동인식 또는 직접입력" class="cp-input cp-text-center cp-font-mono cp-font-bold cp-text-blue" style="height:30px;" />
         </div>
         <div class="cp-field">
-          <label for="cpVirtualLocation">추가할 가상 셀 위치 (Storage location)</label>
+          <label for="cpVirtualDate">가상 배치 날짜 (MMDD)</label>
+          <input type="text" id="cpVirtualDate" value="1208" maxlength="10" placeholder="예: 1208" class="cp-input cp-text-center cp-font-mono cp-font-bold" style="color:#b45309; height:30px;" />
+        </div>
+        <div class="cp-field">
+          <label for="cpVirtualLocation">가상 셀 위치</label>
           <input type="text" id="cpVirtualLocation" value="LRN1" placeholder="예: LRN1, ORN2" class="cp-input cp-text-center cp-font-bold" style="height:30px;" />
         </div>
       </div>
 
-      <div class="cp-input-tabs">
+      <div class="cp-input-tabs" style="flex-wrap:wrap;">
         <button type="button" id="cpPivotTabPaste" class="cp-input-tab cp-active">피벗테이블 붙여넣기 (Ctrl+V)</button>
         <button type="button" id="cpPivotTabFile" class="cp-input-tab">피벗 엑셀 파일 선택 (.xlsx)</button>
+        <button type="button" id="cpPivotTabGroups" class="cp-input-tab">📋 등록 그룹 확인 · 수정 <span id="cpPivotGroupCountBadge" class="cp-tab-count">0</span></button>
       </div>
 
       <!-- 피벗 붙여넣기 (기본 활성) -->
       <div id="cpPivotPanelPaste">
-        <textarea id="cpPivotPasteTextarea" class="cp-paste-area" style="height:82px;" placeholder="엑셀 피벗테이블(행 레이블: 색상 B/D/L → 효율 25.50~26.00 → 로트별 수량)을 복사(Ctrl+C)해 붙여넣으세요."></textarea>
+        <textarea id="cpPivotPasteTextarea" class="cp-paste-area" style="height:82px;" placeholder="엑셀 피벗테이블(B/L No 및 행 레이블: 색상 B/D/L → 효율 25.50~26.00 → 로트별 수량)을 복사(Ctrl+C)해 붙여넣으세요."></textarea>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:6px;">
-          <span style="font-size:11px; color:#92400e;">※ 입력한 날짜·셀 위치 기준으로 가상 배치(<span class="cp-code-inline">1204025.8B</span>)가 부여되어 <strong>기존 목록을 유지한 채 추가</strong>됩니다.</span>
+          <span style="font-size:11px; color:#92400e;">※ B/L No 자동인식 및 가상 배치(<span class="cp-code-inline">1208025.8B</span>)가 부여되어 <strong>기존 목록을 유지한 채 추가</strong>됩니다.</span>
           <div style="display:flex; gap:6px;">
             <button type="button" id="cpBtnClearPivotPaste" class="cp-btn" style="padding:5px 10px; font-size:12px;">입력창 지우기</button>
             <button type="button" id="cpBtnApplyPivotPaste" class="cp-btn" style="padding:5px 12px; font-size:12px; background:#d97706; color:#fff; border-color:#b45309;">+ 목록에 추가</button>
@@ -1066,12 +1189,37 @@
       <div id="cpPivotPanelFile" class="cp-hidden">
         <div id="cpPivotDropZone" class="cp-dropzone" style="min-height:86px; background:#fffbeb; border-color:#fcd34d;" role="button" tabindex="0" aria-label="피벗 엑셀 파일 업로드 영역">
           <div class="cp-dropzone-main" style="color:#b45309;">클릭하여 피벗 엑셀 파일 선택 또는 드래그</div>
-          <div class="cp-dropzone-sub">피벗테이블(.xlsx, .xls, .csv)을 읽어 가상 배치번호 자동 생성</div>
+          <div class="cp-dropzone-sub">파일명 앞 4자리 날짜 · B/L No · 피벗/로트 시트 자동 인식</div>
           <input type="file" id="cpPivotFileInput" accept=".xlsx,.xls,.csv,.txt" class="cp-hidden" />
         </div>
         <div class="cp-file-status">
           <span id="cpPivotLoadedText">등록된 피벗 데이터 없음</span>
           <button type="button" id="cpBtnPivotBrowse" class="cp-btn" style="padding:4px 10px; font-size:12px;">파일 찾기</button>
+        </div>
+      </div>
+
+      <!-- 등록 그룹 확인 · 수정 패널 -->
+      <div id="cpPivotPanelGroups" class="cp-hidden">
+        <div class="cp-group-table-wrap" style="max-height:165px; overflow-y:auto;">
+          <table class="cp-group-table">
+            <thead>
+              <tr>
+                <th>B/L No</th>
+                <th>셀 위치</th>
+                <th>가상 날짜 (MMDD)</th>
+                <th>건수</th>
+                <th>총 수량 (PCS)</th>
+                <th>그룹 관리</th>
+              </tr>
+            </thead>
+            <tbody id="cpPivotGroupTbody">
+              <tr><td colspan="6" style="padding:18px; color:#64748b;">등록된 입고 예정(피벗) 그룹이 없습니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:11px; color:#92400e;">
+          <span>※ B/L No·셀 위치·날짜를 수정 후 <strong>[변경]</strong>을 누르면 그룹 전체의 가상 배치번호가 즉시 업데이트됩니다.</span>
+          <span id="cpPivotGroupSummaryText" class="cp-font-bold">총 0개 그룹 / 0건</span>
         </div>
       </div>
     </div>
@@ -1197,6 +1345,7 @@
           <option value="UNUSED">투입상태: 미투입만</option>
           <option value="USED">투입상태: 투입완료만</option>
         </select>
+        <select id="cpFilterBlNo" class="cp-select" title="B/L No 필터"><option value="ALL">B/L No: 전체</option></select>
         <select id="cpFilterStatus" class="cp-select" title="입고 구분 필터">
           <option value="ALL">구분: 전체 (완료+예정)</option>
           <option value="입고 완료">구분: 입고 완료</option>
@@ -1211,7 +1360,7 @@
         <select id="cpFilterGrade" class="cp-select" title="색상 필터">
           <option value="ALL">색상: 전체</option>
         </select>
-        <input type="text" id="cpFilterBatchSearch" class="cp-input cp-search-input" placeholder="배치 번호 검색 (예: 1204)" />
+        <input type="text" id="cpFilterBatchSearch" class="cp-input cp-search-input" placeholder="B/L 또는 배치 검색 (예: 1208)" />
         <button type="button" id="cpBtnResetFilters" class="cp-btn" style="height:32px; padding:0 12px; font-size:12px;">필터 초기화</button>
       </div>
       <div style="font-size:11.5px; color:#64748b; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1249,6 +1398,7 @@
               </label>
             </th>
             <th class="cp-sortable" data-sort-key="status">구분<span class="cp-sort-icon" id="cpSortIcon_status"></span></th>
+            <th class="cp-sortable" data-sort-key="blNo">B/L No<span class="cp-sort-icon" id="cpSortIcon_blNo"></span></th>
             <th class="cp-sortable" data-sort-key="location">셀 위치<span class="cp-sort-icon" id="cpSortIcon_location"></span></th>
             <th class="cp-sortable" data-sort-key="batch">배치<span class="cp-sort-icon" id="cpSortIcon_batch"></span></th>
             <th class="cp-sortable" data-sort-key="effNum">효율<span class="cp-sort-icon" id="cpSortIcon_effNum"></span></th>
@@ -1413,7 +1563,7 @@
         }
       }
 
-      // 첫 번째 워크시트 탐색
+      // 모든 워크시트 탐색 (피벗 시트 및 원본 시트 모두 지원)
       const sheetKeys = Object.keys(entries)
         .filter(k => /xl\/worksheets\/sheet\d+\.xml$/i.test(k))
         .sort((a, b) => {
@@ -1424,42 +1574,82 @@
 
       if (sheetKeys.length === 0) return [];
 
-      const sheetXml = decoder.decode(entries[sheetKeys[0]]);
-      const sheetDoc = new DOMParser().parseFromString(sheetXml, 'application/xml');
-      const rowNodes = sheetDoc.getElementsByTagName('row');
-      const matrix = [];
+      const parseSheetXmlToMatrix = (xmlStr) => {
+        const sheetDoc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+        const rowNodes = sheetDoc.getElementsByTagName('row');
+        const matrix = [];
 
-      for (let r = 0; r < rowNodes.length; r++) {
-        const cellNodes = rowNodes[r].getElementsByTagName('c');
-        const rowArr = [];
-        for (let c = 0; c < cellNodes.length; c++) {
-          const cell = cellNodes[c];
-          const ref = cell.getAttribute('r') || '';
-          const colMatch = ref.match(/^([A-Z]+)/i);
-          const colIdx = colMatch ? this.colLettersToIndex(colMatch[1]) : c;
-          const type = cell.getAttribute('t') || '';
+        for (let r = 0; r < rowNodes.length; r++) {
+          const cellNodes = rowNodes[r].getElementsByTagName('c');
+          const rowArr = [];
+          for (let c = 0; c < cellNodes.length; c++) {
+            const cell = cellNodes[c];
+            const ref = cell.getAttribute('r') || '';
+            const colMatch = ref.match(/^([A-Z]+)/i);
+            const colIdx = colMatch ? this.colLettersToIndex(colMatch[1]) : c;
+            const type = cell.getAttribute('t') || '';
 
-          let val = '';
-          if (type === 's') {
-            const vNode = cell.getElementsByTagName('v')[0];
-            const idx = vNode ? parseInt(vNode.textContent, 10) : -1;
-            val = idx >= 0 && sharedStrings[idx] !== undefined ? sharedStrings[idx] : '';
-          } else if (type === 'inlineStr') {
-            const tNodes = cell.getElementsByTagName('t');
-            for (let k = 0; k < tNodes.length; k++) val += tNodes[k].textContent || '';
-          } else {
-            const vNode = cell.getElementsByTagName('v')[0];
-            val = vNode ? (vNode.textContent || '') : '';
+            let val = '';
+            if (type === 's') {
+              const vNode = cell.getElementsByTagName('v')[0];
+              const idx = vNode ? parseInt(vNode.textContent, 10) : -1;
+              val = idx >= 0 && sharedStrings[idx] !== undefined ? sharedStrings[idx] : '';
+            } else if (type === 'inlineStr') {
+              const tNodes = cell.getElementsByTagName('t');
+              for (let k = 0; k < tNodes.length; k++) val += tNodes[k].textContent || '';
+            } else {
+              const vNode = cell.getElementsByTagName('v')[0];
+              val = vNode ? (vNode.textContent || '') : '';
+            }
+            rowArr[colIdx] = String(val).trim();
           }
-          rowArr[colIdx] = String(val).trim();
+          for (let i = 0; i < rowArr.length; i++) {
+            if (rowArr[i] === undefined) rowArr[i] = '';
+          }
+          if (rowArr.some(v => v !== '')) matrix.push(rowArr);
         }
-        for (let i = 0; i < rowArr.length; i++) {
-          if (rowArr[i] === undefined) rowArr[i] = '';
+        return matrix;
+      };
+
+      // 각 시트를 순회하여 SAP 재고표 또는 피벗테이블이 있는 시트를 우선 반환
+      let detectedBlNo = '';
+      for (let s = 0; s < sheetKeys.length; s++) {
+        const sXml = decoder.decode(entries[sheetKeys[s]]);
+        const mat = parseSheetXmlToMatrix(sXml);
+        const blInMat = this.extractBlNoFromMatrix(mat);
+        if (blInMat && !detectedBlNo) detectedBlNo = blInMat;
+        const objs = this.matrixToObjects(mat, detectedBlNo);
+        if (objs && objs.length > 0) {
+          return objs;
         }
-        if (rowArr.some(v => v !== '')) matrix.push(rowArr);
       }
 
-      return this.matrixToObjects(matrix);
+      return [];
+    },
+
+    extractBlNoFromMatrix(matrix) {
+      if (!matrix) return '';
+      for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+        const row = matrix[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          const cell = String(row[c] || '').trim();
+          if (!cell) continue;
+          // 같은 셀 안에 "B/L No : HWSHAJT2612017" 형태가 있는 경우
+          const inlineMatch = cell.match(/b\/?l\s*(?:no\.?|번호)?\s*[:：\-]?\s*([A-Z0-9\-_]{5,})/i);
+          if (inlineMatch && inlineMatch[1] && !/^no$/i.test(inlineMatch[1])) {
+            return inlineMatch[1].toUpperCase();
+          }
+          // 라벨 셀("B/L No") 우측 인접 셀에 값이 있는 경우
+          const norm = cell.replace(/[\s.:：]/g, '').toLowerCase();
+          if (norm === 'blno' || norm === 'bl' || norm === 'bl번호') {
+            for (let k = c + 1; k < row.length; k++) {
+              const nextVal = String(row[k] || '').trim();
+              if (nextVal) return nextVal.toUpperCase();
+            }
+          }
+        }
+      }
+      return '';
     },
 
     async extractZipEntries(uint8) {
@@ -1517,7 +1707,8 @@
       return entries;
     },
 
-    matrixToObjects(matrix) {
+    matrixToObjects(matrix, inheritedBlNo = '') {
+      const foundBlNo = this.extractBlNoFromMatrix(matrix) || inheritedBlNo || '';
       if (!matrix || matrix.length === 0) return [];
 
       // 1) 일반 재고표 헤더 탐색 (Batch + Unrestricted 또는 Quality Inspection)
@@ -1585,6 +1776,7 @@
           if (pendingEffSummary && !hasLotChildren && pendingEffSummary.qty > 0) {
             pivotObjects.push({
               _isPivot: true,
+              _pivotBlNo: foundBlNo,
               _pivotGrade: pendingEffSummary.grade,
               _pivotEffNum: pendingEffSummary.effNum,
               _pivotLot: 'SUMMARY',
@@ -1604,6 +1796,7 @@
           if (pendingEffSummary && !hasLotChildren && pendingEffSummary.qty > 0) {
             pivotObjects.push({
               _isPivot: true,
+              _pivotBlNo: foundBlNo,
               _pivotGrade: pendingEffSummary.grade,
               _pivotEffNum: pendingEffSummary.effNum,
               _pivotLot: 'SUMMARY',
@@ -1623,6 +1816,7 @@
           hasLotChildren = true;
           pivotObjects.push({
             _isPivot: true,
+              _pivotBlNo: foundBlNo,
             _pivotGrade: currentGrade,
             _pivotEffNum: currentEffNum,
             _pivotLot: label,
@@ -1634,6 +1828,7 @@
       if (pendingEffSummary && !hasLotChildren && pendingEffSummary.qty > 0) {
         pivotObjects.push({
           _isPivot: true,
+              _pivotBlNo: foundBlNo,
           _pivotGrade: pendingEffSummary.grade,
           _pivotEffNum: pendingEffSummary.effNum,
           _pivotLot: 'SUMMARY',
@@ -1712,11 +1907,12 @@
 
     exportWorkbook(detailRows, summaryGroups, filename) {
       const detailSheetData = [
-        ['NO', '투입여부', '구분', '위치', '배치', '효율', '색상', '비율', '수량', '비고'],
+        ['NO', '투입여부', '구분', 'B/L No', '위치', '배치', '효율', '색상', '비율', '수량', '비고'],
         ...detailRows.map((r, idx) => [
           idx + 1,
           r.isUsed ? '투입완료' : '',
           r.status,
+          r.blNo || '-',
           r.location,
           r.batch,
           r.efficiency,
@@ -1843,6 +2039,7 @@
       allPalletRows: [],
       displayedRows: [],
       checkedRowIds: {},
+      expandedGroupKeys: {},
       remarksByRowId: {},
       sortKey: 'DEFAULT',
       sortDir: 'ASC'
@@ -1919,7 +2116,13 @@
 
         pivotStatusBadge: q('cpPivotStatusBadge'),
         btnClearPivotData: q('cpBtnClearPivotData'),
+        virtualBlNo: q('cpVirtualBlNo'),
         virtualDate: q('cpVirtualDate'),
+        pivotGroupCountBadge: q('cpPivotGroupCountBadge'),
+        pivotTabGroups: q('cpPivotTabGroups'),
+        pivotPanelGroups: q('cpPivotPanelGroups'),
+        pivotGroupTbody: q('cpPivotGroupTbody'),
+        pivotGroupSummaryText: q('cpPivotGroupSummaryText'),
         virtualLocation: q('cpVirtualLocation'),
         pivotTabPaste: q('cpPivotTabPaste'),
         pivotTabFile: q('cpPivotTabFile'),
@@ -1955,6 +2158,7 @@
         badgeFilteredPlt: q('cpBadgeFilteredPlt'),
         badgeFilteredQty: q('cpBadgeFilteredQty'),
         filterUsed: q('cpFilterUsed'),
+        filterBlNo: q('cpFilterBlNo'),
         filterStatus: q('cpFilterStatus'),
         filterLocation: q('cpFilterLocation'),
         filterEfficiency: q('cpFilterEfficiency'),
@@ -2054,9 +2258,56 @@
         this.showToast('일반 재고(입고 완료) 데이터가 초기화되었습니다.');
       });
 
-      // [2] 피벗테이블 탭 및 붙여넣기/파일/가상배치 실시간 갱신
+      // [2] 피벗테이블 탭 및 붙여넣기/파일/그룹관리 실시간 갱신
       this.dom.pivotTabPaste.addEventListener('click', () => this.switchPivotTab('PASTE'));
       this.dom.pivotTabFile.addEventListener('click', () => this.switchPivotTab('FILE'));
+      this.dom.pivotTabGroups.addEventListener('click', () => {
+        this.switchPivotTab('GROUPS');
+        this.renderPivotGroups();
+      });
+
+      this.dom.pivotGroupTbody.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const groupKey = btn.getAttribute('data-group-key');
+        if (!groupKey) return;
+
+        if (action === 'UPDATE_GROUP') {
+          const tr = btn.closest('tr');
+          const blInput = tr.querySelector('input[data-field="blNo"]');
+          const locInput = tr.querySelector('input[data-field="location"]');
+          const dateInput = tr.querySelector('input[data-field="mmdd"]');
+          this.updatePivotGroup(
+            groupKey,
+            blInput ? blInput.value : '',
+            locInput ? locInput.value : '',
+            dateInput ? dateInput.value : ''
+          );
+        } else if (action === 'TOGGLE_DETAIL') {
+          this.state.expandedGroupKeys[groupKey] = !this.state.expandedGroupKeys[groupKey];
+          this.renderPivotGroups();
+        } else if (action === 'DELETE_GROUP') {
+          this.deletePivotGroup(groupKey);
+        } else if (action === 'DELETE_ITEM') {
+          const itemIdx = parseInt(btn.getAttribute('data-item-idx'), 10);
+          if (!isNaN(itemIdx)) this.deletePivotItem(itemIdx);
+        } else if (action === 'SAVE_ITEM') {
+          const subTr = btn.closest('tr');
+          const itemIdx = parseInt(btn.getAttribute('data-item-idx'), 10);
+          const gradeInp = subTr.querySelector('input[data-sub="grade"]');
+          const effInp = subTr.querySelector('input[data-sub="eff"]');
+          const qtyInp = subTr.querySelector('input[data-sub="qty"]');
+          if (!isNaN(itemIdx)) {
+            this.updatePivotItem(
+              itemIdx,
+              gradeInp ? gradeInp.value : '',
+              effInp ? effInp.value : '',
+              qtyInp ? qtyInp.value : ''
+            );
+          }
+        }
+      });
       this.dom.btnClearPivotPaste.addEventListener('click', () => {
         this.dom.pivotPasteTextarea.value = '';
       });
@@ -2089,6 +2340,7 @@
         this.state.pivotRecords = [];
         this.dom.pivotLoadedText.textContent = '등록된 피벗 데이터 없음';
         this.dom.pivotStatusBadge.textContent = '0건';
+        this.state.expandedGroupKeys = {};
         this.syncCombinedRecords();
         this.saveToAutoSave();
         this.showToast('피벗(입고 예정) 누적 데이터가 모두 비워졌습니다.');
@@ -2157,6 +2409,7 @@
 
       // [5] 필터, 투입완료 체크박스 및 테이블 헤더 정렬
       this.dom.filterUsed.addEventListener('change', () => this.renderDetailTable());
+      this.dom.filterBlNo.addEventListener('change', () => this.renderDetailTable());
       this.dom.filterStatus.addEventListener('change', () => this.renderDetailTable());
       this.dom.filterLocation.addEventListener('change', () => this.renderDetailTable());
       this.dom.filterEfficiency.addEventListener('change', () => this.renderDetailTable());
@@ -2164,6 +2417,7 @@
       this.dom.filterBatchSearch.addEventListener('input', () => this.renderDetailTable());
       this.dom.btnResetFilters.addEventListener('click', () => {
         this.dom.filterUsed.value = 'ALL';
+        this.dom.filterBlNo.value = 'ALL';
         this.dom.filterStatus.value = 'ALL';
         this.dom.filterLocation.value = 'ALL';
         this.dom.filterEfficiency.value = 'ALL';
@@ -2306,10 +2560,14 @@
 
     switchPivotTab(mode) {
       const isPaste = mode === 'PASTE';
+      const isFile = mode === 'FILE';
+      const isGroups = mode === 'GROUPS';
       this.dom.pivotTabPaste.classList.toggle('cp-active', isPaste);
-      this.dom.pivotTabFile.classList.toggle('cp-active', !isPaste);
+      this.dom.pivotTabFile.classList.toggle('cp-active', isFile);
+      this.dom.pivotTabGroups.classList.toggle('cp-active', isGroups);
       this.dom.pivotPanelPaste.classList.toggle('cp-hidden', !isPaste);
-      this.dom.pivotPanelFile.classList.toggle('cp-hidden', isPaste);
+      this.dom.pivotPanelFile.classList.toggle('cp-hidden', !isFile);
+      this.dom.pivotPanelGroups.classList.toggle('cp-hidden', !isGroups);
     },
 
     async handleSapFile(file) {
@@ -2323,8 +2581,19 @@
 
     async handlePivotFile(file) {
       try {
+        // 첨부파일명 앞 4자리 숫자(MMDD) 자동 추출 및 입력칸 반영
+        const fileName = String(file.name || '').trim();
+        const datePrefixMatch = fileName.match(/^(\d{4})/);
+        if (datePrefixMatch && this.dom.virtualDate) {
+          this.dom.virtualDate.value = datePrefixMatch[1];
+        }
+
+        // 파일명 내 B/L 번호 후보(영문+숫자 8자 이상) 추출
+        const blInFileMatch = fileName.match(/([A-Z]{2,}[0-9]{4,}[A-Z0-9]*)/i);
+        const fileBlHint = blInFileMatch ? blInFileMatch[1].toUpperCase() : '';
+
         const rows = await OfflineSheetReader.readFile(file);
-        this.loadPivotRecords(rows, file.name);
+        this.loadPivotRecords(rows, fileName, fileBlHint);
       } catch (err) {
         this.showToast('피벗 파일을 읽는 중 오류가 발생했습니다: ' + err.message);
       }
@@ -2347,12 +2616,20 @@
       return txt || '단독';
     },
 
-    getVirtualMmdd() {
-      const raw = String(this.dom.virtualDate.value || '').trim();
+    normalizeMmdd(rawVal, fallback = '1208') {
+      const raw = String(rawVal || '').trim();
       const digits = raw.replace(/\D/g, '');
       if (digits.length >= 8) return digits.slice(4, 8);
       if (digits.length === 4) return digits;
-      return '1204';
+      return fallback;
+    },
+
+    getVirtualMmdd() {
+      return this.normalizeMmdd(this.dom.virtualDate ? this.dom.virtualDate.value : '', '1208');
+    },
+
+    getVirtualBlNoText() {
+      return String(this.dom.virtualBlNo ? this.dom.virtualBlNo.value : '').trim().toUpperCase();
     },
 
     getVirtualLocationText() {
@@ -2445,13 +2722,21 @@
     },
 
     /**
-     * [2] 피벗테이블 데이터 로드 -> 중복된 항목은 기존 데이터를 마지막 가상 배치·셀 위치로 업데이트하고, 신규 항목은 누적 추가 ('입고 예정')
+     * [2] 피벗테이블 데이터 로드 -> B/L No 자동인식, 동일 B/L+로트+효율+색상+수량 중복 업데이트 및 신규 누적 추가 ('입고 예정')
      */
-    loadPivotRecords(rows, sourceLabel) {
+    loadPivotRecords(rows, sourceLabel, fileBlHint = '') {
       const mmdd = this.getVirtualMmdd();
       const vLoc = this.getVirtualLocationText();
-      const incoming = [];
 
+      // 피벗 본문에서 추출된 B/L No -> 파일명 B/L 힌트 -> 상단 입력칸 B/L No 순으로 결정
+      const parsedBl = (rows || []).map(r => r && r._pivotBlNo).find(v => v && String(v).trim() !== '');
+      const resolvedBlNo = String(parsedBl || fileBlHint || this.getVirtualBlNoText() || '-').trim().toUpperCase();
+
+      if (resolvedBlNo && resolvedBlNo !== '-' && this.dom.virtualBlNo) {
+        this.dom.virtualBlNo.value = resolvedBlNo;
+      }
+
+      const incoming = [];
       for (let i = 0; i < (rows || []).length; i++) {
         const row = rows[i];
         if (!row || !row._isPivot) continue;
@@ -2463,63 +2748,12 @@
         const grade = String(row._pivotGrade || '').toUpperCase();
         const lotKey = String(row._pivotLot || '').trim();
         const virtualBatch = this.buildVirtualBatchString(mmdd, effNum, grade);
-        // 피벗 원본 항목 고유 키 (로트 + 효율 + 색상 + 수량)
-        const itemKey = lotKey + '||' + effNum.toFixed(2) + '||' + grade + '||' + quality;
+        const itemKey = resolvedBlNo + '||' + lotKey + '||' + effNum.toFixed(2) + '||' + grade + '||' + quality;
 
         incoming.push({
           status: '입고 예정',
           isPivot: true,
-          itemKey: itemKey,
-          lotKey: lotKey,
-          location: vLoc,
-          batch: virtualBatch,
-          mmdd: mmdd,
-          mfgDate: '',
-          effNum: effNum,
-          effText: effNum.toFixed(2) + '%',
-          grade: grade,
-          unrestricted: 0,
-          quality: quality
-        });
-      }
-
-      if (parsed.length === 0) {
-        this.showToast('유효한 품질 검사 재고(Quality Inspection > 0) 데이터가 없습니다.');
-        return;
-      }
-
-      this.state.sapRecords = parsed;
-      this.dom.sapLoadedText.textContent = sourceLabel + ' (' + parsed.length + '건)';
-      this.dom.sapStatusBadge.textContent = '입고 완료 ' + parsed.length + '건';
-      this.syncCombinedRecords();
-      this.saveToAutoSave();
-    },
-
-    /**
-     * [2] 피벗테이블 데이터 로드 -> 중복된 항목은 기존 데이터를 마지막 가상 배치·셀 위치로 업데이트하고, 신규 항목은 누적 추가 ('입고 예정')
-     */
-    loadPivotRecords(rows, sourceLabel) {
-      const mmdd = this.getVirtualMmdd();
-      const vLoc = this.getVirtualLocationText();
-      const incoming = [];
-
-      for (let i = 0; i < (rows || []).length; i++) {
-        const row = rows[i];
-        if (!row || !row._isPivot) continue;
-
-        const quality = this.toNumber(row['Quality Inspection']);
-        if (quality <= 0) continue;
-
-        const effNum = Number(row._pivotEffNum);
-        const grade = String(row._pivotGrade || '').toUpperCase();
-        const lotKey = String(row._pivotLot || '').trim();
-        const virtualBatch = this.buildVirtualBatchString(mmdd, effNum, grade);
-        // 피벗 원본 항목 고유 키 (로트 + 효율 + 색상 + 수량)
-        const itemKey = lotKey + '||' + effNum.toFixed(2) + '||' + grade + '||' + quality;
-
-        incoming.push({
-          status: '입고 예정',
-          isPivot: true,
+          blNo: resolvedBlNo,
           itemKey: itemKey,
           lotKey: lotKey,
           location: vLoc,
@@ -2535,11 +2769,10 @@
       }
 
       if (incoming.length === 0) {
-        this.showToast('인식된 피벗테이블 데이터가 없습니다. 행 레이블(색상→효율→로트)과 수량 열을 포함해 복사해 주세요.');
+        this.showToast('인식된 피벗테이블 데이터가 없습니다. 행 레이블(색상→효율→로트)과 수량 열을 포함해 주세요.');
         return;
       }
 
-      // 동일한 피벗 항목(itemKey)이 이미 존재하면 행을 추가 생성하지 않고 마지막 입력된 가상 배치·셀 위치로 업데이트
       const existingMap = new Map();
       this.state.pivotRecords.forEach((rec, idx) => {
         existingMap.set(rec.itemKey, idx);
@@ -2551,6 +2784,7 @@
       incoming.forEach(item => {
         if (existingMap.has(item.itemKey)) {
           const targetIdx = existingMap.get(item.itemKey);
+          this.state.pivotRecords[targetIdx].blNo = item.blNo;
           this.state.pivotRecords[targetIdx].location = item.location;
           this.state.pivotRecords[targetIdx].batch = item.batch;
           this.state.pivotRecords[targetIdx].mmdd = item.mmdd;
@@ -2563,39 +2797,241 @@
       });
 
       const totalCount = this.state.pivotRecords.length;
-      this.dom.pivotLoadedText.textContent = sourceLabel + ' [' + vLoc + ' / ' + mmdd + '] (누적 ' + totalCount + '건)';
+      this.dom.pivotLoadedText.textContent = sourceLabel + ' [' + resolvedBlNo + ' / ' + vLoc + ' / ' + mmdd + '] (누적 ' + totalCount + '건)';
       this.dom.pivotStatusBadge.textContent = '입고 예정 ' + totalCount + '건';
       this.syncCombinedRecords();
       this.saveToAutoSave();
 
       if (addedCount > 0 && updatedCount > 0) {
-        this.showToast('신규 ' + addedCount + '건 추가, 중복 ' + updatedCount + '건은 [' + vLoc + ' / ' + mmdd + ']로 업데이트되었습니다.');
+        this.showToast('신규 ' + addedCount + '건 추가, 중복 ' + updatedCount + '건은 [' + resolvedBlNo + ' / ' + vLoc + ' / ' + mmdd + ']로 업데이트되었습니다.');
       } else if (updatedCount > 0) {
-        this.showToast('중복된 피벗 ' + updatedCount + '건이 최신 [' + vLoc + ' / ' + mmdd + '] 기준 가상 배치로 업데이트되었습니다.');
+        this.showToast('중복 피벗 ' + updatedCount + '건이 최신 [' + resolvedBlNo + ' / ' + vLoc + ' / ' + mmdd + '] 기준으로 업데이트되었습니다.');
       } else {
-        this.showToast(vLoc + ' / ' + mmdd + ' 기준 가상 배치 ' + addedCount + '건이 목록에 추가되었습니다.');
+        this.showToast('[' + resolvedBlNo + ' / ' + vLoc + ' / ' + mmdd + '] 기준 가상 배치 ' + addedCount + '건이 등록되었습니다.');
       }
     },
 
     /**
-     * 입고 완료(일반 재고) + 입고 예정(피벗 가상배치) 통합 동기화
+     * 피벗 레코드 정규화 (구버전 저장 데이터 호환 및 그룹 키 산출)
      */
+    getNormalizedPivotMeta(rec) {
+      const blNo = String(rec.blNo || rec._pivotBlNo || '-').trim().toUpperCase() || '-';
+      const location = String(rec.location || 'LRN1').trim().toUpperCase() || 'LRN1';
+      const mmdd = this.normalizeMmdd(
+        rec.mmdd || (rec.batch ? String(rec.batch).slice(0, 4) : ''),
+        '1208'
+      );
+      const groupKey = blNo + '||' + location + '||' + mmdd;
+      return { blNo, location, mmdd, groupKey };
+    },
+
+    /**
+     * 등록 그룹 확인·수정 테이블 렌더링
+     */
+    renderPivotGroups() {
+      const records = this.state.pivotRecords || [];
+      const groupMap = new Map();
+
+      records.forEach((rec, idx) => {
+        const meta = this.getNormalizedPivotMeta(rec);
+        rec.blNo = meta.blNo;
+        rec.location = meta.location;
+        rec.mmdd = meta.mmdd;
+
+        if (!groupMap.has(meta.groupKey)) {
+          groupMap.set(meta.groupKey, {
+            groupKey: meta.groupKey,
+            blNo: meta.blNo,
+            location: meta.location,
+            mmdd: meta.mmdd,
+            items: [],
+            totalQty: 0
+          });
+        }
+        const grp = groupMap.get(meta.groupKey);
+        grp.items.push({ rec, idx });
+        grp.totalQty += (rec.quality || 0);
+      });
+
+      const groups = Array.from(groupMap.values());
+      if (this.dom.pivotGroupCountBadge) {
+        this.dom.pivotGroupCountBadge.textContent = groups.length;
+      }
+      if (this.dom.pivotGroupSummaryText) {
+        this.dom.pivotGroupSummaryText.textContent = '총 ' + groups.length + '개 그룹 / ' + records.length + '건';
+      }
+
+      if (!this.dom.pivotGroupTbody) return;
+
+      if (groups.length === 0) {
+        this.dom.pivotGroupTbody.innerHTML = '<tr><td colspan="6" style="padding:18px; color:#64748b;">등록된 입고 예정(피벗) 그룹이 없습니다.</td></tr>';
+        return;
+      }
+
+      const escAttr = str => String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      this.dom.pivotGroupTbody.innerHTML = groups.map(g => {
+        const isExpanded = !!this.state.expandedGroupKeys[g.groupKey];
+        const safeKey = escAttr(g.groupKey);
+        let html =
+          '<tr>' +
+            '<td><input type="text" class="cp-group-input cp-font-mono cp-text-blue" data-field="blNo" value="' + escAttr(g.blNo === '-' ? '' : g.blNo) + '" placeholder="B/L No" style="width:132px;" /></td>' +
+            '<td><input type="text" class="cp-group-input" data-field="location" value="' + escAttr(g.location) + '" style="width:68px;" /></td>' +
+            '<td><input type="text" class="cp-group-input cp-font-mono" data-field="mmdd" maxlength="10" value="' + escAttr(g.mmdd) + '" style="width:74px; color:#d97706;" /></td>' +
+            '<td class="cp-font-bold">' + g.items.length + '건</td>' +
+            '<td class="cp-text-right cp-font-bold cp-text-emerald">' + g.totalQty.toLocaleString() + '</td>' +
+            '<td>' +
+              '<div style="display:inline-flex; gap:4px;">' +
+                '<button type="button" class="cp-btn" data-action="UPDATE_GROUP" data-group-key="' + safeKey + '" style="padding:3px 8px; font-size:11px; background:#d97706; color:#fff; border-color:#b45309;">변경</button>' +
+                '<button type="button" class="cp-btn" data-action="TOGGLE_DETAIL" data-group-key="' + safeKey + '" style="padding:3px 8px; font-size:11px;">' + (isExpanded ? '접기▲' : '상세▼') + '</button>' +
+                '<button type="button" class="cp-btn" data-action="DELETE_GROUP" data-group-key="' + safeKey + '" style="padding:3px 8px; font-size:11px; color:#ef4444;">삭제</button>' +
+              '</div>' +
+            '</td>' +
+          '</tr>';
+
+        if (isExpanded) {
+          const subRows = g.items.map(({ rec, idx }) =>
+            '<tr>' +
+              '<td class="cp-font-mono">' + escAttr(rec.lotKey || '-') + '</td>' +
+              '<td><input type="text" class="cp-group-input" data-sub="grade" value="' + escAttr(rec.grade) + '" style="width:42px; height:22px; font-size:11px;" /></td>' +
+              '<td><input type="text" class="cp-group-input" data-sub="eff" value="' + Number(rec.effNum).toFixed(2) + '" style="width:58px; height:22px; font-size:11px;" /></td>' +
+              '<td class="cp-font-mono">' + escAttr(rec.batch) + '</td>' +
+              '<td><input type="text" class="cp-group-input cp-text-right" data-sub="qty" value="' + (rec.quality || 0) + '" style="width:84px; height:22px; font-size:11px;" /></td>' +
+              '<td>' +
+                '<button type="button" class="cp-btn" data-action="SAVE_ITEM" data-group-key="' + safeKey + '" data-item-idx="' + idx + '" style="padding:2px 6px; font-size:10.5px;">수정</button> ' +
+                '<button type="button" class="cp-btn" data-action="DELETE_ITEM" data-group-key="' + safeKey + '" data-item-idx="' + idx + '" style="padding:2px 6px; font-size:10.5px; color:#ef4444;">행삭제</button>' +
+              '</td>' +
+            '</tr>'
+          ).join('');
+
+          html +=
+            '<tr class="cp-group-detail-row">' +
+              '<td colspan="6">' +
+                '<table class="cp-mini-table">' +
+                  '<thead><tr><th>로트번호</th><th>색상</th><th>효율(%)</th><th>생성 가상배치</th><th>수량(PCS)</th><th>개별 관리</th></tr></thead>' +
+                  '<tbody>' + subRows + '</tbody>' +
+                '</table>' +
+              '</td>' +
+            '</tr>';
+        }
+        return html;
+      }).join('');
+    },
+
+    /**
+     * 그룹 단위로 B/L No, 셀 위치, 가상 날짜 일괄 변경 (체크/비고 상태 보존)
+     */
+    updatePivotGroup(oldGroupKey, newBlRaw, newLocRaw, newDateRaw) {
+      const nextBl = String(newBlRaw || '').trim().toUpperCase() || '-';
+      const nextLoc = String(newLocRaw || '').trim().toUpperCase() || 'LRN1';
+      const nextMmdd = this.normalizeMmdd(newDateRaw, '');
+
+      if (!nextMmdd || nextMmdd.length !== 4) {
+        this.showToast('가상 날짜는 4자리 숫자(MMDD, 예: 1212)로 입력해 주세요.');
+        return;
+      }
+
+      let changedCount = 0;
+      this.state.pivotRecords.forEach(rec => {
+        const meta = this.getNormalizedPivotMeta(rec);
+        if (meta.groupKey === oldGroupKey) {
+          rec.blNo = nextBl;
+          rec.location = nextLoc;
+          rec.mmdd = nextMmdd;
+          rec.batch = this.buildVirtualBatchString(nextMmdd, rec.effNum, rec.grade);
+          rec.itemKey = nextBl + '||' + (rec.lotKey || '') + '||' + Number(rec.effNum).toFixed(2) + '||' + rec.grade + '||' + (rec.quality || 0);
+          changedCount++;
+        }
+      });
+
+      if (changedCount === 0) {
+        this.showToast('변경할 그룹 데이터를 찾지 못했습니다.');
+        return;
+      }
+
+      const newGroupKey = nextBl + '||' + nextLoc + '||' + nextMmdd;
+      if (this.state.expandedGroupKeys[oldGroupKey]) {
+        delete this.state.expandedGroupKeys[oldGroupKey];
+        this.state.expandedGroupKeys[newGroupKey] = true;
+      }
+
+      this.syncCombinedRecords();
+      this.saveToAutoSave();
+      this.showToast('[' + nextBl + ' / ' + nextLoc + ' / ' + nextMmdd + '] 그룹(' + changedCount + '건)의 가상 배치가 업데이트되었습니다.');
+    },
+
+    updatePivotItem(itemIdx, newGradeRaw, newEffRaw, newQtyRaw) {
+      const rec = this.state.pivotRecords[itemIdx];
+      if (!rec) return;
+      const grade = String(newGradeRaw || rec.grade).trim().toUpperCase() || rec.grade;
+      const effNum = parseFloat(String(newEffRaw || '').replace(/[^0-9.]/g, ''));
+      const qty = this.toNumber(newQtyRaw);
+
+      if (isNaN(effNum) || effNum <= 0 || qty <= 0) {
+        this.showToast('효율과 수량을 올바르게 입력해 주세요.');
+        return;
+      }
+
+      const meta = this.getNormalizedPivotMeta(rec);
+      rec.grade = grade;
+      rec.effNum = effNum;
+      rec.effText = effNum.toFixed(2) + '%';
+      rec.quality = qty;
+      rec.batch = this.buildVirtualBatchString(meta.mmdd, effNum, grade);
+      rec.itemKey = meta.blNo + '||' + (rec.lotKey || '') + '||' + effNum.toFixed(2) + '||' + grade + '||' + qty;
+
+      this.syncCombinedRecords();
+      this.saveToAutoSave();
+      this.showToast('개별 항목(' + rec.batch + ')이 수정되었습니다.');
+    },
+
+    deletePivotGroup(groupKey) {
+      const before = this.state.pivotRecords.length;
+      this.state.pivotRecords = this.state.pivotRecords.filter(rec => this.getNormalizedPivotMeta(rec).groupKey !== groupKey);
+      const removed = before - this.state.pivotRecords.length;
+      delete this.state.expandedGroupKeys[groupKey];
+
+      this.dom.pivotStatusBadge.textContent = this.state.pivotRecords.length > 0 ? ('입고 예정 ' + this.state.pivotRecords.length + '건') : '0건';
+      this.dom.pivotLoadedText.textContent = this.state.pivotRecords.length > 0 ? ('피벗 누적 (' + this.state.pivotRecords.length + '건)') : '등록된 피벗 데이터 없음';
+      this.syncCombinedRecords();
+      this.saveToAutoSave();
+      this.showToast('선택한 그룹(' + removed + '건)이 삭제되었습니다.');
+    },
+
+    deletePivotItem(itemIdx) {
+      if (itemIdx < 0 || itemIdx >= this.state.pivotRecords.length) return;
+      this.state.pivotRecords.splice(itemIdx, 1);
+      this.dom.pivotStatusBadge.textContent = this.state.pivotRecords.length > 0 ? ('입고 예정 ' + this.state.pivotRecords.length + '건') : '0건';
+      this.dom.pivotLoadedText.textContent = this.state.pivotRecords.length > 0 ? ('피벗 누적 (' + this.state.pivotRecords.length + '건)') : '등록된 피벗 데이터 없음';
+      this.syncCombinedRecords();
+      this.saveToAutoSave();
+      this.showToast('선택한 피벗 항목 1건이 삭제되었습니다.');
+    },
+
     syncCombinedRecords() {
       this.state.rawRecords = [...this.state.sapRecords, ...this.state.pivotRecords];
+      this.renderPivotGroups();
       this.updateFilterDropdowns();
       this.recalculate();
     },
 
     updateFilterDropdowns() {
       const records = this.state.rawRecords;
+      const prevBl = this.dom.filterBlNo ? this.dom.filterBlNo.value : 'ALL';
       const prevLoc = this.dom.filterLocation.value;
       const prevEff = this.dom.filterEfficiency.value;
       const prevGrade = this.dom.filterGrade.value;
 
+      const blNos = Array.from(new Set(records.map(r => r.blNo).filter(v => v && v !== '-'))).sort();
       const locations = Array.from(new Set(records.map(r => r.location))).sort();
       const efficiencies = Array.from(new Set(records.map(r => r.effText))).sort((a, b) => parseFloat(b) - parseFloat(a));
       const grades = Array.from(new Set(records.map(r => r.grade))).sort();
 
+      if (this.dom.filterBlNo) {
+        this.dom.filterBlNo.innerHTML = '<option value="ALL">B/L No: 전체</option>' +
+          blNos.map(bl => '<option value="' + bl + '">B/L No: ' + bl + '</option>').join('');
+        if (blNos.includes(prevBl)) this.dom.filterBlNo.value = prevBl;
+      }
       this.dom.filterLocation.innerHTML = '<option value="ALL">셀 위치: 전체</option>' +
         locations.map(loc => '<option value="' + loc + '">셀 위치: ' + loc + '</option>').join('');
 
@@ -2664,7 +3100,7 @@
       let seqIdx = 0;
 
       records.forEach((rec, recIdx) => {
-        const baseKey = (rec.isPivot ? ('PIVOT_' + (rec.itemKey || recIdx)) : ('SAP_' + rec.location + '_' + rec.batch + '_' + recIdx));
+        const baseKey = (rec.isPivot ? ('PIVOT_' + (rec.lotKey || recIdx) + '_' + Number(rec.effNum).toFixed(2) + '_' + rec.grade) : ('SAP_' + rec.location + '_' + rec.batch + '_' + recIdx));
         const pushSplitRows = (stockType, stockQty) => {
           let remaining = stockQty;
           let splitSeq = 0;
@@ -2675,6 +3111,7 @@
               rowId: rowId,
               origIndex: seqIdx++,
               status: rec.status || (rec.isPivot ? '입고 예정' : '입고 완료'),
+              blNo: rec.blNo || '-',
               location: rec.location,
               batch: rec.batch,
               mmdd: rec.mmdd,
@@ -2773,7 +3210,7 @@
     },
 
     updateSortIcons() {
-      const keys = ['status', 'location', 'batch', 'effNum', 'grade', 'mixRatio', 'qty', 'remark'];
+      const keys = ['status', 'blNo', 'location', 'batch', 'effNum', 'grade', 'mixRatio', 'qty', 'remark'];
       keys.forEach(k => {
         const iconEl = document.getElementById('cpSortIcon_' + k);
         if (!iconEl) return;
@@ -2787,6 +3224,7 @@
 
     renderDetailTable() {
       const usedFilter = this.dom.filterUsed.value;
+      const blFilter = this.dom.filterBlNo ? this.dom.filterBlNo.value : 'ALL';
       const statusFilter = this.dom.filterStatus.value;
       const locFilter = this.dom.filterLocation.value;
       const effFilter = this.dom.filterEfficiency.value;
@@ -2803,11 +3241,12 @@
       const filtered = this.state.allPalletRows.filter(r => {
         if (usedFilter === 'UNUSED' && r.isUsed) return false;
         if (usedFilter === 'USED' && !r.isUsed) return false;
+        if (blFilter !== 'ALL' && (r.blNo || '-') !== blFilter) return false;
         if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
         if (locFilter !== 'ALL' && r.location !== locFilter) return false;
         if (effFilter !== 'ALL' && r.efficiency !== effFilter) return false;
         if (gradeFilter !== 'ALL' && r.grade !== gradeFilter) return false;
-        if (searchVal && !r.batch.toLowerCase().includes(searchVal) && !(r.remark || '').toLowerCase().includes(searchVal)) return false;
+        if (searchVal && !r.batch.toLowerCase().includes(searchVal) && !(r.blNo || '').toLowerCase().includes(searchVal) && !(r.remark || '').toLowerCase().includes(searchVal)) return false;
         return true;
       });
 
@@ -2822,6 +3261,8 @@
         let cmp = 0;
         if (sortKey === 'status') {
           cmp = a.status.localeCompare(b.status);
+        } else if (sortKey === 'blNo') {
+          cmp = (a.blNo || '-').localeCompare(b.blNo || '-');
         } else if (sortKey === 'location') {
           cmp = a.location.localeCompare(b.location);
         } else if (sortKey === 'batch') {
@@ -2862,11 +3303,12 @@
 
       const tags = [];
       if (usedFilter !== 'ALL') tags.push('투입상태: ' + (usedFilter === 'UNUSED' ? '미투입만' : '투입완료만'));
+      if (blFilter !== 'ALL') tags.push('B/L No: ' + blFilter);
       if (statusFilter !== 'ALL') tags.push('구분: ' + statusFilter);
       if (locFilter !== 'ALL') tags.push('셀 위치: ' + locFilter);
       if (effFilter !== 'ALL') tags.push('효율: ' + effFilter);
       if (gradeFilter !== 'ALL') tags.push('색상: ' + gradeFilter);
-      if (searchVal) tags.push('배치검색: "' + searchVal + '"');
+      if (searchVal) tags.push('검색: "' + searchVal + '"');
 
       if (tags.length === 0) {
         this.dom.activeFilterTags.innerHTML = '<span style="font-weight:800;" class="cp-text-blue">📊 전체 재고 조회 중 (필터 미적용)</span>';
@@ -2881,7 +3323,7 @@
       }
 
       if (sorted.length === 0) {
-        this.dom.detailTbody.innerHTML = '<tr><td colspan="9" class="cp-text-center" style="padding:26px; color:#64748b;">조건에 해당하는 재고 파렛트 내역이 없습니다.</td></tr>';
+        this.dom.detailTbody.innerHTML = '<tr><td colspan="10" class="cp-text-center" style="padding:26px; color:#64748b;">조건에 해당하는 재고 파렛트 내역이 없습니다.</td></tr>';
         if (this.dom.detailTfoot) this.dom.detailTfoot.innerHTML = '';
         return;
       }
@@ -2899,6 +3341,7 @@
           '<tr class="' + stripe + remCls + usedCls + '">' +
             '<td class="cp-text-center"><input type="checkbox" class="cp-check-input cp-row-checkbox" data-row-id="' + r.rowId + '"' + (r.isUsed ? ' checked' : '') + ' /></td>' +
             '<td class="cp-text-center">' + statusBadge + '</td>' +
+            '<td class="cp-text-center cp-font-mono cp-text-blue">' + (r.blNo || '-') + '</td>' +
             '<td class="cp-text-center cp-font-bold">' + r.location + '</td>' +
             '<td class="cp-text-center cp-font-mono cp-font-bold">' + r.batch + '</td>' +
             '<td class="cp-text-center">' + r.efficiency + '</td>' +
@@ -2913,7 +3356,7 @@
       if (this.dom.detailTfoot) {
         this.dom.detailTfoot.innerHTML =
           '<tr>' +
-            '<td colspan="3" class="cp-text-center">조회 결과 합계</td>' +
+            '<td colspan="4" class="cp-text-center">조회 결과 합계</td>' +
             '<td class="cp-text-center cp-text-blue">총 ' + sorted.length.toLocaleString() + ' PLT (미투입 ' + unusedPlt + ' / 완료 ' + usedPlt + ')</td>' +
             '<td colspan="3" class="cp-text-center">입고완료 ' + donePlt + ' PLT / 입고예정 ' + planPlt + ' PLT</td>' +
             '<td class="cp-text-right cp-text-emerald">' + totalQty.toLocaleString() + ' PCS</td>' +
@@ -2931,7 +3374,7 @@
 
       // 열 제목(헤더)을 제외하고 구분~비고(8개 열) 순수 데이터 행만 복사
       const lines = rows.map(r =>
-        [r.status, r.location, r.batch, r.efficiency, r.grade, r.mixRatio, r.qty, r.remark || ''].join('\t')
+        [r.status, r.blNo || '-', r.location, r.batch, r.efficiency, r.grade, r.mixRatio, r.qty, r.remark || ''].join('\t')
       );
 
       this.copyTextToClipboard(
@@ -2959,6 +3402,7 @@
         settings: {
           palletSize: this.dom.palletSize.value,
           mixRatio: this.dom.mixRatio.value,
+          virtualBlNo: this.dom.virtualBlNo ? this.dom.virtualBlNo.value : '',
           virtualDate: this.dom.virtualDate.value,
           virtualLocation: this.dom.virtualLocation.value,
           isDark: this.root.classList.contains('cp-dark')
@@ -2973,9 +3417,6 @@
     saveToAutoSave() {
       try {
         localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.buildBackupPayload()));
-        if (!this._isReloadingFromCloud && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'qworkflow-tool-data-changed', toolKey: 'tool_cell_inbound' }, '*');
-        }
       } catch (e) {
         // 브라우저 저장공간 제한 환경 무시
       }
@@ -3004,6 +3445,7 @@
       if (data.settings) {
         if (data.settings.palletSize) this.dom.palletSize.value = data.settings.palletSize;
         if (data.settings.mixRatio) this.dom.mixRatio.value = data.settings.mixRatio;
+        if (data.settings.virtualBlNo && this.dom.virtualBlNo) this.dom.virtualBlNo.value = data.settings.virtualBlNo;
         if (data.settings.virtualDate) this.dom.virtualDate.value = data.settings.virtualDate;
         if (data.settings.virtualLocation) this.dom.virtualLocation.value = data.settings.virtualLocation;
         const isDark = !!data.settings.isDark;
@@ -3107,26 +3549,6 @@
   };
 
   window.CellPalletCalculator = CellPalletCalculator;
-
-  window.addEventListener('message', (event) => {
-    if (!event.data) return;
-    if (event.data.type === 'qworkflow-theme' && CellPalletCalculator.root) {
-      const wantDark = event.data.theme === 'dark';
-      CellPalletCalculator.root.classList.toggle('cp-dark', wantDark);
-      document.body.style.backgroundColor = wantDark ? '#070b14' : '#f1f5f9';
-      if (CellPalletCalculator.dom && CellPalletCalculator.dom.btnToggleTheme) {
-        CellPalletCalculator.dom.btnToggleTheme.textContent = wantDark ? '☀️ 라이트모드' : '🌙 다크모드';
-      }
-      CellPalletCalculator.saveToAutoSave();
-    } else if (event.data.type === 'qworkflow-tool-data-reload' && event.data.toolKey === 'tool_cell_inbound') {
-      CellPalletCalculator._isReloadingFromCloud = true;
-      try {
-        CellPalletCalculator.restoreFromAutoSave();
-      } finally {
-        CellPalletCalculator._isReloadingFromCloud = false;
-      }
-    }
-  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => CellPalletCalculator.init('#cellPalletModuleRoot'));
