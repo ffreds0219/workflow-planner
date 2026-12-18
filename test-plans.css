@@ -1,0 +1,1022 @@
+/* 밝음 화면 색상 기준 */
+:root {
+  --app-bg: #f1f5f9;
+  --card-bg: #ffffff;
+  --subtle-bg: #f8fafc;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border-color: #dce3ec;
+  --card-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-text: #ffffff;
+  --ok-bg: #dcfce7;
+  --ok-text: #166534;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+  --err-bg: #fee2e2;
+  --err-text: #991b1b;
+}
+
+/* 어두움 화면 색상 기준 */
+body.dark-mode {
+  --app-bg: #0b111e;
+  --card-bg: #111827;
+  --subtle-bg: #0f172a;
+  --text-main: #e5e7eb;
+  --text-muted: #94a3b8;
+  --border-color: #1f2937;
+  --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --accent-text: #ffffff;
+  --ok-bg: rgba(22, 101, 52, 0.25);
+  --ok-text: #4ade80;
+  --warn-bg: rgba(146, 64, 14, 0.28);
+  --warn-text: #fbbf24;
+  --err-bg: rgba(153, 27, 27, 0.3);
+  --err-text: #f87171;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--app-bg);
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.app-shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 14px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topbar {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mask-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--subtle-bg);
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.mask-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--border-color);
+  position: relative;
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.18s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.mask-switch input:checked + .switch-track {
+  background: var(--accent);
+}
+
+.mask-switch input:checked + .switch-track .switch-thumb {
+  transform: translateX(16px);
+}
+
+.btn {
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-main);
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--subtle-bg);
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-danger {
+  color: var(--err-text);
+  background: var(--err-bg);
+  border-color: transparent;
+}
+
+.btn-danger:hover {
+  border-color: var(--err-text);
+}
+
+.btn-sm {
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="date"],
+select,
+textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-main);
+  background: var(--subtle-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  padding: 8px 10px;
+  transition: border-color 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="date"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--card-bg);
+}
+
+.xlsx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.paste-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sheet-select-wrap {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheet-select-wrap.show {
+  display: inline-flex;
+}
+
+.sheet-select-wrap label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sheet-select-wrap select {
+  width: auto;
+  min-width: 150px;
+  padding: 6px 9px;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  padding: 14px 16px;
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-header.is-collapsed {
+  margin-bottom: 0;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.card-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+details.panel-details > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+details.panel-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary-hint {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.minutes-preview-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 데스크톱에서 왼쪽 안건 목록 카드를 오른쪽 편집 영역 높이에 맞춤 */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.workspace > aside.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.agenda-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.agenda-item {
+  width: 100%;
+  text-align: left;
+  background: var(--subtle-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  padding: 10px 12px;
+  color: var(--text-main);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.agenda-item:hover {
+  border-color: var(--accent);
+}
+
+.agenda-item.active {
+  background: var(--card-bg);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.agenda-item.is-dragging {
+  opacity: 0.48;
+}
+
+.agenda-item.drag-over-top {
+  box-shadow: inset 0 3px 0 0 var(--accent);
+}
+
+.agenda-item.drag-over-bottom {
+  box-shadow: inset 0 -3px 0 0 var(--accent);
+}
+
+.agenda-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.agenda-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.agenda-name {
+  font-size: 13px;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.badge-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.badge-line {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+
+.editor-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.auto-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.line-skip-check {
+  accent-color: var(--accent);
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  margin: 0 2px;
+}
+
+.line-row.is-skipped input[type="text"] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.week-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--subtle-bg);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.week-field input[type="date"] {
+  width: auto;
+  padding: 4px 6px;
+}
+
+.week-field input[type="text"] {
+  width: 84px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: var(--card-bg);
+}
+
+.line-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.section-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 14px 0;
+}
+
+.preview-box {
+  background: var(--subtle-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.65;
+  min-height: 132px;
+}
+
+.raw-fields-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.raw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.raw-field.wide {
+  grid-column: span 3;
+}
+
+.raw-field label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.minutes-sheet {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--subtle-bg);
+}
+
+.minutes-sheet-meta-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(120px, 220px);
+  align-items: stretch;
+}
+
+.minutes-sheet-sublabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--text-main);
+  background: var(--card-bg);
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  padding: 8px 10px;
+}
+
+.minutes-sheet-value {
+  padding: 8px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.55;
+  display: flex;
+  align-items: center;
+}
+
+.minutes-sheet-value.is-title {
+  font-weight: 800;
+}
+
+.minutes-sheet-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--text-main);
+  background: var(--card-bg);
+  border-right: 1px solid var(--border-color);
+  padding: 12px;
+}
+
+.minutes-sheet-body {
+  padding: 14px 16px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.65;
+  min-height: 220px;
+  outline: none;
+}
+
+.minutes-sheet-body:focus {
+  background: var(--card-bg);
+}
+
+.minutes-sheet-row-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  background: var(--border-color);
+}
+
+.minutes-sheet-followup {
+  min-height: 84px;
+}
+
+.import-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.import-sections[hidden] {
+  display: none;
+}
+
+.meeting-meta-panel {
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: var(--subtle-bg);
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.meeting-meta-panel[hidden],
+.minutes-sheet[hidden] {
+  display: none;
+}
+
+.meeting-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.meeting-title-readonly {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.attendee-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.attendee-group {
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--card-bg);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.attendee-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.attendee-team-name {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.attendee-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.attendee-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--subtle-bg);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.attendee-chip button {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.attendee-chip button:hover {
+  color: var(--err-text);
+}
+
+.attendee-inline-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attendee-inline-add input[type="text"] {
+  background: var(--subtle-bg);
+  padding: 6px 9px;
+}
+
+.import-header-actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.import-subbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.import-subbox.is-dragging textarea {
+  outline: 2px dashed var(--accent);
+}
+
+.import-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.import-status span:empty {
+  display: none;
+}
+
+.import-status select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.import-status .sheet-select-wrap {
+  max-width: 100%;
+}
+
+.paste-import-actions {
+  margin-left: auto;
+}
+
+.preview-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--subtle-bg);
+  margin-bottom: 10px;
+}
+
+.preview-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.preview-tab.active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* 테스트플랜 요약 · 테스트 계획 표 미리보기 */
+.sheet-table-panel {
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: var(--subtle-bg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sheet-table-panel[hidden] {
+  display: none;
+}
+
+.sheet-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sheet-table-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.sheet-table-check input {
+  accent-color: var(--accent);
+}
+
+.sheet-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--card-bg);
+}
+
+.sheet-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  min-width: 820px;
+  font-size: 12.5px;
+}
+
+.sheet-table th,
+.sheet-table td {
+  border: 1px solid var(--border-color);
+  padding: 6px 8px;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.sheet-table th {
+  background: var(--subtle-bg);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sheet-table td input[type="text"],
+.sheet-table td textarea {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 6px;
+  font-size: 12.5px;
+}
+
+.sheet-table tbody td:nth-child(-n+6) input[type="text"] {
+  text-align: center;
+}
+
+.sheet-table td textarea {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.sheet-table td input[type="text"]:focus,
+.sheet-table td textarea:focus {
+  background: var(--subtle-bg);
+  border-color: var(--accent);
+}
+
+.sheet-table-empty {
+  padding: 20px 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.notice-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 1000;
+}
+
+.notice-bar.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 1024px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .workspace > aside.card {
+    height: auto;
+  }
+
+  .agenda-list {
+    max-height: 300px;
+  }
+
+  .raw-fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .raw-field.wide {
+    grid-column: span 2;
+  }
+
+  .meeting-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 10px 10px 24px;
+  }
+
+  .line-row {
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+  }
+
+  .line-row .line-label {
+    grid-column: 1 / -1;
+  }
+
+  .minutes-sheet {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .minutes-sheet-meta-split {
+    grid-template-columns: 1fr;
+  }
+
+  .minutes-sheet-sublabel {
+    justify-content: flex-start;
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .minutes-sheet-label {
+    justify-content: flex-start;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .raw-fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .raw-field.wide {
+    grid-column: span 1;
+  }
+
+  .meeting-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
