@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>생산오더 MES 비고 & 공지 자동 생성기</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
   <style>
     :root {
       /* Light Mode */
@@ -3010,6 +3010,8 @@
         }
         const script = document.createElement("script");
         script.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+        script.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
+        script.crossOrigin = "anonymous";
         script.onload = () => resolve(window.XLSX);
         script.onerror = () => reject(new Error("엑셀 파서 라이브러리 로드에 실패했습니다. CSV 파일로 업로드해 주세요."));
         document.head.appendChild(script);

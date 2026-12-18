@@ -2479,14 +2479,17 @@
       }
     }
 
-    function saveState() {
+    function saveState(nextState = state) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        state = nextState;
         if (window.FirebaseSync && typeof window.FirebaseSync.scheduleUpload === 'function') {
           window.FirebaseSync.scheduleUpload();
         }
+        return true;
       } catch (e) {
         showToast('저장 공간이 부족합니다.');
+        return false;
       }
     }
 
@@ -4575,21 +4578,62 @@
       showToast('전체 데이터가 JSON 파일로 백업되었습니다.');
     }
 
+    function parseBackupState(text) {
+      const backup = JSON.parse(text);
+      const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+      const isId = value => typeof value === 'string' && /^[A-Za-z0-9_-]+$/.test(value);
+      const isDate = value => typeof value === 'string' && /^\d{4,}-\d{2}-\d{2}$/.test(value);
+      const isOptionalText = value => value == null || typeof value === 'string';
+      const isOptionalDate = value => value == null || value === '' || isDate(value);
+
+      if (!isRecord(backup) || !Array.isArray(backup.tasks) || !Array.isArray(backup.folders)) {
+        throw new Error('백업 형식 오류');
+      }
+
+      // 식별자, 날짜, 색상은 화면 템플릿에서도 사용되므로 저장 전에 형식을 확인한다.
+      const validFolders = backup.folders.every(folder => isRecord(folder) && isId(folder.id) &&
+        typeof folder.name === 'string' && typeof folder.color === 'string' &&
+        /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(folder.color));
+      const validTasks = backup.tasks.every(task => isRecord(task) && isId(task.id) &&
+        typeof task.title === 'string' && isOptionalDate(task.dueDate) &&
+        isOptionalText(task.createdAt) && isOptionalText(task.completedAt) &&
+        (task.subtasks == null || (Array.isArray(task.subtasks) &&
+          task.subtasks.every(subtask => isRecord(subtask) && isId(subtask.id)))));
+
+      const journals = backup.journals ?? {};
+      const memos = backup.memos ?? [];
+      const validJournals = isRecord(journals) && Object.entries(journals).every(([date, journal]) =>
+        isDate(date) && isRecord(journal) && (journal.date == null || isDate(journal.date)) &&
+        (journal.metrics == null || (Array.isArray(journal.metrics) && journal.metrics.every(isRecord))));
+      const validMemos = Array.isArray(memos) && memos.every(memo =>
+        isRecord(memo) && isId(memo.id) && typeof memo.text === 'string');
+
+      if (!validFolders || !validTasks || !validJournals || !validMemos) {
+        throw new Error('백업 데이터 오류');
+      }
+
+      const views = ['inbox', ...DEFAULT_BASIC_NAV_ORDER, ...DEFAULT_RECORD_NAV_ORDER, ...DEFAULT_TOOL_NAV_ORDER,
+        ...backup.folders.map(folder => folder.id)];
+      return {
+        ...backup,
+        journals,
+        memos,
+        currentView: views.includes(backup.currentView) ? backup.currentView : 'inbox',
+        basicNavOrder: normalizeNavOrder(backup.basicNavOrder, DEFAULT_BASIC_NAV_ORDER),
+        recordNavOrder: normalizeNavOrder(backup.recordNavOrder, DEFAULT_RECORD_NAV_ORDER),
+        toolNavOrder: normalizeNavOrder(backup.toolNavOrder, DEFAULT_TOOL_NAV_ORDER),
+        sidebarSectionOrder: normalizeNavOrder(backup.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER)
+      };
+    }
+
     function importJSON(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!parsed.tasks || !parsed.folders) throw new Error('형식 오류');
-          state = parsed;
-          state.basicNavOrder = normalizeNavOrder(state.basicNavOrder, DEFAULT_BASIC_NAV_ORDER);
-          state.recordNavOrder = normalizeNavOrder(state.recordNavOrder, DEFAULT_RECORD_NAV_ORDER);
-          state.toolNavOrder = normalizeNavOrder(state.toolNavOrder, DEFAULT_TOOL_NAV_ORDER);
-          state.sidebarSectionOrder = normalizeNavOrder(state.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_ORDER);
-          if (state.currentView === 'tool_bom_forecast') state.currentView = 'inbox';
-          saveState();
+          const restored = parseBackupState(ev.target.result);
+          if (!saveState(restored)) return;
           applyTheme();
           applySidebarCollapsedState();
           renderAll();
