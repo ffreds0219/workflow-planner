@@ -499,7 +499,7 @@ function handleQuickCapture(e) {
     stagedFolderId: 'inbox',
     status: 'todo',
     priority: 'medium',
-    dueDate: '',
+    dueDate: getTodayStr(),
     recurrence: 'none',
     important: false,
     memo: '',
@@ -664,7 +664,7 @@ function getFilteredSortedTasks() {
     if (state.currentView === 'todo') return t.folderId !== 'inbox' && t.status === 'todo';
     if (state.currentView === 'inprogress') return t.folderId !== 'inbox' && t.status === 'inprogress';
     if (state.currentView === 'hold') return t.folderId !== 'inbox' && t.status === 'hold';
-    if (state.currentView === 'today') return t.dueDate === today && t.status !== 'done';
+    if (state.currentView === 'today') return (t.dueDate === today || t.status === 'inprogress') && t.status !== 'done';
     if (state.currentView === 'upcoming') return t.dueDate && t.dueDate > today && t.status !== 'done';
     if (state.currentView === 'overdue') return t.dueDate && t.dueDate < today && t.status !== 'done';
     if (state.currentView === 'important') return t.important;
@@ -1317,7 +1317,7 @@ function renderSidebar() {
   const counts = {
     inbox: state.tasks.filter(t => t.folderId === 'inbox').length,
     all: formalTasks.length,
-    today: state.tasks.filter(t => t.dueDate === today && t.status !== 'done').length,
+    today: state.tasks.filter(t => (t.dueDate === today || t.status === 'inprogress') && t.status !== 'done').length,
     upcoming: state.tasks.filter(t => t.dueDate && t.dueDate > today && t.status !== 'done').length,
     overdue: overdueCnt,
     important: state.tasks.filter(t => t.important).length,
